@@ -152,8 +152,8 @@ export async function addTaskComment(deps: ServiceDeps, id: string, body: string
 
 export async function listTaskComments({ q, ctx }: ServiceDeps, id: string): Promise<TaskCommentRow[]> {
   return q.query<TaskCommentRow>(
-    `select c.id, c.body, c.created_at, c.author_id, p.full_name as author_name from task_comments c
-     left join profiles p on p.id = c.author_id where c.task_id = $1 and c.workspace_id = $2 order by c.created_at limit 200`,
+    `select c.id, c.body, c.created_at, c.author_id, public.member_display_name(c.author_id) as author_name from task_comments c
+     where c.task_id = $1 and c.workspace_id = $2 order by c.created_at limit 200`,
     [id, ctx.workspaceId],
   );
 }

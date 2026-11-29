@@ -78,8 +78,8 @@ export interface MemberRow {
 
 export async function listMembers(q: Queryable, workspaceId: string): Promise<MemberRow[]> {
   return q.query<MemberRow>(
-    `select m.user_id, m.role, p.full_name, m.created_at
-     from workspace_members m left join profiles p on p.id = m.user_id
+    `select m.user_id, m.role, public.member_display_name(m.user_id) as full_name, m.created_at
+     from workspace_members m
      where m.workspace_id = $1 order by m.created_at`,
     [workspaceId],
   );

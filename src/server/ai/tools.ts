@@ -12,6 +12,7 @@ import { buildBriefing } from "../services/briefing";
 import * as cards from "../services/cards";
 import * as planning from "../services/planning";
 import * as patrimony from "../services/patrimony";
+import * as shopping from "../services/shopping";
 import { canAfford } from "../finance/engine";
 import { AUTOMATION_TEMPLATES, createRule } from "../automations/engine";
 import { localDateString } from "@/lib/time";
@@ -368,6 +369,30 @@ const toolList = [
       return {
         summary: `${created ? "Tarefa criada" : "Tarefa já existia"}: ${task.title}${task.due_at ? ` (prazo ${formatDateTime(task.due_at, rt.ctx.timezone)})` : ""}.`,
         data: { id: task.id },
+      };
+    },
+  }),
+  defineTool({
+    name: "add_shopping_items",
+    description: "Adiciona itens a uma lista de compras (cria a lista se não existir). Ex.: 'adiciona leite e 2 kg de arroz no mercado'.",
+    schema: z.object({
+      items: z.array(z.string().min(1).max(120)).min(1).max(30),
+      list_name: z.string().min(1).max(80).optional().describe("Nome da lista; padrão: Mercado"),
+    }),
+    risk: 1,
+    agent: "productivity",
+    requiresConfirmation: () => false,
+    describe: (a) => `Adicionar ${a.items.join(", ")} na lista ${a.list_name ?? "Mercado"}`,
+    async execute(a, rt) {
+      const name = (a.list_name ?? "Mercado").trim();
+      const lists = await shopping.listShoppingLists(rt);
+      const norm = (s: string) => s.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+      const list = lists.find((l) => norm(l.name) === norm(name)) ?? null;
+      const id = list?.id ?? (await shopping.createShoppingList(rt, { name }));
+      const r = await shopping.addShoppingItems(rt, id, a.items.join("\n"));
+      return {
+        summary: `${list ? "Lista" : "Nova lista"} "${name}": ${r.added} item(ns) adicionado(s)${r.merged ? `, ${r.merged} já estava(m) lá (quantidade somada)` : ""}.`,
+        data: { listId: id, ...r },
       };
     },
   }),

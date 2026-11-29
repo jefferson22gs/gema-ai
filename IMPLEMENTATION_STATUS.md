@@ -77,7 +77,7 @@
 | AG-03 | Reuniões | Processar transcrição/áudio fornecido → resumo, decisões, tarefas | P1 | AI-04 | Tarefas criadas a partir de transcrição; teste | Pendente | — | — | BLK-04 |
 | TSK-01 | Tarefas | Subtarefas/checklist, comentários, dependências, Kanban, visões Hoje/Semana/Atrasadas | P1 | — | Kanban persiste status; testes | Testada | tests/db/task-workflow.test.ts (5: Kanban×conclusão sincronizados, checklist bloqueia conclusão, dependência e ciclos, comentários isolados por RLS, visões Hoje/7 dias/Atrasadas no fuso); /app/tarefas lista+Kanban; ferramenta add_checklist_item | — | — |
 | TSK-02 | Hábitos | Hábitos e registros | P2 | — | Streak calculado; teste | Pendente | — | — | — |
-| SHOP-01 | Compras | Listas de compras compartilhadas | P1 | — | CRUD + compartilhamento família; testes | Pendente | — | — | — |
+| SHOP-01 | Compras | Listas de compras compartilhadas | P1 | — | CRUD + compartilhamento família; testes | Testada | tests/db/shopping.test.ts (12: parser de quantidade, lista compartilhada família, itens sem duplicar com soma, comprado reabre, visualizador só lê, privada só do dono, arquivamento dono/admin, ferramenta IA, nomes de membros sem expor perfil); /app/compras; ferramenta add_shopping_items | — | — |
 | DOC-01 | Documentos | Upload privado, URL assinada, extração com revisão | P0 | — | Testes | Testada | `rls.test.ts`, `config-billing.test.ts` | d27854d | BLK-01 |
 | DOC-02 | Documentos | Pastas, vencimentos com alerta, busca textual/semântica | P1 | — | Vencimento gera alerta; busca sob RLS | Pendente | — | — | BLK-04 (semântica) |
 | MAIL-01 | Gmail | OAuth Gmail (escopo mínimo) e detecção de boletos | P2 | — | Contrato testado | Pendente | — | — | BLK-07 |

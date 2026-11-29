@@ -69,6 +69,11 @@
   Regras no banco: concluir exige checklist completo e dependência concluída; etapa e conclusão ficam sempre em sincronia.
 - **Correção**: o botão de concluir tarefa escondia falhas; agora mostra o motivo (ex.: checklist pendente).
 - Ferramenta de IA `add_checklist_item`.
+- Listas de compras (`/app/compras`): compartilhadas com a família por padrão (ou privadas), várias de uma vez
+  ("2 kg arroz, leite x2"), item pendente igual não duplica (soma quantidade), quem marcou fica registrado, comprados
+  podem ser limpos; visualizador só lê. Ferramenta de IA `add_shopping_items` ("adiciona leite na lista do mercado").
+- **Correção**: a tela Membros mostrava nome vazio para os outros membros (a política do perfil só libera o próprio).
+  Nova função `member_display_name` expõe apenas o nome, e só entre quem compartilha workspace.
 
 ### 20/11/2026
 - Canal Whaileys com botões ✅ Confirmar/Cancelar (`7009035`).

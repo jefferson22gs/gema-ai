@@ -86,7 +86,7 @@
 ## Fase 7 — Expansão (família, empresa, fiscal, pesquisa)
 | ID | Módulo | Descrição | Pri | Dep | Critério | Status | Evidência / Teste | Commit | Bloqueio |
 |---|---|---|---|---|---|---|---|---|---|
-| FAM-01 | Família | Despesas compartilhadas com divisão e saldos entre membros | P1 | F1-03 | Divisão determinística; privacidade; testes | Pendente | — | — | — |
+| FAM-01 | Família | Despesas compartilhadas com divisão e saldos entre membros | P1 | F1-03 | Divisão determinística; privacidade; testes | Testada | tests/unit/expense-split.test.ts (6: divisão igual/exata/percentual com soma exata e sobra determinística, saldos somando zero, acertos mínimos), tests/db/shared-expenses.test.ts (5: só quem pagou registra, idempotência, saldos par-a-par, acerto confirmado só por quem recebe, privacidade entre membros, bloqueios, exclusão lógica); /app/familia | — | — |
 | BIZ-01 | CRM | Clientes/leads/pipeline/propostas | P1 | F1-03 | CRUD + pipeline; testes | Pendente | — | — | — |
 | BIZ-02 | Empresa | Contas a pagar/receber, centros de custo, DRE gerencial | P1 | FIN-02 | DRE caixa vs competência testada | Pendente | — | — | — |
 | PAY-01 | Cobranças | `PaymentProvider` + Asaas (cobrança PIX/boleto, webhook) + régua de cobrança | P1 | BIZ-01 | Testes de contrato | Pendente | — | — | BLK-06 |

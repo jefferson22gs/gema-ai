@@ -16,8 +16,9 @@ entrada em `BLOCKERS.md`, e o trabalho segue.
 9. Demais P1/P2 conforme backlog.
 
 ## Próxima tarefa executável
-**FAM-01** — despesas compartilhadas com divisão determinística e saldos entre membros; depois **TSK-02** (hábitos).
-Concluídas em 27–29/11/2026: SAAS-01, UX-03, UX-04, FIN-10, FIN-11, FIN-13, PAT-01, F1-06, AG-02, TSK-01, SHOP-01.
+**TSK-02** — hábitos e registros (streak calculado); depois **F1-08** (command palette Ctrl+K e busca global) e
+**AI-05** (planos multi-etapa). Concluídas em 27–29/11/2026: SAAS-01, UX-03, UX-04, FIN-10, FIN-11, FIN-13, PAT-01,
+F1-06, AG-02, TSK-01, SHOP-01, FAM-01.
 
 ## Registro de decisões
 | Data | Decisão | Motivo |

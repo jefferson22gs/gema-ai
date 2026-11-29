@@ -74,6 +74,9 @@
   podem ser limpos; visualizador só lê. Ferramenta de IA `add_shopping_items` ("adiciona leite na lista do mercado").
 - **Correção**: a tela Membros mostrava nome vazio para os outros membros (a política do perfil só libera o próprio).
   Nova função `member_display_name` expõe apenas o nome, e só entre quem compartilha workspace.
+- Família (`/app/familia`): despesas compartilhadas divididas igualmente, por valores ou por percentuais (motor
+  determinístico em centavos, soma sempre exata), saldos "quem deve a quem" só nas relações em que você participa,
+  acertos registrados por quem pagou e confirmados por quem recebeu. Cada pessoa só lança o que ela mesma pagou.
 
 ### 20/11/2026
 - Canal Whaileys com botões ✅ Confirmar/Cancelar (`7009035`).

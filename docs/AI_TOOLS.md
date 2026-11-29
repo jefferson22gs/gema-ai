@@ -50,6 +50,7 @@ Agentes com status `planned` não assumem pedidos até terem ferramentas reais.
 | `create_automation` | sim | Respeita o limite do plano |
 | `net_worth` | não | Patrimônio líquido (agente Patrimônio); oculto no WhatsApp sem permissão |
 | `register_asset` | sim | Valor informado pelo usuário; não é avaliação de mercado |
+| `add_checklist_item` | não | Item no checklist de uma tarefa; concluir exige checklist completo e dependência concluída |
 | `request_payment_or_transfer` | nunca executa | Risco 4: a IA não move dinheiro; orienta o usuário a fazer no banco |
 
 Confirmações expiram em 30 minutos. No WhatsApp: responder `1`/`sim` ou `2`/`cancelar`.

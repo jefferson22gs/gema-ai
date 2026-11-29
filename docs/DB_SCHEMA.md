@@ -12,6 +12,7 @@ Migrations em `supabase/migrations/` (ordem lexical):
 | `…06_storage_and_reference_data.sql` | bucket privado `documents` + políticas, planos, categorias globais, feature flags |
 | `20261127000006_idempotency_keys.sql` | `idempotency_keys` (respostas por `Idempotency-Key`, só service role, 24 h) |
 | `20261127000007_public_booking.sql` | `booking_pages`, `bookings`; funções públicas `booking_page_public`, `booking_busy_public` (só início/fim), `book_slot` (advisory lock + checagem de sobreposição com folga, idempotente por `client_key`, cria evento e notificação) e `cancel_booking` (token com hash) |
+| `20261127000008_task_workflow.sql` | `tasks.stage` (todo/doing/done) sincronizado com `completed_at`; trigger que valida checklist, bloqueia conclusão com itens pendentes ou dependência aberta, impede ciclos e dependência privada vista por outros; `task_comments` (RLS: lê quem vê a tarefa, escreve quem pode editá-la; sem update/delete) |
 | `20261127000005_saas_plans.sql` | `plan_features` (catálogo de entitlements; `core` nunca bloqueia), colunas de plano (anual, teste, ativo, destaque, tipos de workspace), plano `business`, `coupons` (só service role), `plan_addons`/`subscription_addons`, `app.entitled()`, `app.plan_limit()` (plano + add-ons), trigger que sincroniza `workspaces.plan_id` com a assinatura, `create_workspace`/novo usuário com trial do plano |
 
 ## Convenções

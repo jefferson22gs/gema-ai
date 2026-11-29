@@ -1,3 +1,4 @@
+import { addDaysToDateString, localDateString, zonedToUtc } from "@/lib/time";
 import { DomainError, type ServiceDeps } from "../context";
 
 export interface TaskRow {
@@ -14,6 +15,9 @@ export interface TaskRow {
   visibility: "private" | "workspace";
   source: string;
   checklist: { text: string; done: boolean }[];
+  stage: "todo" | "doing" | "done";
+  depends_on: string | null;
+  owner_id: string;
 }
 
 export interface TaskInput {
@@ -29,7 +33,7 @@ export interface TaskInput {
 }
 
 const SELECT = `select t.id, t.title, t.notes, t.priority, t.tags, t.due_at, t.completed_at, t.project_id, p.name as project_name,
-  t.assignee_id, t.visibility, t.source, t.checklist
+  t.assignee_id, t.visibility, t.source, t.checklist, t.stage, t.depends_on, t.owner_id
   from tasks t left join projects p on p.id = t.project_id`;
 
 export async function createTask(deps: ServiceDeps, input: TaskInput): Promise<{ task: TaskRow; created: boolean }> {
@@ -52,18 +56,105 @@ export async function createTask(deps: ServiceDeps, input: TaskInput): Promise<{
 
 export async function listTasks(
   { q, ctx }: ServiceDeps,
-  f: { status?: "open" | "done" | "all"; projectId?: string; search?: string; limit?: number } = {},
+  f: { status?: "open" | "done" | "all"; projectId?: string; search?: string; limit?: number; view?: "today" | "week" | "overdue" } = {},
 ): Promise<TaskRow[]> {
+  const day = localDateString(ctx.now, ctx.timezone);
+  const from = f.view === "today" || f.view === "week" ? zonedToUtc(day, "00:00", ctx.timezone) : null;
+  const until = f.view === "overdue" ? ctx.now : f.view ? zonedToUtc(addDaysToDateString(day, f.view === "week" ? 7 : 1), "00:00", ctx.timezone) : null;
   return q.query<TaskRow>(
     `${SELECT}
      where t.workspace_id = $1
        and ($2 = 'all' or ($2 = 'open' and t.completed_at is null) or ($2 = 'done' and t.completed_at is not null))
        and ($3::uuid is null or t.project_id = $3)
        and ($4::text is null or t.title ilike '%' || $4 || '%')
+       and ($6::timestamptz is null or t.due_at >= $6)
+       and ($7::timestamptz is null or (t.due_at < $7 and t.completed_at is null))
      order by t.completed_at nulls first, t.due_at nulls last,
        case t.priority when 'urgent' then 0 when 'high' then 1 when 'medium' then 2 else 3 end
      limit $5`,
-    [ctx.workspaceId, f.status ?? "open", f.projectId ?? null, f.search ?? null, Math.min(f.limit ?? 200, 500)],
+    [ctx.workspaceId, f.status ?? "open", f.projectId ?? null, f.search ?? null, Math.min(f.limit ?? 200, 500), from, until],
+  );
+}
+
+/** Erros de regra vindos do trigger do banco (checklist, dependência, ciclo) viram mensagem para o usuário. */
+async function guarded<T>(fn: () => Promise<T>): Promise<T> {
+  try {
+    return await fn();
+  } catch (e) {
+    if (e instanceof DomainError) throw e;
+    const msg = e instanceof Error ? e.message : "";
+    if (/checklist|depend|ciclo|Ciclo|Item de checklist/i.test(msg)) throw new DomainError("invalid", msg);
+    throw e;
+  }
+}
+
+async function getTask({ q, ctx }: ServiceDeps, id: string): Promise<TaskRow> {
+  const [task] = await q.query<TaskRow>(`${SELECT} where t.id = $1 and t.workspace_id = $2`, [id, ctx.workspaceId]);
+  if (!task) throw new DomainError("not_found", "Tarefa não encontrada.");
+  return task;
+}
+
+export const TASK_STAGES = ["todo", "doing", "done"] as const;
+
+export async function setTaskStage(deps: ServiceDeps, id: string, stage: TaskRow["stage"]): Promise<TaskRow> {
+  if (!TASK_STAGES.includes(stage)) throw new DomainError("invalid", "Etapa inválida.");
+  const rows = await guarded(() => deps.q.query("update tasks set stage = $3 where id = $1 and workspace_id = $2 returning id", [id, deps.ctx.workspaceId, stage]));
+  if (!rows.length) throw new DomainError("not_found", "Tarefa não encontrada ou sem permissão.");
+  return getTask(deps, id);
+}
+
+export async function addChecklistItem(deps: ServiceDeps, id: string, text: string): Promise<TaskRow> {
+  const clean = text.trim();
+  if (!clean || clean.length > 300) throw new DomainError("invalid", "Item de checklist deve ter de 1 a 300 caracteres.");
+  const rows = await guarded(() => deps.q.query(
+    `update tasks set checklist = checklist || jsonb_build_array(jsonb_build_object('text', $3::text, 'done', false)),
+       stage = case when stage = 'done' then 'doing' else stage end
+     where id = $1 and workspace_id = $2 returning id`,
+    [id, deps.ctx.workspaceId, clean],
+  ));
+  if (!rows.length) throw new DomainError("not_found", "Tarefa não encontrada ou sem permissão.");
+  return getTask(deps, id);
+}
+
+export async function toggleChecklistItem(deps: ServiceDeps, id: string, index: number, done: boolean): Promise<TaskRow> {
+  const task = await getTask(deps, id);
+  if (!Number.isInteger(index) || index < 0 || index >= task.checklist.length) throw new DomainError("invalid", "Item de checklist inexistente.");
+  if (task.completed_at && !done) throw new DomainError("invalid", "Tarefa concluída: reabra antes de desmarcar itens.");
+  const rows = await guarded(() => deps.q.query(
+    "update tasks set checklist = jsonb_set(checklist, array[$3::text, 'done'], to_jsonb($4::boolean)) where id = $1 and workspace_id = $2 returning id",
+    [id, deps.ctx.workspaceId, String(index), done],
+  ));
+  if (!rows.length) throw new DomainError("not_found", "Tarefa não encontrada ou sem permissão.");
+  return getTask(deps, id);
+}
+
+export async function setTaskDependency(deps: ServiceDeps, id: string, dependsOn: string | null): Promise<TaskRow> {
+  if (dependsOn === id) throw new DomainError("invalid", "Ciclo de dependência não permitido.");
+  const rows = await guarded(() => deps.q.query("update tasks set depends_on = $3 where id = $1 and workspace_id = $2 returning id", [id, deps.ctx.workspaceId, dependsOn]));
+  if (!rows.length) throw new DomainError("not_found", "Tarefa não encontrada ou sem permissão.");
+  return getTask(deps, id);
+}
+
+export interface TaskCommentRow {
+  id: string;
+  body: string;
+  created_at: Date;
+  author_id: string;
+  author_name: string | null;
+}
+
+export async function addTaskComment(deps: ServiceDeps, id: string, body: string): Promise<void> {
+  const clean = body.trim();
+  if (!clean || clean.length > 2000) throw new DomainError("invalid", "Comentário deve ter de 1 a 2000 caracteres.");
+  await getTask(deps, id);
+  await deps.q.query("insert into task_comments (workspace_id, task_id, author_id, body) values ($1, $2, $3, $4)", [deps.ctx.workspaceId, id, deps.ctx.userId, clean]);
+}
+
+export async function listTaskComments({ q, ctx }: ServiceDeps, id: string): Promise<TaskCommentRow[]> {
+  return q.query<TaskCommentRow>(
+    `select c.id, c.body, c.created_at, c.author_id, p.full_name as author_name from task_comments c
+     left join profiles p on p.id = c.author_id where c.task_id = $1 and c.workspace_id = $2 order by c.created_at limit 200`,
+    [id, ctx.workspaceId],
   );
 }
 
@@ -72,10 +163,10 @@ export async function findTasksByTitle(deps: ServiceDeps, title: string): Promis
 }
 
 export async function completeTask({ q, ctx }: ServiceDeps, id: string): Promise<TaskRow> {
-  const rows = await q.query<{ id: string }>(
+  const rows = await guarded(() => q.query<{ id: string }>(
     "update tasks set completed_at = now() where id = $1 and workspace_id = $2 and completed_at is null returning id",
     [id, ctx.workspaceId],
-  );
+  ));
   if (!rows.length) throw new DomainError("not_found", "Tarefa não encontrada ou já concluída.");
   const [task] = await q.query<TaskRow>(`${SELECT} where t.id = $1`, [id]);
   return task;

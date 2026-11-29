@@ -188,16 +188,6 @@ export async function createTaskAction(_: ActionState, form: FormData): Promise<
   });
 }
 
-export async function toggleTaskAction(form: FormData) {
-  const { ctx } = await deps();
-  const id = z.string().uuid().parse(form.get("id"));
-  await db.asUser(ctx.userId, async (q) => {
-    if (form.get("done") === "true") await tasks.reopenTask({ q, ctx }, id);
-    else await tasks.completeTask({ q, ctx }, id).catch(() => undefined);
-  });
-  refresh();
-}
-
 export async function deleteTaskAction(form: FormData) {
   const { ctx } = await deps();
   const id = z.string().uuid().parse(form.get("id"));

@@ -63,6 +63,13 @@
   dois períodos por dia, duração, folga, antecedência e janela; o visitante vê só horários livres (sem detalhes da agenda),
   reserva concorrente nunca duplica, o compromisso entra na agenda e o dono é notificado; cancelamento por link.
 
+### 29/11/2026
+- Tarefas: Kanban (A fazer · Em andamento · Concluída) com seletor acessível, visões Hoje / Próximos 7 dias / Atrasadas
+  no fuso do usuário, checklist, dependência entre tarefas (sem ciclos) e comentários carregados sob demanda.
+  Regras no banco: concluir exige checklist completo e dependência concluída; etapa e conclusão ficam sempre em sincronia.
+- **Correção**: o botão de concluir tarefa escondia falhas; agora mostra o motivo (ex.: checklist pendente).
+- Ferramenta de IA `add_checklist_item`.
+
 ### 20/11/2026
 - Canal Whaileys com botões ✅ Confirmar/Cancelar (`7009035`).
 - Evolution 2.3.7 compartilhada: token da instância e `x-evo-secret` (`a6bb4d6`).

@@ -75,7 +75,7 @@
 | AG-01 | Agenda | Agenda local + Google Calendar OAuth + sync | P0 | — | Testes | Testada | `google.test.ts` | 74610c2 | BLK-07 |
 | AG-02 | Agenda pública | Página pública de agendamento (disponibilidade sem expor detalhes, anti-duplicidade) | P1 | — | Reserva concorrente não duplica; testes | Testada | tests/unit/booking-slots.test.ts (5: grade, antecedência, folga, horário de verão), tests/db/booking.test.ts (6: privacidade da agenda, 3 reservas concorrentes → 1, idempotência, cancelamento por token, página inativa, isolamento); E2E /agendar; /app/agenda/publica | — | — |
 | AG-03 | Reuniões | Processar transcrição/áudio fornecido → resumo, decisões, tarefas | P1 | AI-04 | Tarefas criadas a partir de transcrição; teste | Pendente | — | — | BLK-04 |
-| TSK-01 | Tarefas | Subtarefas/checklist, comentários, dependências, Kanban, visões Hoje/Semana/Atrasadas | P1 | — | Kanban persiste status; testes | Pendente | — | — | — |
+| TSK-01 | Tarefas | Subtarefas/checklist, comentários, dependências, Kanban, visões Hoje/Semana/Atrasadas | P1 | — | Kanban persiste status; testes | Testada | tests/db/task-workflow.test.ts (5: Kanban×conclusão sincronizados, checklist bloqueia conclusão, dependência e ciclos, comentários isolados por RLS, visões Hoje/7 dias/Atrasadas no fuso); /app/tarefas lista+Kanban; ferramenta add_checklist_item | — | — |
 | TSK-02 | Hábitos | Hábitos e registros | P2 | — | Streak calculado; teste | Pendente | — | — | — |
 | SHOP-01 | Compras | Listas de compras compartilhadas | P1 | — | CRUD + compartilhamento família; testes | Pendente | — | — | — |
 | DOC-01 | Documentos | Upload privado, URL assinada, extração com revisão | P0 | — | Testes | Testada | `rls.test.ts`, `config-billing.test.ts` | d27854d | BLK-01 |

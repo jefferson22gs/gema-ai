@@ -372,6 +372,27 @@ const toolList = [
     },
   }),
   defineTool({
+    name: "add_checklist_item",
+    description: "Adiciona um item ao checklist de uma tarefa (pelo id ou título aproximado).",
+    schema: z.object({ task_id: z.string().uuid().optional(), title: z.string().max(200).optional(), item: z.string().min(1).max(300) })
+      .refine((a) => a.task_id || a.title, "Informe task_id ou title"),
+    risk: 2,
+    agent: "productivity",
+    requiresConfirmation: () => false,
+    describe: (a) => `Adicionar "${a.item}" ao checklist de ${a.title ?? a.task_id}`,
+    async execute(a, rt) {
+      let id = a.task_id;
+      if (!id && a.title) {
+        const found = await tasks.findTasksByTitle(rt, a.title);
+        if (found.length === 0) throw new DomainError("not_found", `Nenhuma tarefa aberta parecida com "${a.title}".`);
+        if (found.length > 1) throw new DomainError("invalid", `Encontrei ${found.length} tarefas: ${found.map((t) => t.title).join("; ")}. Qual delas?`);
+        id = found[0].id;
+      }
+      const task = await tasks.addChecklistItem(rt, id!, a.item);
+      return { summary: `Item adicionado ao checklist de "${task.title}" (${task.checklist.length} itens).`, data: { id: task.id } };
+    },
+  }),
+  defineTool({
     name: "complete_task",
     description: "Conclui tarefa pelo id ou por título aproximado.",
     schema: z.object({ task_id: z.string().uuid().optional(), title: z.string().max(200).optional() }).refine((a) => a.task_id || a.title, "Informe task_id ou title"),

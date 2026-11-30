@@ -28,6 +28,17 @@ export interface ReceiveResult {
   events: InboundMessage[];
   /** Id do evento do provedor para replay protection (quando existir). */
   eventId?: string | null;
+  /** WA-08: atualizações de status de mensagens ENVIADAS por nós (entregue, lida, falhou). */
+  statuses?: DeliveryStatusUpdate[];
+}
+
+export type DeliveryState = "accepted" | "delivered" | "read" | "failed";
+
+export interface DeliveryStatusUpdate {
+  providerMessageId: string;
+  state: DeliveryState;
+  /** Motivo informado pelo provedor em caso de falha (curto, sem dados pessoais). */
+  error?: string;
 }
 
 export interface InteractiveButton {

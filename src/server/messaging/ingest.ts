@@ -9,6 +9,7 @@ import { enqueue } from "../jobs/queue";
 import { isEntitled } from "../billing/plans";
 import type { InboundMessage, MessagingProvider } from "./types";
 import { storeChannelDocument, type PutObject } from "../services/documents";
+import { applyDeliveryStatuses } from "./delivery-status";
 import { looksLikeStatementFile } from "../finance/statement-import";
 import { env } from "@/lib/env";
 
@@ -124,11 +125,13 @@ async function verifyAndLog(
     await logWebhook(deps.db, { provider: deps.provider.name, providerEventId: null, signatureValid: false, status: "rejected", reason: received.reason });
     return { status: "rejected", reason: received.reason };
   }
+  // WA-08: status de entrega/leitura das mensagens enviadas (já verificado o webhook). Idempotente: só avança o estado.
+  const delivered = received.statuses?.length ? await applyDeliveryStatuses(deps.db, deps.provider.name, received.statuses) : 0;
   const log = await logWebhook(deps.db, {
     provider: deps.provider.name,
     providerEventId: received.eventId ?? null,
     signatureValid: true,
-    status: received.events.length ? "received" : "ignored",
+    status: received.events.length || delivered ? "received" : "ignored",
     reason: received.reason,
     payload: { count: received.events.length, types: received.events.map((e) => e.type) },
   });

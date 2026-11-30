@@ -2,6 +2,10 @@
 
 ## [Não lançado]
 
+### Status de entrega no WhatsApp
+- Avisos enviados pelo WhatsApp registram se foram entregues, lidos ou falharam (Meta e Evolution), sempre só
+  avançando o estado e só depois de verificar a assinatura do webhook.
+
 ### Pesquisa com fontes
 - Regra de pesquisa preparada: o GEMA só apresentará resultado de busca com fontes devolvidas pelo provedor, a maior
   parte do texto atribuída a elas e sem links inventados; sem provedor, responde "não configurado". O agente de

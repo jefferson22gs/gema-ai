@@ -1,5 +1,5 @@
 import { verifyMetaSignature } from "../webhooks/verify";
-import type { InboundMessage, MessagingProvider, ProviderHealth, ReceiveResult, SendResult } from "./types";
+import type { DeliveryStatusUpdate, InboundMessage, MessagingProvider, ProviderHealth, ReceiveResult, SendResult } from "./types";
 
 export interface MetaCloudConfig {
   phoneNumberId: string;
@@ -41,17 +41,22 @@ export class MetaCloudProvider implements MessagingProvider {
   async receive(rawBody: string, headers: Headers): Promise<ReceiveResult> {
     const check = verifyMetaSignature(rawBody, headers.get("x-hub-signature-256"), this.cfg.appSecret);
     if (!check.ok) return { verified: false, reason: check.reason, events: [] };
-    let payload: { entry?: { changes?: { value?: { metadata?: { phone_number_id?: string }; messages?: Record<string, unknown>[] } }[] }[] };
+    let payload: { entry?: { changes?: { value?: { metadata?: { phone_number_id?: string }; messages?: Record<string, unknown>[]; statuses?: { id?: string; status?: string; errors?: { title?: string }[] }[] } }[] }[] };
     try {
       payload = JSON.parse(rawBody);
     } catch {
       return { verified: true, reason: "json inválido", events: [] };
     }
     const events: InboundMessage[] = [];
+    const statuses: DeliveryStatusUpdate[] = [];
     for (const entry of payload.entry ?? []) {
       for (const change of entry.changes ?? []) {
         const value = change.value;
         if (value?.metadata?.phone_number_id && value.metadata.phone_number_id !== this.cfg.phoneNumberId) continue;
+        for (const st of value?.statuses ?? []) {
+          const state = ({ sent: "accepted", delivered: "delivered", read: "read", failed: "failed" } as const)[st.status as "sent"];
+          if (st.id && state) statuses.push({ providerMessageId: st.id, state, error: st.errors?.[0]?.title?.slice(0, 120) });
+        }
         for (const m of value?.messages ?? []) {
           const msg = m as {
             id: string; from: string; timestamp?: string; type: string;
@@ -75,7 +80,7 @@ export class MetaCloudProvider implements MessagingProvider {
         }
       }
     }
-    return { verified: true, events, eventId: events[0]?.providerMessageId ?? null };
+    return { verified: true, events, statuses, eventId: events[0]?.providerMessageId ?? (statuses.length ? `st:${statuses.map((s) => s.providerMessageId + s.state).join(",")}`.slice(0, 200) : null) };
   }
 
   private async send(body: Record<string, unknown>): Promise<SendResult> {

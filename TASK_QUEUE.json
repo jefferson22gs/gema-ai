@@ -1,11 +1,11 @@
 {
   "summary": {
-    "generatedAt": "2026-11-30T08:42:01.783Z",
+    "generatedAt": "2026-11-30T08:47:38.192Z",
     "total": 88,
     "byStatus": {
-      "Testada": 67,
+      "Testada": 68,
       "Implementada": 12,
-      "Pendente": 7,
+      "Pendente": 6,
       "Bloqueada externamente": 2
     },
     "executableNow": [
@@ -13,7 +13,6 @@
       "F0-03",
       "F0-04",
       "F1-07",
-      "WA-08",
       "AI-03",
       "AI-06",
       "AI-08",
@@ -332,11 +331,11 @@
         "WA-01"
       ],
       "acceptance": "Status gravado em `notification_deliveries`/mensagens",
-      "status": "Pendente",
-      "evidence": null,
+      "status": "Testada",
+      "evidence": "tests/integrations/delivery-status.test.ts (3: Meta entregue → lida, evento atrasado não rebaixa, só a mensagem e o provedor informados mudam, falha antes da entrega registrada; Evolution messages.update DELIVERY_ACK/READ; assinatura inválida não altera nada). Status aplicado em notification_deliveries depois da verificação do webhook (migration 20261130000801 com estado 'read'). Whaileys não envia status. Homologação real: BLK-03",
       "commit": null,
       "blocker": "BLK-03",
-      "executable": true,
+      "executable": false,
       "needsCredentialForHomologation": true
     },
     {

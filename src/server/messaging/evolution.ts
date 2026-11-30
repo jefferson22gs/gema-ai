@@ -1,5 +1,5 @@
 import { verifySharedSecret } from "../webhooks/verify";
-import { buttonsAsText, jidToE164, type InboundMessage, type MessagingProvider, type ProviderHealth, type ReceiveResult, type SendResult } from "./types";
+import { buttonsAsText, jidToE164, type InboundMessage, type MessagingProvider, type ProviderHealth, type ReceiveResult, type SendResult, type DeliveryStatusUpdate } from "./types";
 
 export interface EvolutionConfig {
   baseUrl: string;
@@ -79,6 +79,16 @@ export class EvolutionProvider implements MessagingProvider {
     // O campo `apikey` do corpo é deliberadamente ignorado (nunca usado nem registrado).
     if (payload.instance !== this.cfg.instance) return { verified: true, reason: "instância diferente", events: [] };
     const event = String(payload.event ?? "").toLowerCase().replace("_", ".");
+    // WA-08: confirmação de entrega/leitura de mensagens que NÓS enviamos (status do Baileys).
+    if (event === "messages.update") {
+      const items = (Array.isArray(payload.data) ? payload.data : [payload.data]) as { keyId?: string; key?: { id?: string; fromMe?: boolean }; status?: string; fromMe?: boolean }[];
+      const map: Record<string, DeliveryStatusUpdate["state"]> = { SERVER_ACK: "accepted", DELIVERY_ACK: "delivered", READ: "read", PLAYED: "read", ERROR: "failed" };
+      const statuses = items
+        .filter((d) => d && (d.fromMe ?? d.key?.fromMe) !== false)
+        .map((d) => ({ providerMessageId: String(d.keyId ?? d.key?.id ?? ""), state: map[String(d.status ?? "").toUpperCase()] }))
+        .filter((s): s is DeliveryStatusUpdate => Boolean(s.providerMessageId && s.state));
+      return { verified: true, reason: statuses.length ? undefined : "status sem efeito", events: [], statuses };
+    }
     if (event !== "messages.upsert") return { verified: true, reason: `evento ignorado: ${event}`, events: [] };
 
     const items = Array.isArray(payload.data) ? payload.data : [payload.data];

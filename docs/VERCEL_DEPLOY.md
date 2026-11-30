@@ -20,6 +20,7 @@ Funções serverless da Vercel executam apenas requisições curtas. Sessões Wh
 
 ## Produção atual (30/11/2026)
 - Projeto Vercel `appassessor` (conta locakarveiculos-ops), deploy por upload da CLI — ainda sem Git conectado (PAT sem permissão de push no repo Locakar).
-- URL: https://appassessor.vercel.app (domínio `appassessor.com.br` aguarda Cloudflare). `NEXT_PUBLIC_APP_URL` aponta para essa URL até o domínio ativar; ao trocar, atualizar a variável e o `site_url` do Supabase Auth e republicar.
+- URL: **https://appassessor.com.br** (ativo em 30/11/2026, certificado Let's Encrypt emitido pela Vercel). `www` redireciona (308) para a raiz. DNS na Cloudflare com registros **DNS only (nuvem cinza)**: `A @ 216.198.79.1` e `CNAME www → *.vercel-dns-017.com`. Com proxy laranja o site dá erro 525.
+- `NEXT_PUBLIC_APP_URL`, `site_url` do Supabase Auth e o job `appassessor-dispatch` do pg_cron apontam para o domínio próprio.
 - Banco: Supabase `Appassessor` (us-east-1), pooler em modo transação (porta 6543).
 - Fora de produção de propósito: Evolution (VM de outro projeto), Resend (chave recusada), Google, Pluggy, Asaas, Meta.

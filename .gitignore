@@ -50,3 +50,5 @@ next-env.d.ts
 /Appassessor-Kit-Completo.zip
 /.vercel-project.json
 /.gh-push-token
+/.deploy-secrets.json
+/.cf-zone.json

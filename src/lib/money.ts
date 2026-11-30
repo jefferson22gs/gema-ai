@@ -18,7 +18,10 @@ export function toCents(input: number | string): number | null {
   }
   const cleaned = input.replace(/R\$\s?/i, "").replace(/\s/g, "");
   if (!/^\d{1,3}(\.\d{3})*(,\d{1,2})?$|^\d+([.,]\d{1,2})?$/.test(cleaned)) return null;
-  const normalized = cleaned.includes(",") ? cleaned.replace(/\./g, "").replace(",", ".") : cleaned;
+  // Formato brasileiro: vírgula decimal; ponto com grupos de exatamente 3 dígitos é milhar ("3.000" = 3 mil,
+  // "1.234.567" = 1,2 milhão). Só "12.5"/"12.50" (1–2 casas) é lido como decimal com ponto.
+  const thousandsOnly = /^\d{1,3}(\.\d{3})+$/.test(cleaned);
+  const normalized = cleaned.includes(",") || thousandsOnly ? cleaned.replace(/\./g, "").replace(",", ".") : cleaned;
   const value = Number(normalized);
   if (!Number.isFinite(value) || value <= 0) return null;
   return Math.round(value * 100);

@@ -5,7 +5,7 @@ import type { ServiceDeps } from "../context";
  * já poderia ver na própria tela. Termo é tratado como texto literal (ILIKE com escape), limitado e com no máximo
  * N resultados por tipo.
  */
-export type SearchKind = "page" | "transaction" | "task" | "project" | "event" | "contact" | "document" | "conversation" | "automation" | "shopping" | "habit";
+export type SearchKind = "page" | "transaction" | "task" | "project" | "event" | "contact" | "document" | "conversation" | "automation" | "shopping" | "habit" | "crm";
 
 export interface SearchHit {
   kind: SearchKind;
@@ -44,6 +44,8 @@ export const COMMANDS: { title: string; href: string; keywords: string }[] = [
   { title: "Configurações", href: "/app/configuracoes", keywords: "perfil preferências conta privacidade excluir exportar" },
   { title: "Notificações", href: "/app/notificacoes", keywords: "avisos alertas" },
   { title: "Memória da GEMA", href: "/app/memoria", keywords: "lembrar preferências esquecer privacidade" },
+  { title: "CRM (clientes e pipeline)", href: "/app/crm", keywords: "lead oportunidade proposta empresa venda" },
+  { title: "Financeiro da empresa (DRE)", href: "/app/empresa/financeiro", keywords: "contas pagar receber titulo dre centro custo" },
   { title: "O que posso pedir ao GEMA?", href: "/app/ajuda/pedidos", keywords: "exemplos comandos ajuda" },
 ];
 
@@ -63,7 +65,7 @@ export async function globalSearch({ q, ctx }: ServiceDeps, rawTerm: string, per
   const ws = ctx.workspaceId;
   const n = Math.min(perKind, 10);
   const run = <T>(sql: string) => q.query<T>(sql, [ws, like, n]);
-  const [tx, tasks, projects, events, contacts, docs, convs, autos, lists, habits] = await Promise.all([
+  const [tx, tasks, projects, events, contacts, docs, convs, autos, lists, habits, accounts] = await Promise.all([
     run<{ id: string; description: string; occurred_on: string; kind: string }>(
       `select id, description, to_char(occurred_on, 'DD/MM/YYYY') as occurred_on, kind from transactions
        where workspace_id = $1 and deleted_at is null and description ilike $2 escape '\\' order by occurred_on desc limit $3`),
@@ -82,6 +84,9 @@ export async function globalSearch({ q, ctx }: ServiceDeps, rawTerm: string, per
     run<{ id: string; name: string }>("select id, name from automation_rules where workspace_id = $1 and name ilike $2 escape '\\' limit $3"),
     run<{ id: string; name: string }>("select id, name from shopping_lists where workspace_id = $1 and archived_at is null and name ilike $2 escape '\\' limit $3"),
     run<{ id: string; name: string }>("select id, name from habits where workspace_id = $1 and archived_at is null and name ilike $2 escape '\\' limit $3"),
+    // CRM: a RLS já restringe a quem tem crm.read; sem permissão volta vazio.
+    run<{ id: string; name: string; company: string | null; kind: string }>(
+      "select id, name, company, kind from crm_accounts where workspace_id = $1 and archived_at is null and (name ilike $2 escape '\\' or company ilike $2 escape '\\') order by name limit $3"),
   ]);
   return [
     ...searchCommands(term, 3),
@@ -95,5 +100,6 @@ export async function globalSearch({ q, ctx }: ServiceDeps, rawTerm: string, per
     ...autos.map((a) => ({ kind: "automation" as const, id: a.id, title: a.name, subtitle: "Automação", href: "/app/automacoes" })),
     ...lists.map((l) => ({ kind: "shopping" as const, id: l.id, title: l.name, subtitle: "Lista de compras", href: `/app/compras?lista=${l.id}` })),
     ...habits.map((h) => ({ kind: "habit" as const, id: h.id, title: h.name, subtitle: "Hábito", href: "/app/habitos" })),
+    ...accounts.map((a) => ({ kind: "crm" as const, id: a.id, title: a.name, subtitle: `${a.kind === "customer" ? "Cliente" : "Lead"}${a.company ? ` · ${a.company}` : ""}`, href: `/app/crm/clientes/${a.id}` })),
   ];
 }

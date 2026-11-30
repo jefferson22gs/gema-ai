@@ -13,6 +13,11 @@ describe("dinheiro", () => {
     ["1.234,56", 123456],
     ["R$ 40", 4000],
     ["12.5", 1250],
+    ["12.50", 1250],
+    ["3.000", 300000], // milhar sem vírgula (antes virava R$ 3,00)
+    ["1.200", 120000],
+    ["1.234.567", 123456700],
+    ["R$ 2.500", 250000],
   ])("toCents(%s) = %s", (input, cents) => expect(toCents(input)).toBe(cents));
 
   it.each([["abc"], [0], [-5], ["1,2,3"]])("rejeita %s", (input) => expect(toCents(input as never)).toBeNull());

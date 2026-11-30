@@ -75,8 +75,9 @@ export const AGENTS: AgentDefinition[] = [
   {
     key: "business", name: "Negócio", title: "Agente empresarial",
     description: "Clientes, propostas, cobranças e indicadores do workspace empresa.",
-    capabilities: ["Integrações de negócio", "CRM (planejado)"], instructions: "Separe sempre dados pessoais e da empresa.",
-    keywords: ["cliente", "proposta", "cobranca", "fornecedor", "empresa", "venda", "crm", "dre"], status: "planned",
+    capabilities: ["CRM: leads, pipeline e busca de clientes", "Contas a pagar e receber", "DRE gerencial", "Integrações de negócio"],
+    instructions: "Separe sempre dados pessoais e da empresa. Valores e DRE vêm só das ferramentas; nunca estime. Baixa de título e envio de proposta são feitos pelo painel.",
+    keywords: ["cliente", "proposta", "fornecedor", "empresa", "venda", "crm", "dre", "pipeline", "lead", "a receber", "a pagar"], status: "available",
   },
   {
     key: "fiscal", name: "Fisco", title: "Agente fiscal",

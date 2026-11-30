@@ -52,6 +52,13 @@ export const TRACKS: CapabilityTrack[] = [
   { agent: "documents", title: "Documentos", examples: [
     { say: "procura o contrato do aluguel", tool: "search_documents" },
   ] },
+  { agent: "business", title: "Empresa (workspace empresarial)", examples: [
+    { say: "cadastra o lead Ana Souza da Padaria Sol, proposta de 3 mil", tool: "crm_create_lead" },
+    { say: "como está meu pipeline?", tool: "crm_pipeline_summary" },
+    { say: "o que tenho a receber vencido?", tool: "biz_list_overdue" },
+    { say: "lança conta a pagar de 1.200 do aluguel da sala, vence dia 10", tool: "biz_create_title" },
+    { say: "qual o resultado da empresa este mês?", tool: "biz_dre", note: "DRE gerencial calculada pelo sistema." },
+  ] },
 ];
 
 /** O que a IA NÃO faz (transparência). */

@@ -21,6 +21,8 @@ Migrations em `supabase/migrations/` (ordem lexical):
 | `20261130000002_provider_costs.sql` | `provider_cost_rates` (versões das taxas de custo; só service role) |
 | `20261130000003_admin_flags_prompts.sql` | `feature_flags.updated_by/updated_at` + flags `ai.plans`, `ai.model_routing`, `public.booking`, `signup.open`; `agent_prompt_versions` (uma ativa por agente; só service role) |
 | `20261130000004_ai_memories.sql` | `ai_memories` (só o titular, por workspace; índice full-text em português) |
+| `20261130000101_crm.sql` | `app.is_business_workspace()`; `crm_stages` (6 padrão em workspace empresa/profissional), `crm_accounts` (lead/cliente, vínculo opcional a contato do mesmo workspace), `crm_opportunities` (Perdido exige motivo; Ganho vira cliente), `crm_opportunity_events`, `crm_proposals`/`crm_proposal_items` (numeração por workspace; itens e totais só via `crm_set_proposal_items`; status auditado); módulo `crm` com leitura para visualizador |
+| `20261130000102_business_finance.sql` | `biz_cost_centers`, `biz_categories` (grupo da DRE; 9 padrão), `biz_titles` (a pagar/receber; saldo e status mantidos pelo banco), `biz_title_payments` (baixa via `biz_register_payment` com trava e idempotência; estorno sem apagar); separado de `transactions` |
 | `20261127000005_saas_plans.sql` | `plan_features` (catálogo de entitlements; `core` nunca bloqueia), colunas de plano (anual, teste, ativo, destaque, tipos de workspace), plano `business`, `coupons` (só service role), `plan_addons`/`subscription_addons`, `app.entitled()`, `app.plan_limit()` (plano + add-ons), trigger que sincroniza `workspaces.plan_id` com a assinatura, `create_workspace`/novo usuário com trial do plano |
 
 ## Convenções

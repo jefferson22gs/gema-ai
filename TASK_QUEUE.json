@@ -1,11 +1,11 @@
 {
   "summary": {
-    "generatedAt": "2026-11-30T01:19:59.718Z",
+    "generatedAt": "2026-11-30T01:38:32.769Z",
     "total": 83,
     "byStatus": {
-      "Testada": 53,
+      "Testada": 55,
       "Implementada": 7,
-      "Pendente": 21,
+      "Pendente": 19,
       "Bloqueada externamente": 2
     },
     "executableNow": [
@@ -24,8 +24,6 @@
       "DOC-02",
       "MAIL-01",
       "DRV-01",
-      "BIZ-01",
-      "BIZ-02",
       "PAY-01",
       "FIS-01",
       "RES-01",
@@ -943,11 +941,11 @@
         "F1-03"
       ],
       "acceptance": "CRUD + pipeline; testes",
-      "status": "Pendente",
-      "evidence": null,
+      "status": "Testada",
+      "evidence": "tests/db/crm.test.ts (15: pipeline padrão só em workspace empresa/profissional, estágio Perdido exige motivo, Ganho vira cliente, histórico, propostas numeradas com total recalculado no banco e status auditado, permissões dono/gestor/colaborador/visualizador, isolamento entre workspaces e anônimo), tests/unit/proposal.test.ts (9), tests/ai/business-tools.test.ts (4: ferramentas de pipeline/lead/títulos/DRE, reenvio sem duplicar, recusa fora de workspace empresa); /app/crm (pipeline, clientes, propostas). PDF/envio da proposta não implementado",
       "commit": null,
       "blocker": null,
-      "executable": true,
+      "executable": false,
       "needsCredentialForHomologation": false
     },
     {
@@ -959,11 +957,11 @@
         "FIN-02"
       ],
       "acceptance": "DRE caixa vs competência testada",
-      "status": "Pendente",
-      "evidence": null,
+      "status": "Testada",
+      "evidence": "tests/db/business-finance.test.ts (14: títulos a pagar/receber, baixa parcial idempotente, estorno, cancelamento só sem baixa, DRE competência×caixa, centros de custo, sem acesso ao financeiro pessoal dos membros, isolamento), tests/unit/dre.test.ts (9); /app/empresa/financeiro",
       "commit": null,
       "blocker": null,
-      "executable": true,
+      "executable": false,
       "needsCredentialForHomologation": false
     },
     {

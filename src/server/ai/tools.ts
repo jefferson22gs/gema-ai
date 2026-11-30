@@ -18,6 +18,8 @@ import { canAfford } from "../finance/engine";
 import { AUTOMATION_TEMPLATES, createRule } from "../automations/engine";
 import { localDateString } from "@/lib/time";
 import { RELATIVE_DAYS, WEEKDAYS, resolveInstant, resolveLocalDate } from "./dates";
+import * as crm from "../services/crm";
+import * as biz from "../services/business-finance";
 
 /**
  * Catálogo ESTRITO de ferramentas. O modelo apenas propõe {nome, argumentos}; a validação Zod,
@@ -763,6 +765,121 @@ const toolList = [
         channels: ["dashboard", ...(a.channels ?? [])], config: a.time ? { time: a.time } : undefined,
       });
       return { summary: `Automação ativada: ${AUTOMATION_TEMPLATES[a.template].name}.`, data: { id } };
+    },
+  }),
+  // ---------------------------------------------------------------- Empresa (BIZ-01/BIZ-02)
+  defineTool({
+    name: "crm_pipeline_summary",
+    description: "Resumo do pipeline do CRM da empresa: oportunidades e valores por estágio, ganho, perdido e taxa de conversão.",
+    schema: z.object({}),
+    risk: 1,
+    agent: "business",
+    requiresConfirmation: () => false,
+    describe: () => "Resumo do pipeline",
+    async execute(_a, rt) {
+      const p = await crm.pipeline(rt);
+      const cols = p.columns.filter((c) => c.count > 0).map((c) => `${c.stage.name}: ${c.count} (${formatCents(c.totalCents)})`);
+      const rate = p.winRateBp === null ? "sem oportunidades fechadas" : `conversão ${(p.winRateBp / 100).toFixed(1).replace(".", ",")}%`;
+      return {
+        summary: cols.length ? `Pipeline — ${cols.join("; ")}. Em aberto ${formatCents(p.openCents)}, ganho ${formatCents(p.wonCents)}; ${rate}.` : "Nenhuma oportunidade no pipeline.",
+        data: { openCents: p.openCents, wonCents: p.wonCents, lostCents: p.lostCents, winRateBp: p.winRateBp, stages: p.columns.map((c) => ({ id: c.stage.id, name: c.stage.name, outcome: c.stage.outcome, count: c.count, totalCents: c.totalCents })) },
+      };
+    },
+  }),
+  defineTool({
+    name: "crm_find_account",
+    description: "Procura clientes/leads do CRM por nome, empresa ou e-mail.",
+    schema: z.object({ search: z.string().min(1).max(80) }),
+    risk: 1,
+    agent: "business",
+    requiresConfirmation: () => false,
+    describe: (a) => `Procurar cliente "${a.search}"`,
+    async execute(a, rt) {
+      const rows = await crm.listAccounts(rt, { search: a.search, limit: 10 });
+      return {
+        summary: rows.length ? rows.map((r) => `${r.name}${r.company ? ` (${r.company})` : ""} — ${r.kind === "customer" ? "cliente" : "lead"}, ${r.open_opportunities} oportunidade(s) em aberto`).join("; ") : "Nenhum cliente encontrado.",
+        data: rows.map((r) => ({ id: r.id, name: r.name, kind: r.kind, company: r.company })),
+      };
+    },
+  }),
+  defineTool({
+    name: "crm_create_lead",
+    description: "Cadastra um lead (ou cliente) no CRM da empresa e, se informado, já abre uma oportunidade com valor.",
+    schema: z.object({
+      name: z.string().min(1).max(160),
+      company: z.string().max(160).optional(),
+      email: z.string().email().optional(),
+      phone: z.string().max(30).optional(),
+      opportunity_title: z.string().min(1).max(200).optional(),
+      opportunity_amount: amount.optional(),
+    }),
+    risk: 2,
+    agent: "business",
+    requiresConfirmation: () => false,
+    describe: (a) => `Cadastrar lead ${a.name}${a.opportunity_title ? ` com oportunidade "${a.opportunity_title}"` : ""}`,
+    async execute(a, rt) {
+      const id = await crm.createAccount(rt, { name: a.name, company: a.company, email: a.email, phone: a.phone, source: rt.ctx.channel === "whatsapp" ? "whatsapp" : "assistente" });
+      let opp: string | null = null;
+      if (a.opportunity_title) opp = await crm.createOpportunity(rt, { accountId: id, title: a.opportunity_title, amountCents: a.opportunity_amount === undefined ? 0 : cents(a.opportunity_amount) });
+      return { summary: `Lead ${a.name} cadastrado${opp ? ` com a oportunidade "${a.opportunity_title}"` : ""}.`, data: { accountId: id, opportunityId: opp } };
+    },
+  }),
+  defineTool({
+    name: "biz_list_overdue",
+    description: "Contas a pagar e a receber da empresa: em aberto, vencidas e a vencer em 7 dias (valores do sistema).",
+    schema: z.object({}),
+    risk: 1,
+    agent: "business",
+    requiresConfirmation: () => false,
+    describe: () => "Contas a pagar e receber",
+    async execute(_a, rt) {
+      const titles = await biz.listTitles(rt, { status: "pending" });
+      const s = biz.summarize(titles, localDateString(rt.ctx.now, rt.ctx.timezone));
+      const overdue = titles.filter((t) => t.overdue).slice(0, 8);
+      return {
+        summary: `A receber ${formatCents(s.receivableOpenCents)} (vencido ${formatCents(s.receivableOverdueCents)}); a pagar ${formatCents(s.payableOpenCents)} (vencido ${formatCents(s.payableOverdueCents)}). Próximos 7 dias: receber ${formatCents(s.dueNext7Cents.receivable)}, pagar ${formatCents(s.dueNext7Cents.payable)}.${overdue.length ? ` Vencidos: ${overdue.map((t) => `${t.description} ${formatCents(t.open_cents)} (${t.due_date})`).join("; ")}.` : ""}`,
+        data: { summary: s, overdue: overdue.map((t) => ({ id: t.id, kind: t.kind, description: t.description, openCents: t.open_cents, dueDate: t.due_date })) },
+      };
+    },
+  }),
+  defineTool({
+    name: "biz_create_title",
+    description: "Registra conta a pagar ou a receber da empresa (título com competência e vencimento). Não paga nem cobra nada.",
+    schema: z.object({
+      kind: z.enum(["payable", "receivable"]),
+      description: z.string().min(1).max(200),
+      amount,
+      counterparty: z.string().max(160).optional().describe("Fornecedor ou cliente"),
+      due_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+      competence_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe("Padrão: hoje"),
+    }),
+    risk: 2,
+    agent: "business",
+    requiresConfirmation: (a) => cents(a.amount) >= 500_000,
+    describe: (a) => `${a.kind === "payable" ? "Conta a pagar" : "Conta a receber"}: ${a.description} ${formatCents(cents(a.amount))}, vence ${a.due_date}`,
+    async execute(a, rt) {
+      const r = await biz.createTitle(rt, {
+        kind: a.kind, description: a.description, amountCents: cents(a.amount), counterpartyName: a.counterparty,
+        dueDate: a.due_date, competenceDate: a.competence_date ?? localDateString(rt.ctx.now, rt.ctx.timezone), idempotencyKey: rt.idempotencyKey,
+      });
+      return { summary: `${r.created ? "Registrado" : "Já registrado"}: ${a.kind === "payable" ? "a pagar" : "a receber"} ${a.description} ${formatCents(cents(a.amount))}, vence ${a.due_date}.`, data: r };
+    },
+  }),
+  defineTool({
+    name: "biz_dre",
+    description: "DRE gerencial da empresa no mês (competência ou caixa), calculada pelo sistema a partir dos títulos.",
+    schema: z.object({ month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/).optional().describe("AAAA-MM; padrão: mês atual"), regime: z.enum(["accrual", "cash"]).optional() }),
+    risk: 1,
+    agent: "business",
+    requiresConfirmation: () => false,
+    describe: () => "DRE do mês",
+    async execute(a, rt) {
+      const month = a.month ?? localDateString(rt.ctx.now, rt.ctx.timezone).slice(0, 7);
+      const d = await biz.dre(rt, month, a.regime ?? "accrual");
+      return {
+        summary: `DRE ${month} (${d.regime === "cash" ? "caixa" : "competência"}): receita líquida ${formatCents(d.netRevenueCents)}, lucro bruto ${formatCents(d.grossProfitCents)}, resultado operacional ${formatCents(d.operatingResultCents)}, resultado do período ${formatCents(d.netResultCents)}. Gerencial, não substitui a contabilidade.`,
+        data: d,
+      };
     },
   }),
   defineTool({

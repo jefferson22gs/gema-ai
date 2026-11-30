@@ -110,6 +110,15 @@
 - GEMA Memory (`/app/memoria`): o titular ensina, corrige, fixa, exporta e apaga o que a GEMA lembra. Memória é só do
   titular e do workspace (nem administradores veem), recusa senhas/cartões/CPF, entra na conversa apenas com memória
   ativada e mostra quando cada item foi usado. Busca vetorial aguarda provedor de embeddings (BLK-04).
+- CRM (`/app/crm`, workspaces empresa/profissional): leads e clientes, pipeline com estágios configuráveis (Perdido exige
+  motivo, Ganho transforma lead em cliente, histórico de mudanças), propostas numeradas com itens e total recalculados no
+  banco e mudanças de status auditadas. Visualizador e contador leem; colaborador edita só com permissão individual.
+- Financeiro da empresa (`/app/empresa/financeiro`): contas a pagar e a receber com baixa parcial idempotente, estorno,
+  centros de custo e DRE gerencial por competência ou caixa. Separado do financeiro pessoal dos membros.
+- Agente Negócio ativo: ferramentas de pipeline, busca e cadastro de lead, contas vencidas, título a pagar/receber e DRE.
+- **Correção**: valores com ponto de milhar sem centavos ("3.000", "1.200") eram lidos como R$ 3,00 / R$ 1,20 em
+  lançamentos pela IA e formulários. Agora seguem o formato brasileiro.
+- Matriz comparativa revisada (`docs/FEATURE_MATRIX.md`) com teste, diferencial e limitação por item.
 
 ### 20/11/2026
 - Canal Whaileys com botões ✅ Confirmar/Cancelar (`7009035`).

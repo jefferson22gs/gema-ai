@@ -19,11 +19,19 @@ function isActive(path: string, href: string) {
 }
 
 export function SidebarNav() {
-  const path = usePathname();
+  return <SidebarLinks path={usePathname()} />;
+}
+
+/** Fallback do Suspense (pré-renderização sem pathname): mesmos links, sem destaque de item ativo. */
+export function SidebarNavFallback() {
+  return <SidebarLinks path={null} />;
+}
+
+function SidebarLinks({ path }: { path: string | null }) {
   const render = (items: readonly { href: string; label: string; icon: keyof typeof ICONS }[]) =>
     items.map((item) => {
       const Icon = ICONS[item.icon];
-      const active = isActive(path, item.href);
+      const active = path !== null && isActive(path, item.href);
       return (
         <Link
           key={item.href}

@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { Bell, LogOut, Shield } from "lucide-react";
 import { Logo } from "@/components/brand";
 import { CommandButton, CommandPalette } from "@/components/app/command-palette";
-import { MobileTabBar, SidebarNav } from "@/components/app/nav";
+import { MobileTabBar, SidebarNav, SidebarNavFallback } from "@/components/app/nav";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Skeleton } from "@/components/ui/primitives";
 import { db } from "@/lib/db";
@@ -59,7 +59,11 @@ export default function AppLayout({ children }: LayoutProps<"/app">) {
     <div className="min-h-dvh lg:grid lg:grid-cols-[248px_1fr]">
       <aside className="sticky top-0 hidden h-dvh flex-col border-r border-border bg-bg-elevated px-3 py-5 lg:flex">
         <div className="mb-6 px-2"><Logo href="/app" /></div>
-        <SidebarNav />
+        {/* Next 16 + Cache Components: usePathname suspende sob rota com param dinâmico desconhecido no build
+            (ex.: /app/crm/clientes/[id]). Suspense mantém o resto do layout pré-renderizado. */}
+        <Suspense fallback={<SidebarNavFallback />}>
+          <SidebarNav />
+        </Suspense>
       </aside>
       <div className="flex min-w-0 flex-col">
         <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-3 border-b border-border bg-bg/90 px-4 backdrop-blur sm:px-6">
@@ -71,7 +75,9 @@ export default function AppLayout({ children }: LayoutProps<"/app">) {
         </header>
         <main id="conteudo" className="mx-auto w-full max-w-6xl flex-1 px-4 pb-28 pt-6 sm:px-6 lg:pb-10">{children}</main>
       </div>
-      <MobileTabBar />
+      <Suspense fallback={null}>
+        <MobileTabBar />
+      </Suspense>
       <CommandPalette />
     </div>
   );

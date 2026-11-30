@@ -48,3 +48,5 @@ next-env.d.ts
 # Brand kit original (fontes de design: EPS/PDF/JPEG). O app usa as cópias otimizadas em public/brand e public/icons.
 /Appassessor/
 /Appassessor-Kit-Completo.zip
+/.vercel-project.json
+/.gh-push-token

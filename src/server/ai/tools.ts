@@ -21,6 +21,7 @@ import { RELATIVE_DAYS, WEEKDAYS, resolveInstant, resolveLocalDate } from "./dat
 import * as crm from "../services/crm";
 import * as accounts from "../services/accounts";
 import { buildNfseDraft } from "../fiscal/nfse";
+import { channelAllows } from "./channel-privacy";
 import * as biz from "../services/business-finance";
 
 /**
@@ -150,8 +151,10 @@ const toolList = [
     describe: () => "Gerar briefing do dia",
     async execute(_a, rt) {
       const b = await buildBriefing(rt);
+      // HML-02: no WhatsApp, o valor gasto no mês só aparece se o titular liberou saldos/valores no canal.
+      const showMoney = await channelAllows(rt.q, rt.ctx, "balances");
       return {
-        summary: [...b.facts.map((f) => f.text), ...b.gaps.map((g) => `(sem dados) ${g}`), `Gasto no mês: ${formatCents(b.month.expenseCents)}.`].join(" "),
+        summary: [...b.facts.map((f) => f.text), ...b.gaps.map((g) => `(sem dados) ${g}`), ...(showMoney ? [`Gasto no mês: ${formatCents(b.month.expenseCents)}.`] : [])].join(" "),
         data: { kpis: b.kpis, recommendations: b.recommendations },
       };
     },

@@ -132,7 +132,14 @@ function normalize(text: string): string {
 export function routeAgent(text: string | undefined, preferred?: AgentKey): AgentDefinition {
   if (preferred && AGENT_BY_KEY.get(preferred)?.status !== "planned") return AGENT_BY_KEY.get(preferred)!;
   if (!text) return AGENT_BY_KEY.get("orchestrator")!;
-  const t = normalize(text);
-  const hits = AGENTS.filter((a) => a.status !== "planned" && a.key !== "orchestrator" && a.keywords.some((k) => t.includes(k)));
+  const t = ` ${normalize(text).replace(/[^a-z0-9$]+/g, " ")} `;
+  // Palavra-chave casa no INÍCIO de uma palavra (prefixos como "financ", "automat" seguem valendo), nunca no meio:
+  // antes, "ajuda com isso" acionava o agente fiscal por conter "iss" (HML-02).
+  // Siglas curtas (até 3 letras: "iss", "dre", "crm", "nfe") só como palavra inteira — "iss" não pode casar "isso".
+  const matches = (k: string) => {
+    const key = normalize(k).replace(/[^a-z0-9$]+/g, " ").trim();
+    return t.includes(key.length <= 3 ? ` ${key} ` : ` ${key}`);
+  };
+  const hits = AGENTS.filter((a) => a.status !== "planned" && a.key !== "orchestrator" && a.keywords.some(matches));
   return hits.length === 1 ? hits[0] : AGENT_BY_KEY.get("orchestrator")!;
 }

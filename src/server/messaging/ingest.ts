@@ -31,8 +31,9 @@ export interface IngestOutcome {
   replies: { to: string; text: string; delivered: boolean }[];
 }
 
-const CONFIRM = /^(1|sim|s|confirmo|confirmar|ok|pode)\b/i;
-const CANCEL = /^(2|n[aã]o|n|cancelar|cancela)\b/i;
+// HML-02: a resposta inteira precisa ser a confirmação ("sim, mas não envie" NÃO confirma). Só pontuação final é aceita.
+const CONFIRM = /^(1|sim|s|confirmo|confirmar|ok|pode)[.!\s]*$/i;
+const CANCEL = /^(2|n[aã]o|n|cancelar|cancela)[.!\s]*$/i;
 /** Ids dos botões coincidem com as palavras aceitas no texto: clique, "1"/"2" ou digitação funcionam igual. */
 const CONFIRM_BUTTONS = [
   { id: "confirmar", title: "✅ Confirmar" },
@@ -180,7 +181,7 @@ async function handleInbound(deps: IngestDeps, event: InboundMessage): Promise<R
 
   const text = event.text?.trim() ?? "";
   if (text && (CONFIRM.test(text) || CANCEL.test(text))) {
-    const pending = await listPendingConfirmations({ db: deps.db, ctx });
+    const pending = await listPendingConfirmations({ db: deps.db, ctx }, { channel: "whatsapp" });
     if (pending.length) {
       if (CANCEL.test(text)) {
         for (const p of pending) await cancelExecution({ db: deps.db, ctx, google: deps.google }, p.id);

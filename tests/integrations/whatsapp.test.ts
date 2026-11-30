@@ -103,6 +103,36 @@ describe("webhook Evolution (critérios 3 e 8)", () => {
     const yes = await ingestWebhook({ db, provider: evolution, model: contactModel, google: null }, evoPayload("WA-201", "1"), headers());
     expect(yes.replies[0].text).toContain("Contato salvo: Carlos");
   });
+
+  it("HML-02-2: resposta ambígua não confirma; 'sim' no WhatsApp não confirma pendência criada no painel", async () => {
+    const { executeToolCalls } = await import("@/server/ai/executor");
+    const ctx = { userId: user.id, workspaceId: user.personalWorkspaceId, timezone: "America/Sao_Paulo", now: new Date(), channel: "dashboard" as const };
+    // Pendência criada no PAINEL (outra conversa/canal).
+    const [panel] = await executeToolCalls({ db, ctx, google: null }, [{ name: "create_contact", args: { name: "Painel Pendente", phone: "+55 21 97777-0000" } }], "painel:1");
+    expect(panel.status).toBe("awaiting_confirmation");
+
+    const contactModel = new ScriptedModel(() => ({ functionCalls: [{ name: "create_contact", args: { name: "Zé WhatsApp", phone: "+55 21 96666-0000" } }] }));
+    await ingestWebhook({ db, provider: evolution, model: contactModel, google: null }, evoPayload("WA-300", "grave o contato Zé"), headers());
+
+    // "sim, mas não envie ainda" não é consentimento inequívoco.
+    const ambiguous = await ingestWebhook({ db, provider: evolution, model: contactModel, google: null }, evoPayload("WA-301", "sim, mas não envie ainda"), headers());
+    const pendingNames = async () => (await pg.query<{ name: string }>(
+      "select arguments->>'name' as name from ai_tool_executions where actor_id = $1 and status = 'awaiting_confirmation' order by created_at", [user.id],
+    )).rows.map((r) => r.name);
+    // A frase vai ao assistente como pedido novo (aqui o modelo roteirizado pede o mesmo contato de novo);
+    // o essencial: NADA foi executado e as pendências continuam aguardando.
+    expect(ambiguous.replies[0]?.text ?? "").not.toContain("Contato salvo");
+    const saved = async () => (await pg.query<{ n: number }>("select count(*)::int as n from contacts where owner_id = $1 and name in ('Zé WhatsApp', 'Painel Pendente')", [user.id])).rows[0].n;
+    expect(await saved()).toBe(0);
+    expect((await pendingNames()).filter((n) => n === "Painel Pendente")).toHaveLength(1);
+
+    // "1" confirma só as pendências das conversas do WhatsApp, nunca a do painel.
+    const yes = await ingestWebhook({ db, provider: evolution, model: contactModel, google: null }, evoPayload("WA-302", "1"), headers());
+    expect(yes.replies[0].text).toContain("Zé WhatsApp");
+    expect(await pendingNames()).toEqual(["Painel Pendente"]);
+    const [{ n: panelContacts }] = (await pg.query<{ n: number }>("select count(*)::int as n from contacts where owner_id = $1 and name = 'Painel Pendente'", [user.id])).rows;
+    expect(panelContacts).toBe(0);
+  });
 });
 
 describe("Meta Cloud API", () => {

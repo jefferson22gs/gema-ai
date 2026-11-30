@@ -44,3 +44,7 @@ supabase/.branches
 *.tsbuildinfo
 next-env.d.ts
 .tc.txt
+
+# Brand kit original (fontes de design: EPS/PDF/JPEG). O app usa as cópias otimizadas em public/brand e public/icons.
+/Appassessor/
+/Appassessor-Kit-Completo.zip

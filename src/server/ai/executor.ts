@@ -4,14 +4,13 @@ import { DomainError, type ActorContext } from "../context";
 import { ConflictError } from "../services/calendar";
 import type { GoogleGateway } from "../integrations/google/types";
 import { TOOLS, type ToolRuntime } from "./tools";
+import { CHANNEL_PRIVACY, PRIVACY_LABEL, channelAllows } from "./channel-privacy";
 
 export type ExecutionStatus = "proposed" | "awaiting_confirmation" | "running" | "succeeded" | "failed" | "cancelled" | "rejected" | "expired";
 
 /** Aprovações expiram em 30 minutos. */
 export const APPROVAL_TTL_MS = 30 * 60_000;
 
-/** Consultas que expõem saldos/limites/projeções — no WhatsApp dependem de `channel_accounts.show_balances`. */
-const SENSITIVE_ON_CHANNEL = new Set(["bank_balances", "list_credit_cards", "cashflow_forecast", "simulate_purchase", "financial_health", "net_worth"]);
 
 export interface ToolCallRequest {
   name: string;
@@ -86,13 +85,11 @@ async function executeOne(deps: ExecutorDeps, call: ToolCallRequest, key: string
     return { executionId: null, tool: call.name, status: "failed", message: "Esta ação não está disponível para o agente atual." };
   }
 
-  // Privacidade do canal: pelo WhatsApp, valores/saldos só aparecem se o titular permitiu.
-  if (ctx.channel === "whatsapp" && SENSITIVE_ON_CHANNEL.has(call.name)) {
-    const [pref] = await db.asUser(ctx.userId, (q) =>
-      q.query<{ show_balances: boolean }>("select show_balances from channel_accounts where user_id = $1 and status = 'verified' order by verified_at desc limit 1", [ctx.userId]),
-    );
-    if (!pref?.show_balances) {
-      return { executionId: null, tool: call.name, status: "failed", message: "Por privacidade, saldos e valores consolidados não são exibidos no WhatsApp. Consulte no painel ou ative em Integrações → WhatsApp." };
+  // Privacidade do canal: pelo WhatsApp, cada categoria só aparece se o titular permitiu — na conta de canal DESTE workspace.
+  const category = CHANNEL_PRIVACY[call.name];
+  if (ctx.channel === "whatsapp" && category) {
+    if (!(await db.asUser(ctx.userId, (q) => channelAllows(q, ctx, category)))) {
+      return { executionId: null, tool: call.name, status: "failed", message: `Por privacidade, ${PRIVACY_LABEL[category]} não são exibidos no WhatsApp. Consulte no painel ou ative em Integrações → WhatsApp.` };
     }
   }
 
@@ -250,14 +247,19 @@ export async function cancelExecution(deps: ExecutorDeps, executionId: string): 
   return rows.length > 0;
 }
 
-export async function listPendingConfirmations(deps: Pick<ExecutorDeps, "db" | "ctx">) {
+/**
+ * Pendências de aprovação do titular. Com `channel`, só as criadas em conversas daquele canal: um "sim" no WhatsApp
+ * nunca confirma uma ação pedida no painel (HML-02).
+ */
+export async function listPendingConfirmations(deps: Pick<ExecutorDeps, "db" | "ctx">, opts: { channel?: "dashboard" | "whatsapp" } = {}) {
   return deps.db.asUser(deps.ctx.userId, (q) =>
     q.query<{ id: string; tool_name: string; result: { confirmation?: string } | null; created_at: Date; risk_level: number; approval_summary: string | null; expires_at: Date | null }>(
-      `select id, tool_name, result, created_at, risk_level, approval_summary, expires_at from ai_tool_executions
-       where workspace_id = $1 and actor_id = $2 and status = 'awaiting_confirmation'
-         and coalesce(expires_at, updated_at + interval '30 minutes') > now()
-       order by created_at`,
-      [deps.ctx.workspaceId, deps.ctx.userId],
+      `select e.id, e.tool_name, e.result, e.created_at, e.risk_level, e.approval_summary, e.expires_at from ai_tool_executions e
+       where e.workspace_id = $1 and e.actor_id = $2 and e.status = 'awaiting_confirmation'
+         and coalesce(e.expires_at, e.updated_at + interval '30 minutes') > now()
+         and ($3::text is null or exists (select 1 from conversations c where c.id = e.conversation_id and c.channel = $3))
+       order by e.created_at`,
+      [deps.ctx.workspaceId, deps.ctx.userId, opts.channel ?? null],
     ),
   );
 }

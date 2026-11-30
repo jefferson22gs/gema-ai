@@ -124,6 +124,27 @@ describe("privacidade do canal", () => {
     expect(r2.replies[0].text).toMatch(/Nenhum banco conectado/);
   });
 
+  it("HML-02-1: lançamentos e documentos ocultos no WhatsApp quando o titular desmarca; relatório segue a regra de saldos", async () => {
+    await db.asUser(bob.id, (q) => q.query(
+      "update channel_accounts set show_balances = false, show_transactions = false, show_documents = false where user_id = $1 and status = 'verified'", [bob.id],
+    ));
+    let n = 0;
+    const ask = async (tool: string) => {
+      const model = new ScriptedModel(() => ({ functionCalls: [{ name: tool, args: tool === "search_documents" ? { query: "contrato" } : {} }] }));
+      // Texto neutro (sem palavra-chave de agente) ⇒ orquestrador, que alcança todas as ferramentas.
+      const m = inbound(`PRIV-${++n}`, "me ajuda com isso", "5551955554444");
+      return (await ingestWebhook({ db, provider, model, google: null }, m.raw, m.headers)).replies[0].text;
+    };
+    expect(await ask("list_transactions")).toMatch(/Por privacidade/);
+    expect(await ask("search_documents")).toMatch(/Por privacidade/);
+    expect(await ask("generate_report")).toMatch(/Por privacidade/);
+    expect(await ask("get_day_briefing")).not.toMatch(/Gasto no mês/);
+
+    await db.asUser(bob.id, (q) => q.query("update channel_accounts set show_transactions = true, show_documents = true, show_balances = true where user_id = $1 and status = 'verified'", [bob.id]));
+    expect(await ask("list_transactions")).not.toMatch(/Por privacidade/);
+    expect(await ask("search_documents")).not.toMatch(/Por privacidade/);
+  });
+
   it("plano sem WhatsApp (ou trial vencido): número vinculado recebe aviso e a IA não é chamada", async () => {
     let calls = 0;
     const model = new ScriptedModel(() => { calls++; return { text: "não devia" }; });

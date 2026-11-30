@@ -55,6 +55,19 @@ describe("portabilidade completa (SEC-02)", () => {
     expect(json).not.toMatch(/"(token_hash|code_hash|p256dh)"/);
     expect(out.profile).toMatchObject({ id: colab.id });
   });
+
+  it("revisão HML-02 #8: ação da IA do titular entra, mas o resultado com dados de outros membros não", async () => {
+    await pg.query(
+      `insert into ai_tool_executions (workspace_id, actor_id, tool_name, arguments, status, result, idempotency_key)
+       values ($1, $2, 'list_transactions', '{"month": "2026-11"}', 'succeeded', '{"data": [{"description": "Lançamento-da-dona-zq7"}]}', 'exp-ai-1')`,
+      [colab.personalWorkspaceId, colab.id],
+    );
+    const out = await db.asService((q) => buildAccountExport(q, colab.id));
+    const rows = out.tables.ai_tool_executions as Record<string, unknown>[];
+    expect(rows.some((r) => r.tool_name === "list_transactions")).toBe(true);
+    expect(rows.every((r) => !("result" in r))).toBe(true);
+    expect(JSON.stringify(out)).not.toContain("Lançamento-da-dona-zq7");
+  });
 });
 
 describe("exclusão de colaborador não apaga dados da equipe (SEC-02)", () => {
@@ -99,9 +112,9 @@ describe("consentimentos e retenção (SEC-02)", () => {
     );
     await pg.query(
       `insert into documents (workspace_id, owner_id, storage_path, file_name, mime_type, size_bytes, kind, deleted_at, retention_until) values
-       ($1, $2, 'a/1', 'apagado.pdf', 'application/pdf', 1, 'other', now() - interval '40 days', null),
-       ($1, $2, 'a/2', 'fiscal.pdf', 'application/pdf', 1, 'other', now() - interval '40 days', current_date + 365)`,
-      [ws, u.id],
+       ($1, $2, $3, 'apagado.pdf', 'application/pdf', 1, 'other', now() - interval '40 days', null),
+       ($1, $2, $4, 'fiscal.pdf', 'application/pdf', 1, 'other', now() - interval '40 days', current_date + 365)`,
+      [ws, u.id, `${ws}/${u.id}/1`, `${ws}/${u.id}/2`],
     );
     await pg.query("insert into rate_limits (bucket, window_start, count) values ('ip:1.2.3.4', now() - interval '3 days', 1)");
 

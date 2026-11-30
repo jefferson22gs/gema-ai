@@ -22,7 +22,7 @@ beforeAll(async () => {
   viewer = await createUser(pg, "viewer@extract.test");
   ws = await asUser(pg, owner.id, async (q) => (await q.query<{ id: string }>("select public.create_workspace('Documentos', 'business') as id")).rows[0].id);
   await pg.query("insert into workspace_members (workspace_id,user_id,role) values ($1,$2,'viewer')", [ws,viewer.id]);
-  id = (await pg.query<{ id: string }>("insert into documents (workspace_id,owner_id,visibility,storage_path,file_name,mime_type,size_bytes) values ($1,$2,'workspace','test/doc','doc.pdf','application/pdf',10) returning id", [ws,owner.id])).rows[0].id;
+  id = (await pg.query<{ id: string }>("insert into documents (workspace_id,owner_id,visibility,storage_path,file_name,mime_type,size_bytes) values ($1,$2,'workspace',$3,'doc.pdf','application/pdf',10) returning id", [ws,owner.id,`${ws}/${owner.id}/doc.pdf`])).rows[0].id;
 });
 afterAll(async () => { await pg.close(); });
 const call = async () => {

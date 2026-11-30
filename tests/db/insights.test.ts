@@ -47,7 +47,7 @@ async function seedAna() {
   // Documento vence em 10 dias; meta atingida.
   await pg.query(
     "insert into documents (workspace_id, owner_id, storage_path, file_name, mime_type, size_bytes, expires_on) values ($1, $2, $3, 'CNH.pdf', 'application/pdf', 100, '2026-11-30')",
-    [ws, ana.id, `${ws}/cnh.pdf`],
+    [ws, ana.id, `${ws}/${ana.id}/cnh.pdf`],
   );
   const [goal] = (await pg.query<{ id: string }>("insert into goals (workspace_id, owner_id, name, target_cents) values ($1, $2, 'Reserva', 100000) returning id", [ws, ana.id])).rows;
   await pg.query("insert into goal_contributions (goal_id, workspace_id, owner_id, amount_cents, contributed_on) values ($1, $2, $3, 100000, '2026-11-10')", [goal.id, ws, ana.id]);

@@ -43,13 +43,23 @@ export async function exportableTables(q: Queryable): Promise<ExportTable[]> {
   return rows.filter((r) => !(r.table_name in EXPORT_EXCLUDED)).map((r) => ({ table: r.table_name, column: r.column_name }));
 }
 
+/**
+ * Colunas que, numa tabela de AUTORIA, podem trazer dados de outros membros (revisão HML-02 #8): o resultado de uma
+ * ferramenta pode listar lançamentos compartilhados do workspace. O titular recebe o que ELE pediu (ferramenta,
+ * argumentos, status), não a resposta com dados alheios.
+ */
+const THIRD_PARTY_COLUMNS: Record<string, readonly string[]> = { ai_tool_executions: ["result"] };
+
 async function safeColumns(q: Queryable, table: string): Promise<string[]> {
   const cols = await q.query<{ column_name: string; data_type: string }>(
     "select column_name, data_type from information_schema.columns where table_schema = 'public' and table_name = $1 order by ordinal_position",
     [table],
   );
+  const thirdParty = THIRD_PARTY_COLUMNS[table] ?? [];
   // Vetores gerados de busca (tsvector) não são dado do titular; o texto original já vai junto.
-  return cols.filter((c) => !SECRET_COLUMN.test(c.column_name) && c.data_type !== "tsvector").map((c) => c.column_name);
+  return cols
+    .filter((c) => !SECRET_COLUMN.test(c.column_name) && c.data_type !== "tsvector" && !thirdParty.includes(c.column_name))
+    .map((c) => c.column_name);
 }
 
 const ident = (s: string) => `"${s.replace(/"/g, '""')}"`;

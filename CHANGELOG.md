@@ -12,6 +12,8 @@
 - Arquivos de documentos apagados (inclusive ao excluir conta ou workspace) também saem do armazenamento.
 - A exportação dos seus dados inclui comentários, notas e ações do assistente feitas por você.
 - Visitantes sem login não conseguem mais chamar funções internas do banco.
+- Com um atendente na conversa, responder "sim" no WhatsApp não aprova mais uma ação pendente da IA.
+- Um documento não pode mais apontar para o arquivo de outra pessoa no armazenamento.
 
 ### Rebranding: Appassessor
 - O produto passa a se chamar **Appassessor** — *Sua vida. Sua inteligência. Tudo conectado.* (appassessor.com.br,

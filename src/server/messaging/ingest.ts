@@ -204,7 +204,20 @@ async function handleInbound(deps: IngestDeps, event: InboundMessage): Promise<R
   }
 
   const text = event.text?.trim() ?? "";
+  // Revisão HML-02 (#6b): com atendente humano (ou pausado), "sim/1" é resposta ao atendente, não aprovação de ação
+  // pendente da IA. Só o modo "ai" deixa o canal confirmar; nos outros a mensagem segue o fluxo normal (que suprime).
+  let confirmByChannel = false;
   if (text && (CONFIRM.test(text) || CANCEL.test(text))) {
+    // Mesma conversa que o orquestrador usaria (workspace + titular + canal, a mais recente).
+    const [conv] = await deps.db.asService((q) =>
+      q.query<{ mode: string }>(
+        "select mode from conversations where workspace_id = $1 and owner_id = $2 and channel = 'whatsapp' order by last_message_at desc nulls last limit 1",
+        [ctx.workspaceId, ctx.userId],
+      ),
+    );
+    confirmByChannel = (conv?.mode ?? "ai") === "ai";
+  }
+  if (confirmByChannel) {
     const pending = await listPendingConfirmations({ db: deps.db, ctx }, { channel: "whatsapp" });
     if (pending.length) {
       if (CANCEL.test(text)) {

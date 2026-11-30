@@ -1,11 +1,11 @@
 {
   "summary": {
-    "generatedAt": "2026-11-30T19:21:34.926Z",
-    "total": 91,
+    "generatedAt": "2026-11-30T19:50:20.453Z",
+    "total": 92,
     "byStatus": {
       "Testada": 75,
       "Implementada": 12,
-      "Pendente": 2,
+      "Pendente": 3,
       "Bloqueada externamente": 2
     },
     "executableNow": [
@@ -22,7 +22,8 @@
       "MAIL-02",
       "RES-01",
       "APP-01",
-      "OPS-01"
+      "OPS-01",
+      "HML-04"
     ],
     "blockedExternally": [
       {
@@ -1388,10 +1389,26 @@
       "dependsOn": [],
       "acceptance": "Achados resolvidos ou registrados",
       "status": "Testada",
-      "evidence": "10 achados da revisão independente: #1, #2, #10 corrigidos em bc20748; #3–#9 corrigidos neste ciclo, cada um com teste que falha sem a correção e passa com ela: #3 webhooks atômicos (tests/integrations/webhook-atomicity.test.ts, tests/db/webhook-routes-atomicity.test.ts), #4 reenvio só da resposta (inbox.test.ts), #5 parcelas realizadas ao quitar fatura (card-bill-installments.test.ts), #6 atendente assume durante geração (inbox.test.ts), #7 fila durável de remoção do Storage (storage-cleanup.test.ts), #8 exportação por autoria (lgpd.test.ts), #9 lembrete mensal dia 31 (reminder-month-anchor.test.ts). Extra: grants anon das funções security definer (function-grants.test.ts) após advisor do Supabase. Segunda revisão independente ainda não executada (limite da API).",
-      "commit": null,
+      "evidence": "10 achados da revisão independente: #1, #2, #10 corrigidos em bc20748; #3–#9 corrigidos neste ciclo, cada um com teste que falha sem a correção e passa com ela: #3 webhooks atômicos (tests/integrations/webhook-atomicity.test.ts, tests/db/webhook-routes-atomicity.test.ts), #4 reenvio só da resposta (inbox.test.ts), #5 parcelas realizadas ao quitar fatura (card-bill-installments.test.ts), #6 atendente assume durante geração (inbox.test.ts), #7 fila durável de remoção do Storage (storage-cleanup.test.ts), #8 exportação por autoria (lgpd.test.ts), #9 lembrete mensal dia 31 (reminder-month-anchor.test.ts). Extra: grants anon das funções security definer (function-grants.test.ts) após advisor do Supabase. Segunda revisão independente (30/11/2026) sobre #3–#9: sem bloqueador; 2 achados médios corrigidos (confirmação \"sim\" pelo WhatsApp em modo humano — inbox.test.ts #6b; `storage_path` amarrado ao titular por constraint + trigger — storage-cleanup.test.ts) e 2 baixos (plano órfão ao suprimir; reenvio só para número ainda verificado; export sem `result` de ferramenta). Baixos restantes em HML-04.",
+      "commit": "b07fef5",
       "blocker": null,
       "executable": false,
+      "needsCredentialForHomologation": false
+    },
+    {
+      "id": "HML-04",
+      "module": "Segurança",
+      "description": "Achados baixos da 2ª revisão independente (não bloqueiam)",
+      "priority": "P3",
+      "dependsOn": [
+        "HML-02"
+      ],
+      "acceptance": "Corrigidos com teste ou aceitos com justificativa",
+      "status": "Pendente",
+      "evidence": "(a) Meta: `eventId` = id da 1ª mensagem do lote — usar hash do corpo; (b) `whatsapp.reply` at-least-once pode duplicar resposta se o provedor aceitou e respondeu erro; texto da resposta fica em `system_jobs.payload` (inclusive dead-letter); (c) parcelas `paid` não voltam a `projected` se o pagamento da fatura for estornado; sob RLS, parcela de outro membro não é promovida; (d) `alter function app.fold_pt set search_path` impede inlining (desempenho, não correção); (e) export inclui `ai_tool_executions`/`crm_opportunity_events` de workspaces que o titular já deixou; (f) deploy deve aplicar migrations ANTES do código (`reminders.anchor_day`)",
+      "commit": null,
+      "blocker": null,
+      "executable": true,
       "needsCredentialForHomologation": false
     },
     {

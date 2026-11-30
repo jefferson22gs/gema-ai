@@ -37,6 +37,11 @@ export const JOB_HANDLERS: Record<string, JobHandler> = {
   "whatsapp.reply": async (payload) => {
     const provider = providerByName(payload.provider);
     if (!provider) throw new Error(`canal ${String(payload.provider)} não configurado`);
+    // Número desvinculado entre a falha e o reenvio ⇒ não envia (a resposta pode conter dados financeiros).
+    const [linked] = await db.asService((q) =>
+      q.query("select 1 from channel_accounts where provider = $1 and address = $2 and status = 'verified'", [provider.name, String(payload.to)]),
+    );
+    if (!linked) return;
     await sendQueuedReply(provider, { to: String(payload.to), text: String(payload.text), confirm: payload.confirm === true });
   },
   /** Sincronização de uma conexão Open Finance (inicial, webhook, manual ou agendada). */

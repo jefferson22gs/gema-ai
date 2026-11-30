@@ -186,7 +186,7 @@ describe("ingestão assíncrona via fila (WA-05)", () => {
         // Enquanto o modelo "pensa", o atendente assume a conversa.
         const [now] = await db.asUser(user.id, (q) => listInbox(q, user.personalWorkspaceId));
         await db.asUser(user.id, (q) => setMode(q, convId, "human", now.lock_version));
-        return { text: "", functionCalls: [{ name: "create_expense", args: { amountCents: 4200, description: "Corrida" } }], usage: { inputTokens: 1, outputTokens: 1 }, model: "corrida" };
+        return { text: "", functionCalls: [{ name: "create_expense", args: { amountCents: 4200, description: "Corrida" } }, { name: "create_expense", args: { amountCents: 1500, description: "Corrida 2" } }], usage: { inputTokens: 1, outputTokens: 1 }, model: "corrida" };
       },
     };
     const before = sent.length;
@@ -197,8 +197,33 @@ describe("ingestão assíncrona via fila (WA-05)", () => {
     expect(sent.length).toBe(before);
     const tx = (await pg.query("select 1 from transactions where description = 'Corrida' and owner_id = $1", [user.id])).rows;
     expect(tx).toHaveLength(0);
+    // Nenhum plano órfão em "running" e o custo do modelo continua registrado.
+    expect((await pg.query("select 1 from execution_plans where conversation_id = $1 and status = 'running'", [convId])).rows).toHaveLength(0);
+    expect((await pg.query("select 1 from ai_usage where model = 'corrida'")).rows).toHaveLength(1);
     const ex = (await pg.query("select 1 from ai_tool_executions where tool_name = 'create_expense' and conversation_id = $1 and arguments->>'description' = 'Corrida'", [convId])).rows;
     expect(ex).toHaveLength(0);
+  });
+
+  it("revisão HML-02 #6b: em modo humano, 'sim' do cliente NÃO confirma ação pendente da IA", async () => {
+    const { processInboundEvent } = await import("@/server/messaging/ingest");
+    const [c] = await db.asUser(user.id, (q) => listInbox(q, user.personalWorkspaceId));
+    if (c.mode !== "ai") await db.asUser(user.id, (q) => setMode(q, convId, "ai", c.lock_version));
+    // Ação de risco proposta pela IA nesta conversa, aguardando confirmação.
+    const [{ id: execId }] = (await pg.query<{ id: string }>(
+      `insert into ai_tool_executions (workspace_id, actor_id, conversation_id, tool_name, arguments, status, idempotency_key, requires_confirmation)
+       values ($1, $2, $3, 'create_expense', '{"amountCents": 9900, "description": "Pendente humano"}', 'awaiting_confirmation', 'conf-humano-1', true) returning id`,
+      [user.personalWorkspaceId, user.id, convId],
+    )).rows;
+    const [now] = await db.asUser(user.id, (q) => listInbox(q, user.personalWorkspaceId));
+    await db.asUser(user.id, (q) => setMode(q, convId, "human", now.lock_version));
+    const before = sent.length;
+    await processInboundEvent({ db, provider, model: new ScriptedModel(() => ({ text: "não deveria rodar" })), google: null }, {
+      provider: "baileys_whaileys", providerMessageId: "SIM-HUMANO-1", from: PHONE, fromMe: false, type: "text", text: "sim", timestamp: new Date(),
+    } as Parameters<typeof processInboundEvent>[1]);
+    const [{ status }] = (await pg.query<{ status: string }>("select status from ai_tool_executions where id = $1", [execId])).rows;
+    expect(status).toBe("awaiting_confirmation");
+    expect(sent.length).toBe(before); // o atendente responde; a IA fica calada
+    expect((await pg.query("select 1 from transactions where description = 'Pendente humano'")).rows).toHaveLength(0);
   });
 
   it("assinatura inválida não enfileira nada", async () => {

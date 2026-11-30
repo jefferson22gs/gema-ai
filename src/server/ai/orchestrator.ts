@@ -290,30 +290,33 @@ export async function handleUserMessage(deps: OrchestratorDeps, msg: IncomingUse
     return { conversationId: stored.conversationId, reply, outcomes: [], duplicate: false };
   }
 
-  // AI-05: 2+ ações viram plano rastreável (passos, dependências, cancelamento, trace).
   const calls = planCalls(output.functionCalls.slice(0, 10));
-  const planId = calls.length > 1 && (await isEnabled(db, "ai.plans"))
-    ? await createPlan(db, ctx, { conversationId: stored.conversationId, messageId: stored.messageId, agent: agent.key, request: text ?? "[mídia]", traceId, steps: calls })
-    : null;
-
-  await db.asService((q) =>
-    q.query(
-      `insert into ai_usage (workspace_id, user_id, model, operation, input_tokens, output_tokens, estimated_cost_usd, latency_ms, agent, task_kind, plan_id)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
-      [ctx.workspaceId, ctx.userId, output.model, `${taskKind}:${agent.key}`, output.usage.inputTokens, output.usage.outputTokens,
-        costUsd(output.usage, route), Date.now() - started, agent.key, taskKind, planId],
-    ),
-  );
+  const recordUsage = (planId: string | null) =>
+    db.asService((q) =>
+      q.query(
+        `insert into ai_usage (workspace_id, user_id, model, operation, input_tokens, output_tokens, estimated_cost_usd, latency_ms, agent, task_kind, plan_id)
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+        [ctx.workspaceId, ctx.userId, output.model, `${taskKind}:${agent.key}`, output.usage.inputTokens, output.usage.outputTokens,
+          costUsd(output.usage, route), Date.now() - started, agent.key, taskKind, planId],
+      ),
+    );
 
   // HML-02 #6: a geração leva segundos; se um atendente assumiu (humano/pausado) nesse meio-tempo, a IA não executa
-  // ferramentas nem responde. Relê o modo no ponto de decisão, depois do modelo e antes de qualquer efeito.
+  // ferramentas, não cria plano nem responde. Relê o modo depois do modelo e antes de QUALQUER efeito (inclusive o
+  // plano: criado antes, ficava "running" para sempre — revisão independente).
   const [now] = await db.asService((q) =>
     q.query<{ mode: "ai" | "human" | "copilot" | "paused" }>("select mode from conversations where id = $1 and workspace_id = $2", [stored.conversationId, ctx.workspaceId]),
   );
   if (now && now.mode !== "ai") {
-    // Sem mensagem no histórico (o atendente segue a conversa); o custo do modelo já foi registrado acima.
+    await recordUsage(null); // o custo do modelo existe mesmo descartando a resposta
     return { conversationId: stored.conversationId, reply: "", outcomes: [], duplicate: false, mode: now.mode, suppressed: true };
   }
+
+  // AI-05: 2+ ações viram plano rastreável (passos, dependências, cancelamento, trace).
+  const planId = calls.length > 1 && (await isEnabled(db, "ai.plans"))
+    ? await createPlan(db, ctx, { conversationId: stored.conversationId, messageId: stored.messageId, agent: agent.key, request: text ?? "[mídia]", traceId, steps: calls })
+    : null;
+  await recordUsage(planId);
 
   const execDeps = { db, ctx, google: deps.google, conversationId: stored.conversationId, messageId: stored.messageId, allowedTools };
   const baseKey = `${msg.provider}:${msg.providerMessageId}`;

@@ -16,7 +16,7 @@ function fakeMfa(opts: { factors?: MfaFactor[]; level?: "aal1" | "aal2"; validCo
       calls.push("enroll");
       const f: MfaFactor = { id: `f${factors.length + 1}`, factor_type: "totp", status: "unverified", created_at: "2026-11-30T00:00:00Z" };
       factors.push(f);
-      return { data: { id: f.id, totp: { qr_code: "<svg/>", secret: "SEGREDO-TOTP-FAKE", uri: "otpauth://totp/x" } }, error: null };
+      return { data: { id: f.id, totp: { qr_code: "<svg/>", secret: "teste-fake-totp", uri: "otpauth://totp/x" } }, error: null };
     },
     async challengeAndVerify({ factorId, code }) {
       calls.push(`verify:${code}`);
@@ -46,7 +46,7 @@ describe("verificação em duas etapas (F1-07)", () => {
   it("cadastro: QR e segredo só na resposta; código correto verifica e promove a sessão", async () => {
     const m = fakeMfa();
     const r = await startTotpEnrollment(m.client, "Celular");
-    expect(r).toMatchObject({ factorId: "f1", qrCode: "<svg/>", secret: "SEGREDO-TOTP-FAKE" });
+    expect(r).toMatchObject({ factorId: "f1", qrCode: "<svg/>", secret: "teste-fake-totp" });
     await expect(verifyTotp(m.client, r.factorId, "12a456")).rejects.toThrow(/6 números/);
     await expect(verifyTotp(m.client, r.factorId, "000000")).rejects.toThrow(/incorreto/);
     await verifyTotp(m.client, r.factorId, "123 456"); // espaço digitado é aceito

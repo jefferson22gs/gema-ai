@@ -107,8 +107,8 @@
 |---|---|---|---|---|---|---|---|---|---|
 | SAAS-01 | Planos | Planos editáveis no Super Admin (preço não fixo no código), entitlements por módulo, cupons, add-ons | P0 | — | Plano criado no admin aparece em /planos; limites aplicados | Testada | tests/db/saas-plans.test.ts (11), whatsapp-linking (entitlement); /super-admin/planos edita preço/limites/recursos/cupons; /planos lê do banco | — | — |
 | SAAS-02 | Billing | Asaas para assinaturas (checkout, webhook idempotente, upgrade/downgrade) | P1 | SAAS-01, PAY-01 | Testes de contrato | Pendente | — | — | BLK-06 |
-| SAAS-03 | Custos | Custos de provedores configuráveis, custo por cliente/plano, margem, alertas | P1 | — | Cálculo testado; valores vindos de configuração | Pendente | — | — | — |
-| ADM-01 | Super Admin | Agentes/prompts versionados, feature flags editáveis, health real | P1 | AI-04 | Edição auditada | Pendente | — | — | — |
+| SAAS-03 | Custos | Custos de provedores configuráveis, custo por cliente/plano, margem, alertas | P1 | — | Cálculo testado; valores vindos de configuração | Testada | tests/unit/unit-economics.test.ts (5: soma por provedor, trial sem taxa, arredondamento, alertas, taxas inválidas), tests/db/cost-report.test.ts (3: configuração vigente, receita/custo por plano, alerta de IA dominante, sem acesso do cliente); /super-admin/custos com taxas versionadas e auditadas | — | — |
+| ADM-01 | Super Admin | Agentes/prompts versionados, feature flags editáveis, health real | P1 | AI-04 | Edição auditada | Testada | tests/db/admin-control.test.ts (4: flag ai.plans muda o comportamento e é auditada, versões de orientação com rollback entram no prompt, tabelas sem acesso do cliente, health detecta fila travada); flags editáveis em /super-admin/configuracoes; health real em /super-admin/monitoramento; flags ai.plans, ai.model_routing, public.booking, signup.open ligadas ao código | — | — |
 
 ## Fase 10 — Experiência
 | ID | Módulo | Descrição | Pri | Dep | Critério | Status | Evidência / Teste | Commit | Bloqueio |

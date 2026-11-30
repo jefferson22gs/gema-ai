@@ -1,6 +1,7 @@
 import { randomToken, sha256Hex } from "@/lib/crypto";
 import type { Database, Queryable } from "@/lib/db/types";
 import { addDaysToDateString, isValidTimezone, localDateString, zonedToUtc } from "@/lib/time";
+import { isEnabled } from "../admin/control";
 import { DomainError, type ServiceDeps } from "../context";
 import { availableSlots, isOfferedSlot, parseWeeklyHours, type BookingRules, type WeeklyHours } from "../booking/slots";
 
@@ -135,6 +136,7 @@ export interface BookingRequest {
  * Retorna o token de cancelamento em claro UMA vez (guardado só o hash).
  */
 export async function bookPublic(db: Database, req: BookingRequest, now: Date) {
+  if (!(await isEnabled(db, "public.booking"))) throw new DomainError("not_configured", "Agendamentos online estão temporariamente indisponíveis.");
   const name = req.name.trim().replace(/\s+/g, " ");
   const email = req.email.trim().toLowerCase();
   if (name.length < 2 || name.length > 120) throw new DomainError("invalid", "Informe seu nome.");

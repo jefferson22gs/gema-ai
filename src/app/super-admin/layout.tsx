@@ -7,7 +7,7 @@ import { requirePlatformAdmin } from "@/server/session";
 
 const tabs = [
   ["", "Visão geral"], ["/clientes", "Clientes"], ["/planos", "Planos"], ["/integracoes", "Integrações"], ["/canais", "Canais"], ["/emails", "E-mails"],
-  ["/automacoes", "Automações"], ["/ia", "IA e custos"], ["/monitoramento", "Monitoramento"], ["/auditoria", "Auditoria"], ["/financeiro", "Financeiro"], ["/configuracoes", "Configurações"],
+  ["/automacoes", "Automações"], ["/ia", "IA"], ["/custos", "Custos e margem"], ["/monitoramento", "Monitoramento"], ["/auditoria", "Auditoria"], ["/financeiro", "Financeiro"], ["/configuracoes", "Configurações"],
 ].map(([p, label]) => ({ href: `/super-admin${p}`, label }));
 
 async function Guard({ children }: { children: React.ReactNode }) {

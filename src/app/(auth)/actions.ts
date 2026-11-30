@@ -6,6 +6,7 @@ import { z } from "zod";
 import { env } from "@/lib/env";
 import { db } from "@/lib/db";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { isEnabled } from "@/server/admin/control";
 import { rateLimit } from "@/server/http";
 
 export interface AuthFormState {
@@ -50,6 +51,7 @@ const signUpSchema = z.object({
 export async function signUp(_: AuthFormState, form: FormData): Promise<AuthFormState> {
   const supabase = await createSupabaseServerClient();
   if (!supabase) return { error: "Cadastro indisponível: Supabase não configurado nesta instalação." };
+  if (!(await isEnabled(db, "signup.open"))) return { error: "Novos cadastros estão temporariamente fechados." };
   const parsed = signUpSchema.safeParse({ name: form.get("name"), email: form.get("email"), password: form.get("password"), terms: form.get("terms") });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Dados inválidos." };
   if (!(await rateLimit(`signup:ip:${await ipKey()}`, 5, 3600))) return { error: "Muitos cadastros a partir desta rede. Tente mais tarde." };

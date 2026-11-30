@@ -14,7 +14,7 @@ let db: Database;
 let ctx: ActorContext;
 let other: ActorContext;
 let n = 0;
-const msg = (text: string) => ({ provider: "dashboard" as const, providerMessageId: `m-${++n}`, from: "dashboard", text });
+const msg = (text: string) => ({ provider: "dashboard" as const, providerMessageId: `m-${++n}`, text });
 
 beforeAll(async () => {
   pg = await createTestDb();

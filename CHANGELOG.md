@@ -96,6 +96,12 @@
   pela Central de Aprovações.
 - Roteamento de modelo por agente e tipo de tarefa (AI-07), configurável no Super Admin (IA e custos), com preço por
   modelo; uso de IA registra agente e tarefa; painel de custo, falhas e latência por agente nos últimos 30 dias.
+- Custos e margem (SAAS-03): custos de provedores configuráveis e versionados no Super Admin (cotação do dólar, e-mail,
+  WhatsApp, Open Finance, armazenamento, infra fixa, taxa do gateway), custo e margem por cliente e por plano no mês, e
+  alertas de margem baixa/negativa e de IA dominante. Cálculo puro e testado; valores iniciais são estimativas a confirmar.
+- Super Admin (ADM-01): feature flags editáveis com efeito real (planos de IA, roteamento, agenda pública, cadastro),
+  orientação dos agentes versionada com rollback (complementa, nunca substitui as regras de segurança; a versão usada fica
+  registrada em cada resposta) e saúde do sistema medida pelo banco (filas, notificações, webhooks, IA).
 
 ### 20/11/2026
 - Canal Whaileys com botões ✅ Confirmar/Cancelar (`7009035`).

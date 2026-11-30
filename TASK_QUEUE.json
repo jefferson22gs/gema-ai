@@ -1,0 +1,1305 @@
+{
+  "summary": {
+    "generatedAt": "2026-11-30T01:12:23.193Z",
+    "total": 83,
+    "byStatus": {
+      "Testada": 50,
+      "Implementada": 6,
+      "Pendente": 25,
+      "Bloqueada externamente": 2
+    },
+    "executableNow": [
+      "F0-02",
+      "F0-03",
+      "F0-04",
+      "F1-07",
+      "WA-06",
+      "WA-08",
+      "AI-03",
+      "AI-06",
+      "AI-08",
+      "FIN-12",
+      "OF-04",
+      "OF-05",
+      "AG-03",
+      "DOC-02",
+      "MAIL-01",
+      "DRV-01",
+      "BIZ-01",
+      "BIZ-02",
+      "PAY-01",
+      "FIS-01",
+      "RES-01",
+      "TRV-01",
+      "AUT-02",
+      "AUT-03",
+      "INS-01",
+      "SAAS-02",
+      "UX-01",
+      "UX-05",
+      "UX-06",
+      "APP-01",
+      "HML-02"
+    ],
+    "blockedExternally": [
+      {
+        "id": "HML-01",
+        "blocker": "BLK-01..10"
+      },
+      {
+        "id": "HML-03",
+        "blocker": "BLK-01"
+      }
+    ]
+  },
+  "tasks": [
+    {
+      "id": "F0-01",
+      "module": "Repo",
+      "description": "Verificar push dos commits pendentes",
+      "priority": "P0",
+      "dependsOn": [],
+      "acceptance": "`origin/main` = HEAD local",
+      "status": "Testada",
+      "evidence": "`git status -sb` sem ahead; `a6bb4d6` no remoto",
+      "commit": "a6bb4d6",
+      "blocker": null,
+      "executable": false,
+      "needsCredentialForHomologation": false
+    },
+    {
+      "id": "F0-02",
+      "module": "Continuidade",
+      "description": "CLAUDE.md, BLOCKERS, IMPLEMENTATION_STATUS, EXECUTION_PLAN, CHANGELOG",
+      "priority": "P0",
+      "dependsOn": [],
+      "acceptance": "Arquivos existem e são lidos no início da sessão",
+      "status": "Implementada",
+      "evidence": "arquivos na raiz",
+      "commit": "(este commit)",
+      "blocker": null,
+      "executable": true,
+      "needsCredentialForHomologation": false
+    },
+    {
+      "id": "F0-03",
+      "module": "Benchmark",
+      "description": "Análise pública do Meu Assessor + matriz",
+      "priority": "P0",
+      "dependsOn": [],
+      "acceptance": "`docs/COMPETITOR_ANALYSIS.md` e `docs/FEATURE_MATRIX.md` com evidência por item",
+      "status": "Implementada",
+      "evidence": "`docs/COMPETITOR_ANALYSIS.md` (30 URLs, 80 recursos com evidência), `docs/FEATURE_MATRIX.md`",
+      "commit": null,
+      "blocker": null,
+      "executable": true,
+      "needsCredentialForHomologation": false
+    },
+    {
+      "id": "F0-04",
+      "module": "Docs",
+      "description": "ERD, ROUTES, API, THREAT_MODEL, LGPD, COSTS, manuais, INTEGRATIONS",
+      "priority": "P1",
+      "dependsOn": [
+        "F0-03"
+      ],
+      "acceptance": "Docs refletem o código real",
+      "status": "Pendente",
+      "evidence": null,
+      "commit": null,
+      "blocker": null,
+      "executable": true,
+      "needsCredentialForHomologation": false
+    },
+    {
+      "id": "F1-01",
+      "module": "Tenancy",
+      "description": "Workspaces pessoal/família/empresa + RLS + isolamento",
+      "priority": "P0",
+      "dependsOn": [],
+      "acceptance": "Testes de vazamento entre tenants",
+      "status": "Testada",
+      "evidence": "`tests/db/rls.test.ts`",
+      "commit": "501404c",
+      "blocker": "BLK-01 (real)",
+      "executable": false,
+      "needsCredentialForHomologation": true
+    },
+    {
+      "id": "F1-02",
+      "module": "Tenancy",
+      "description": "Tipo de workspace \"profissional\"",
+      "priority": "P1",
+      "dependsOn": [],
+      "acceptance": "`kind = 'professional'` aceito, RLS igual",
+      "status": "Testada",
+      "evidence": "`kind = 'professional'` aceito (migration `20261127000003_roles_permissions.sql`)",
+      "commit": null,
+      "blocker": null,
+      "executable": false,
+      "needsCredentialForHomologation": false
+    },
+    {
+      "id": "F1-03",
+      "module": "Permissões",
+      "description": "Papéis ampliados (gestor, financeiro, contador, colaborador, familiar) + permissões por módulo/ação",
+      "priority": "P0",
+      "dependsOn": [
+        "F1-01"
+      ],
+      "acceptance": "Matriz papel×módulo×ação aplicada no banco (função `app.can`) e testada",
+      "status": "Testada",
+      "evidence": "8 papéis + `role_permissions` + `app.can(ws, módulo, ação)` com override por membro; políticas RESTRITIVAS por módulo; tela `/app/membros`; `tests/db/roles-invitations.test.ts`",
+      "commit": null,
+      "blocker": null,
+      "executable": false,
+      "needsCredentialForHomologation": false
+    },
+    {
+      "id": "F1-04",
+      "module": "Convites",
+      "description": "Fluxo de convite por e-mail (token, expiração, aceite)",
+      "priority": "P0",
+      "dependsOn": [
+        "F1-03"
+      ],
+      "acceptance": "Convite aceito cria membership; token uso único; testes",
+      "status": "Testada",
+      "evidence": "Convite por token (hash, 7 dias, uso único, preso ao e-mail), `accept_invitation()` transacional, e-mail `workspace_invite`, página `/convite/[token]`; mesmos testes — envio real BLK-09",
+      "commit": null,
+      "blocker": "BLK-09 (envio real)",
+      "executable": false,
+      "needsCredentialForHomologation": true
+    },
+    {
+      "id": "F1-05",
+      "module": "Filas",
+      "description": "Fila persistente genérica (`system_jobs`) com retry/backoff/DLQ e worker por cron",
+      "priority": "P0",
+      "dependsOn": [],
+      "acceptance": "Job falho reprocessa com backoff e vai para `dead`; teste",
+      "status": "Testada",
+      "evidence": "`src/server/jobs/queue.ts` (dedupe, skip locked, backoff, DLQ, lock expirado) plugada no cron; `tests/integrations/queue.test.ts`",
+      "commit": null,
+      "blocker": null,
+      "executable": false,
+      "needsCredentialForHomologation": false
+    },
+    {
+      "id": "F1-06",
+      "module": "Idempotência",
+      "description": "Tabela `idempotency_keys` genérica para APIs públicas/webhooks",
+      "priority": "P1",
+      "dependsOn": [
+        "F1-05"
+      ],
+      "acceptance": "Reenvio com mesma chave retorna resultado anterior",
+      "status": "Testada",
+      "evidence": "tests/db/idempotency.test.ts (8: replay, corpo diferente 422, em processamento 409, retomada, 5xx/exceção liberam, por usuário/escopo, expiração, sem acesso do cliente); aplicada em /api/documents e /api/open-finance/items; limpeza no cron",
+      "commit": null,
+      "blocker": null,
+      "executable": false,
+      "needsCredentialForHomologation": false
+    },
+    {
+      "id": "F1-07",
+      "module": "Segurança",
+      "description": "MFA (TOTP Supabase) + página de segurança/dispositivos",
+      "priority": "P1",
+      "dependsOn": [],
+      "acceptance": "Ativar/desativar TOTP; sessões listadas",
+      "status": "Pendente",
+      "evidence": null,
+      "commit": null,
+      "blocker": "BLK-01",
+      "executable": true,
+      "needsCredentialForHomologation": true
+    },
+    {
+      "id": "F1-08",
+      "module": "UX",
+      "description": "Command palette (Ctrl+K) + busca global",
+      "priority": "P1",
+      "dependsOn": [],
+      "acceptance": "Busca em transações, tarefas, contatos, documentos, eventos sob RLS",
+      "status": "Testada",
+      "evidence": "tests/db/global-search.test.ts (4: vários tipos no workspace, privado/isolamento entre membros e workspaces, % e _ literais, comandos por palavra-chave); /api/search sob RLS + rate limit; command palette Ctrl+K/⌘K acessível (combobox ARIA) e botão Buscar",
+      "commit": null,
+      "blocker": null,
+      "executable": false,
+      "needsCredentialForHomologation": false
+    },
+    {
+      "id": "WA-01",
+      "module": "Evolution",
+      "description": "Adaptador token de instância + `x-evo-secret` + @lid + mídia base64",
+      "priority": "P0",
+      "dependsOn": [],
+      "acceptance": "Testes de contrato",
+      "status": "Testada",
+      "evidence": "`tests/integrations/evolution.test.ts`",
+      "commit": "a6bb4d6",
+      "blocker": "BLK-03",
+      "executable": false,
+      "needsCredentialForHomologation": true
+    },
+    {
+      "id": "WA-02",
+      "module": "Whaileys",
+      "description": "Botões ✅ Confirmar/Cancelar, HMAC, dedupe",
+      "priority": "P0",
+      "dependsOn": [],
+      "acceptance": "Testes de contrato",
+      "status": "Testada",
+      "evidence": "`tests/integrations/whaileys.test.ts`",
+      "commit": "7009035",
+      "blocker": "BLK-03",
+      "executable": false,
+      "needsCredentialForHomologation": true
+    },
+    {
+      "id": "WA-03",
+      "module": "Meta Cloud",
+      "description": "Adaptador oficial",
+      "priority": "P1",
+      "dependsOn": [],
+      "acceptance": "Testes de contrato",
+      "status": "Testada",
+      "evidence": "`tests/integrations/whatsapp.test.ts`",
+      "commit": "74610c2",
+      "blocker": "BLK-10",
+      "executable": false,
+      "needsCredentialForHomologation": true
+    },
+    {
+      "id": "WA-04",
+      "module": "Vinculação",
+      "description": "Fluxo V3: usuário pede código no painel e ENVIA o código ao número oficial (inbound) — além do fluxo outbound existente",
+      "priority": "P0",
+      "dependsOn": [
+        "WA-01"
+      ],
+      "acceptance": "Código uso único, expira, limite de tentativas, conflito de número, auditoria; testes",
+      "status": "Testada",
+      "evidence": "migration `20261127000002_whatsapp_linking.sql`; `createLinkCode`/`consumeLinkCode` (uso único, 15 min, 5 falhas/h por número, conflito, troca de número, auditoria); UI em Integrações; `tests/integrations/whatsapp-linking.test.ts` — homologação real BLK-03",
+      "commit": null,
+      "blocker": null,
+      "executable": false,
+      "needsCredentialForHomologation": false
+    },
+    {
+      "id": "WA-05",
+      "module": "Ingestão",
+      "description": "Ingestão assíncrona via fila (responder 200 rápido, processar no worker)",
+      "priority": "P1",
+      "dependsOn": [
+        "F1-05"
+      ],
+      "acceptance": "Webhook só enfileira; worker processa; retry/DLQ",
+      "status": "Testada",
+      "evidence": "`acceptWebhook` verifica+deduplica+enfileira (`whatsapp.inbound`), rotas Evolution/Meta/Whaileys respondem 2xx rápido e drenam com `after()`; cron reprocessa; `tests/integrations/inbox.test.ts`",
+      "commit": null,
+      "blocker": null,
+      "executable": false,
+      "needsCredentialForHomologation": false
+    },
+    {
+      "id": "WA-06",
+      "module": "Mídia",
+      "description": "PDF/planilha/documento recebidos → cofre documental + extração",
+      "priority": "P1",
+      "dependsOn": [
+        "DOC-02"
+      ],
+      "acceptance": "Documento recebido vira `documents` do titular",
+      "status": "Pendente",
+      "evidence": null,
+      "commit": null,
+      "blocker": "BLK-04",
+      "executable": true,
+      "needsCredentialForHomologation": true
+    },
+    {
+      "id": "WA-07",
+      "module": "Inbox",
+      "description": "Central de conversas ao vivo (modos IA/humano/copiloto/pausado, lock exclusivo, notas internas)",
+      "priority": "P1",
+      "dependsOn": [
+        "WA-05"
+      ],
+      "acceptance": "Humano assume ⇒ IA não responde; testes de exclusão mútua",
+      "status": "Testada",
+      "evidence": "migration `20261127000004_live_inbox.sql`; modos IA/humano/copiloto/pausado com `lock_version` (exclusão mútua), resposta humana, notas internas, suporte com concessão temporária+justificativa+auditoria; tela `/app/conversas`; `tests/integrations/inbox.test.ts`",
+      "commit": null,
+      "blocker": null,
+      "executable": false,
+      "needsCredentialForHomologation": false
+    },
+    {
+      "id": "WA-08",
+      "module": "Status",
+      "description": "Status de envio/entrega/leitura (`messages.update`/`MESSAGES_UPDATE`)",
+      "priority": "P2",
+      "dependsOn": [
+        "WA-01"
+      ],
+      "acceptance": "Status gravado em `notification_deliveries`/mensagens",
+      "status": "Pendente",
+      "evidence": null,
+      "commit": null,
+      "blocker": "BLK-03",
+      "executable": true,
+      "needsCredentialForHomologation": true
+    },
+    {
+      "id": "WA-09",
+      "module": "Privacidade",
+      "description": "Configurar quais dados o WhatsApp pode exibir (ex.: ocultar saldos)",
+      "priority": "P1",
+      "dependsOn": [
+        "WA-04"
+      ],
+      "acceptance": "Ferramenta respeita preferência; teste",
+      "status": "Testada",
+      "evidence": "`channel_accounts.show_balances/transactions/documents` (padrão: saldos ocultos); executor bloqueia consultas sensíveis no WhatsApp sem permissão; mesmos testes",
+      "commit": null,
+      "blocker": null,
+      "executable": false,
+      "needsCredentialForHomologation": false
+    },
+    {
+      "id": "AI-01",
+      "module": "Ferramentas",
+      "description": "Registry Zod + executor com estados/idempotência/auditoria",
+      "priority": "P0",
+      "dependsOn": [],
+      "acceptance": "Testes",
+      "status": "Testada",
+      "evidence": "`tests/ai/assistant.test.ts`",
+      "commit": "501404c",
+      "blocker": "BLK-04",
+      "executable": false,
+      "needsCredentialForHomologation": true
+    },
+    {
+      "id": "AI-02",
+      "module": "Risco",
+      "description": "Classificação de risco 1–4 por ferramenta; nível 4 bloqueado; aprovação vinculada ao hash exato dos argumentos",
+      "priority": "P0",
+      "dependsOn": [
+        "AI-01"
+      ],
+      "acceptance": "Alterar argumentos invalida aprovação; nível 4 nunca executa; testes",
+      "status": "Testada",
+      "evidence": "migration `20261126000002_approvals.sql`; `tests/ai/approvals-agents.test.ts`",
+      "commit": null,
+      "blocker": null,
+      "executable": false,
+      "needsCredentialForHomologation": false
+    },
+    {
+      "id": "AI-03",
+      "module": "Aprovações",
+      "description": "Central de aprovações (tela + API: aprovar/rejeitar/expirar, revalidação)",
+      "priority": "P0",
+      "dependsOn": [
+        "AI-02"
+      ],
+      "acceptance": "Tela lista pendências reais; ações auditadas",
+      "status": "Implementada",
+      "evidence": "Tela `/app/aprovacoes` (pendentes com risco/expiração, aprovar/rejeitar, histórico). Backend testado em `tests/ai/approvals-agents.test.ts`; E2E autenticado pendente (BLK-01)",
+      "commit": null,
+      "blocker": null,
+      "executable": true,
+      "needsCredentialForHomologation": false
+    },
+    {
+      "id": "AI-04",
+      "module": "Agentes",
+      "description": "Catálogo de 13 agentes especializados (tabela `ai_agents` + versões), roteamento por intenção, subconjunto de ferramentas por agente",
+      "priority": "P0",
+      "dependsOn": [
+        "AI-01"
+      ],
+      "acceptance": "Orquestrador escolhe agente; agente só vê suas ferramentas; Super Admin edita prompt versionado",
+      "status": "Testada",
+      "evidence": "`src/server/ai/agents.ts` (13 agentes, roteamento, escopo de ferramentas); `tests/ai/approvals-agents.test.ts` (edição no Super Admin: pendente)",
+      "commit": null,
+      "blocker": null,
+      "executable": false,
+      "needsCredentialForHomologation": false
+    },
+    {
+      "id": "AI-05",
+      "module": "Orquestração",
+      "description": "Planos multi-etapa (`execution_plans`), dependências, cancelamento, tracing",
+      "priority": "P1",
+      "dependsOn": [
+        "AI-04"
+      ],
+      "acceptance": "Pedido composto vira plano com passos e status; teste",
+      "status": "Testada",
+      "evidence": "tests/ai/plans-routing.test.ts (planos: dependências só para trás, pedido composto vira plano com trace, reenvio sem duplicar, passo dependente de falha é pulado, cancelamento só pelo titular cancela execuções pendentes, ação única sem plano); tabela execution_plans/steps + cancel_execution_plan; planos visíveis em Aprovações",
+      "commit": null,
+      "blocker": null,
+      "executable": false,
+      "needsCredentialForHomologation": false
+    },
+    {
+      "id": "AI-06",
+      "module": "Memória",
+      "description": "Memória com categorias, visualizar/corrigir/excluir/exportar, separação por workspace, pgvector",
+      "priority": "P1",
+      "dependsOn": [],
+      "acceptance": "Memória só do titular+workspace; teste de contaminação",
+      "status": "Pendente",
+      "evidence": null,
+      "commit": null,
+      "blocker": "BLK-04 (embeddings)",
+      "executable": true,
+      "needsCredentialForHomologation": true
+    },
+    {
+      "id": "AI-07",
+      "module": "Custos",
+      "description": "Model routing (modelo por agente/tarefa) + custo por agente",
+      "priority": "P1",
+      "dependsOn": [
+        "AI-04"
+      ],
+      "acceptance": "`ai_usage` com agente; Super Admin mostra custo por agente",
+      "status": "Testada",
+      "evidence": "tests/ai/plans-routing.test.ts (precedência de rota, custo pelo preço da rota, orquestrador usa modelo roteado e grava ai_usage com agente/tarefa, rotas inacessíveis ao cliente); ai_model_routes editável e custo por agente em /super-admin/ia (auditado)",
+      "commit": null,
+      "blocker": null,
+      "executable": false,
+      "needsCredentialForHomologation": false
+    },
+    {
+      "id": "AI-08",
+      "module": "Voz",
+      "description": "Resposta em áudio (TTS) e modo voz",
+      "priority": "P2",
+      "dependsOn": [],
+      "acceptance": "Áudio gerado a partir de texto real",
+      "status": "Pendente",
+      "evidence": null,
+      "commit": null,
+      "blocker": "BLK-04",
+      "executable": true,
+      "needsCredentialForHomologation": true
+    },
+    {
+      "id": "FIN-01",
+      "module": "Lançamentos",
+      "description": "Receitas/despesas/orçamentos/categorias/CSV",
+      "priority": "P0",
+      "dependsOn": [],
+      "acceptance": "Testes",
+      "status": "Testada",
+      "evidence": "`tests/db/rls.test.ts`, `assistant.test.ts`",
+      "commit": "501404c",
+      "blocker": null,
+      "executable": false,
+      "needsCredentialForHomologation": false
+    },
+    {
+      "id": "FIN-02",
+      "module": "Estados",
+      "description": "Status ampliado: realizado/pendente/projetado/conciliado/cancelado/estornado + tipo transferência/estorno/reembolso",
+      "priority": "P0",
+      "dependsOn": [],
+      "acceptance": "Constraints + cálculo exclui transferências próprias e cancelados; testes",
+      "status": "Testada",
+      "evidence": "migration `20261126000001_finance_core.sql`; `monthSummary` só realizados/pendentes; `tests/db/finance-core.test.ts`",
+      "commit": null,
+      "blocker": null,
+      "executable": false,
+      "needsCredentialForHomologation": false
+    },
+    {
+      "id": "FIN-03",
+      "module": "Cartões",
+      "description": "Cartões, faturas (fechamento/vencimento), parcelamentos com parcelas futuras, limite usado/disponível, simulador",
+      "priority": "P0",
+      "dependsOn": [
+        "FIN-02"
+      ],
+      "acceptance": "Compra parcelada gera N parcelas nas faturas certas; pagamento de fatura não conta como despesa; testes",
+      "status": "Testada",
+      "evidence": "`src/server/services/cards.ts`; `tests/db/finance-core.test.ts`, `tests/unit/finance-engine.test.ts` (backend; tela pendente)",
+      "commit": null,
+      "blocker": null,
+      "executable": false,
+      "needsCredentialForHomologation": false
+    },
+    {
+      "id": "FIN-04",
+      "module": "Anti-duplicidade",
+      "description": "Prevenção de dupla contabilização (transferência própria, pagamento de fatura, importação repetida, pendente→confirmada)",
+      "priority": "P0",
+      "dependsOn": [
+        "FIN-02"
+      ],
+      "acceptance": "Testes 31–34 do prompt",
+      "status": "Testada",
+      "evidence": "`resultEffect`/`periodTotals`; `card_payment` não é despesa; dedupe `external_id`; testes 31–34",
+      "commit": null,
+      "blocker": null,
+      "executable": false,
+      "needsCredentialForHomologation": false
+    },
+    {
+      "id": "FIN-05",
+      "module": "Metas",
+      "description": "Metas com contribuições, progresso, plano de contribuição",
+      "priority": "P0",
+      "dependsOn": [],
+      "acceptance": "Cálculo determinístico; testes",
+      "status": "Testada",
+      "evidence": "`goals`/`goal_contributions`; `tests/db/finance-core.test.ts` (backend; tela pendente)",
+      "commit": null,
+      "blocker": null,
+      "executable": false,
+      "needsCredentialForHomologation": false
+    },
+    {
+      "id": "FIN-06",
+      "module": "Dívidas",
+      "description": "Dívidas, simulação bola de neve vs avalanche",
+      "priority": "P1",
+      "dependsOn": [],
+      "acceptance": "Simulação determinística testada",
+      "status": "Testada",
+      "evidence": "`simulatePayoff`, `compareDebtStrategies` (backend; tela pendente)",
+      "commit": null,
+      "blocker": null,
+      "executable": false,
+      "needsCredentialForHomologation": false
+    },
+    {
+      "id": "FIN-07",
+      "module": "Recorrências",
+      "description": "Detecção de recorrências/assinaturas + variação de preço",
+      "priority": "P1",
+      "dependsOn": [
+        "FIN-02"
+      ],
+      "acceptance": "Sugestão a partir de histórico; confirmação; testes",
+      "status": "Testada",
+      "evidence": "`detectRecurring`, `recurring_candidates` (backend; tela pendente)",
+      "commit": null,
+      "blocker": null,
+      "executable": false,
+      "needsCredentialForHomologation": false
+    },
+    {
+      "id": "FIN-08",
+      "module": "Fluxo de caixa",
+      "description": "Projeção diária/mensal (pendentes + recorrências + faturas) e simuladores",
+      "priority": "P0",
+      "dependsOn": [
+        "FIN-03"
+      ],
+      "acceptance": "Projeção verificável com hipóteses; testes",
+      "status": "Testada",
+      "evidence": "`projectCashflow`, `cashflowProjection`, ferramenta `cashflow_forecast` (backend; tela pendente)",
+      "commit": null,
+      "blocker": null,
+      "executable": false,
+      "needsCredentialForHomologation": false
+    },
+    {
+      "id": "FIN-09",
+      "module": "Saúde",
+      "description": "Indicador de saúde financeira com metodologia transparente",
+      "priority": "P1",
+      "dependsOn": [
+        "FIN-08"
+      ],
+      "acceptance": "Fórmula documentada e testada; não é score de crédito",
+      "status": "Testada",
+      "evidence": "`financialHealth` com metodologia; `healthScore` retorna null sem dados (backend; tela pendente)",
+      "commit": null,
+      "blocker": null,
+      "executable": false,
+      "needsCredentialForHomologation": false
+    },
+    {
+      "id": "FIN-10",
+      "module": "Regras",
+      "description": "Regras de categorização do usuário (aprendidas de correções)",
+      "priority": "P1",
+      "dependsOn": [],
+      "acceptance": "Correção vira regra opcional; teste",
+      "status": "Testada",
+      "evidence": "tests/db/statement-import.test.ts (regra aprendida na correção, aplicada em importação e lançamento manual, tipo respeitado, isolada por workspace); seletor em Lançamentos",
+      "commit": null,
+      "blocker": null,
+      "executable": false,
+      "needsCredentialForHomologation": false
+    },
+    {
+      "id": "FIN-11",
+      "module": "Importação",
+      "description": "Importar CSV/OFX com deduplicação",
+      "priority": "P1",
+      "dependsOn": [
+        "FIN-04"
+      ],
+      "acceptance": "OFX/CSV reimportado não duplica; teste",
+      "status": "Testada",
+      "evidence": "tests/unit/statement-import.test.ts (28: OFX SGML/XML, CSV BR, débito/crédito, ids estáveis), tests/db/statement-import.test.ts (prévia, idempotência, sobreposição, isolamento); /app/financas/importar",
+      "commit": null,
+      "blocker": null,
+      "executable": false,
+      "needsCredentialForHomologation": false
+    },
+    {
+      "id": "FIN-12",
+      "module": "Dashboard",
+      "description": "Dashboard financeiro avançado com gráficos, filtros e modo privacidade",
+      "priority": "P0",
+      "dependsOn": [
+        "FIN-03"
+      ],
+      "acceptance": "Gráficos com dados reais; ocultar valores",
+      "status": "Implementada",
+      "evidence": "Telas `/app/financas/cartoes`, `/fluxo` (gráfico de saldo projetado + saúde + recorrências), `/planejamento` (metas e dívidas). E2E autenticado pendente (BLK-01)",
+      "commit": null,
+      "blocker": null,
+      "executable": true,
+      "needsCredentialForHomologation": false
+    },
+    {
+      "id": "FIN-13",
+      "module": "Relatórios",
+      "description": "PDF/XLSX + proteção CSV injection",
+      "priority": "P1",
+      "dependsOn": [],
+      "acceptance": "Exportação sem fórmula executável; teste",
+      "status": "Testada",
+      "evidence": "tests/unit/report-formats.test.ts (CSV injection, XLSX sem <f>, PDF xref/paginação/WinAnsi), tests/db/monthly-report.test.ts (regras de soma, RLS, permissão reports.export); XLSX validado com openpyxl e PDF renderizado com PyMuPDF; /app/financas/relatorios",
+      "commit": null,
+      "blocker": null,
+      "executable": false,
+      "needsCredentialForHomologation": false
+    },
+    {
+      "id": "PAT-01",
+      "module": "Patrimônio",
+      "description": "Ativos, passivos, snapshots, patrimônio líquido",
+      "priority": "P1",
+      "dependsOn": [],
+      "acceptance": "Cálculo testado",
+      "status": "Testada",
+      "evidence": "tests/unit/net-worth.test.ts (7), tests/db/patrimony.test.ts (6: sem dupla contagem banco×lançamentos e fatura, isolamento, fotografias); /app/financas/patrimonio; ferramentas net_worth/register_asset; fotografia mensal na fila",
+      "commit": null,
+      "blocker": null,
+      "executable": false,
+      "needsCredentialForHomologation": false
+    },
+    {
+      "id": "OF-01",
+      "module": "Arquitetura",
+      "description": "`BankProvider` + schema (conexões, consentimentos, contas, snapshots, sync jobs/logs) + RLS",
+      "priority": "P0",
+      "dependsOn": [
+        "F1-05"
+      ],
+      "acceptance": "Migrations + testes de isolamento",
+      "status": "Testada",
+      "evidence": "migration `20261127000001_open_finance.sql` (conexões, contas, snapshots, logs, cursores; RLS e escrita só pelo servidor); `src/server/open-finance/types.ts`",
+      "commit": null,
+      "blocker": null,
+      "executable": false,
+      "needsCredentialForHomologation": false
+    },
+    {
+      "id": "OF-02",
+      "module": "Pluggy",
+      "description": "Adaptador Pluggy (auth, connect token, items, accounts, transactions, webhooks)",
+      "priority": "P0",
+      "dependsOn": [
+        "OF-01"
+      ],
+      "acceptance": "Testes de contrato",
+      "status": "Testada",
+      "evidence": "`src/server/open-finance/pluggy.ts` (contrato da doc oficial 27/11/2026, /v2 por cursor, webhook HMAC); `tests/integrations/open-finance.test.ts` — sandbox real pendente (BLK-05)",
+      "commit": null,
+      "blocker": "BLK-05",
+      "executable": false,
+      "needsCredentialForHomologation": true
+    },
+    {
+      "id": "OF-03",
+      "module": "Sync",
+      "description": "Sincronização inicial/incremental/paginada, idempotente, normalização para `transactions`",
+      "priority": "P0",
+      "dependsOn": [
+        "OF-02"
+      ],
+      "acceptance": "Reimportação não duplica; testes",
+      "status": "Testada",
+      "evidence": "`syncConnection` idempotente (pendente→postado, sem duplicar), fila `open_finance.sync` + varredura diária, tratamento de 429; mesmos testes",
+      "commit": null,
+      "blocker": "BLK-05",
+      "executable": false,
+      "needsCredentialForHomologation": true
+    },
+    {
+      "id": "OF-04",
+      "module": "Consentimentos",
+      "description": "Central de bancos/consentimentos, revogação interrompe sync",
+      "priority": "P0",
+      "dependsOn": [
+        "OF-01"
+      ],
+      "acceptance": "Revogado ⇒ sync bloqueado; teste",
+      "status": "Implementada",
+      "evidence": "Tela `/app/financas/bancos` (saldo consolidado com data, consentimentos, sync, reconectar, revogar, histórico); revogação testada; E2E autenticado pendente (BLK-01/05)",
+      "commit": null,
+      "blocker": "BLK-05",
+      "executable": true,
+      "needsCredentialForHomologation": true
+    },
+    {
+      "id": "OF-05",
+      "module": "Belvo",
+      "description": "Adaptador futuro (interface apenas)",
+      "priority": "P2",
+      "dependsOn": [
+        "OF-01"
+      ],
+      "acceptance": "Stub com status \"Não implementado\"",
+      "status": "Pendente",
+      "evidence": "Interface `BankProvider` pronta; flag `integration.belvo` desligada",
+      "commit": null,
+      "blocker": null,
+      "executable": true,
+      "needsCredentialForHomologation": false
+    },
+    {
+      "id": "AG-01",
+      "module": "Agenda",
+      "description": "Agenda local + Google Calendar OAuth + sync",
+      "priority": "P0",
+      "dependsOn": [],
+      "acceptance": "Testes",
+      "status": "Testada",
+      "evidence": "`google.test.ts`",
+      "commit": "74610c2",
+      "blocker": "BLK-07",
+      "executable": false,
+      "needsCredentialForHomologation": true
+    },
+    {
+      "id": "AG-02",
+      "module": "Agenda pública",
+      "description": "Página pública de agendamento (disponibilidade sem expor detalhes, anti-duplicidade)",
+      "priority": "P1",
+      "dependsOn": [],
+      "acceptance": "Reserva concorrente não duplica; testes",
+      "status": "Testada",
+      "evidence": "tests/unit/booking-slots.test.ts (5: grade, antecedência, folga, horário de verão), tests/db/booking.test.ts (6: privacidade da agenda, 3 reservas concorrentes → 1, idempotência, cancelamento por token, página inativa, isolamento); E2E /agendar; /app/agenda/publica",
+      "commit": null,
+      "blocker": null,
+      "executable": false,
+      "needsCredentialForHomologation": false
+    },
+    {
+      "id": "AG-03",
+      "module": "Reuniões",
+      "description": "Processar transcrição/áudio fornecido → resumo, decisões, tarefas",
+      "priority": "P1",
+      "dependsOn": [
+        "AI-04"
+      ],
+      "acceptance": "Tarefas criadas a partir de transcrição; teste",
+      "status": "Pendente",
+      "evidence": null,
+      "commit": null,
+      "blocker": "BLK-04",
+      "executable": true,
+      "needsCredentialForHomologation": true
+    },
+    {
+      "id": "TSK-01",
+      "module": "Tarefas",
+      "description": "Subtarefas/checklist, comentários, dependências, Kanban, visões Hoje/Semana/Atrasadas",
+      "priority": "P1",
+      "dependsOn": [],
+      "acceptance": "Kanban persiste status; testes",
+      "status": "Testada",
+      "evidence": "tests/db/task-workflow.test.ts (5: Kanban×conclusão sincronizados, checklist bloqueia conclusão, dependência e ciclos, comentários isolados por RLS, visões Hoje/7 dias/Atrasadas no fuso); /app/tarefas lista+Kanban; ferramenta add_checklist_item",
+      "commit": null,
+      "blocker": null,
+      "executable": false,
+      "needsCredentialForHomologation": false
+    },
+    {
+      "id": "TSK-02",
+      "module": "Hábitos",
+      "description": "Hábitos e registros",
+      "priority": "P2",
+      "dependsOn": [],
+      "acceptance": "Streak calculado; teste",
+      "status": "Testada",
+      "evidence": "tests/unit/habits.test.ts (5: sequência diária/semanal com meta, hoje aberto não quebra, recorde, duplicatas, futuro ignorado, taxa 30 dias), tests/db/habits.test.ts (4: registro idempotente, validações, privacidade/arquivo, ferramenta IA); /app/habitos; ferramenta log_habit",
+      "commit": null,
+      "blocker": null,
+      "executable": false,
+      "needsCredentialForHomologation": false
+    },
+    {
+      "id": "SHOP-01",
+      "module": "Compras",
+      "description": "Listas de compras compartilhadas",
+      "priority": "P1",
+      "dependsOn": [],
+      "acceptance": "CRUD + compartilhamento família; testes",
+      "status": "Testada",
+      "evidence": "tests/db/shopping.test.ts (12: parser de quantidade, lista compartilhada família, itens sem duplicar com soma, comprado reabre, visualizador só lê, privada só do dono, arquivamento dono/admin, ferramenta IA, nomes de membros sem expor perfil); /app/compras; ferramenta add_shopping_items",
+      "commit": null,
+      "blocker": null,
+      "executable": false,
+      "needsCredentialForHomologation": false
+    },
+    {
+      "id": "DOC-01",
+      "module": "Documentos",
+      "description": "Upload privado, URL assinada, extração com revisão",
+      "priority": "P0",
+      "dependsOn": [],
+      "acceptance": "Testes",
+      "status": "Testada",
+      "evidence": "`rls.test.ts`, `config-billing.test.ts`",
+      "commit": "d27854d",
+      "blocker": "BLK-01",
+      "executable": false,
+      "needsCredentialForHomologation": true
+    },
+    {
+      "id": "DOC-02",
+      "module": "Documentos",
+      "description": "Pastas, vencimentos com alerta, busca textual/semântica",
+      "priority": "P1",
+      "dependsOn": [],
+      "acceptance": "Vencimento gera alerta; busca sob RLS",
+      "status": "Pendente",
+      "evidence": null,
+      "commit": null,
+      "blocker": "BLK-04 (semântica)",
+      "executable": true,
+      "needsCredentialForHomologation": true
+    },
+    {
+      "id": "MAIL-01",
+      "module": "Gmail",
+      "description": "OAuth Gmail (escopo mínimo) e detecção de boletos",
+      "priority": "P2",
+      "dependsOn": [],
+      "acceptance": "Contrato testado",
+      "status": "Pendente",
+      "evidence": null,
+      "commit": null,
+      "blocker": "BLK-07",
+      "executable": true,
+      "needsCredentialForHomologation": true
+    },
+    {
+      "id": "DRV-01",
+      "module": "Drive",
+      "description": "Importar arquivo do Google Drive",
+      "priority": "P2",
+      "dependsOn": [],
+      "acceptance": "Contrato testado",
+      "status": "Pendente",
+      "evidence": null,
+      "commit": null,
+      "blocker": "BLK-07",
+      "executable": true,
+      "needsCredentialForHomologation": true
+    },
+    {
+      "id": "FAM-01",
+      "module": "Família",
+      "description": "Despesas compartilhadas com divisão e saldos entre membros",
+      "priority": "P1",
+      "dependsOn": [
+        "F1-03"
+      ],
+      "acceptance": "Divisão determinística; privacidade; testes",
+      "status": "Testada",
+      "evidence": "tests/unit/expense-split.test.ts (6: divisão igual/exata/percentual com soma exata e sobra determinística, saldos somando zero, acertos mínimos), tests/db/shared-expenses.test.ts (5: só quem pagou registra, idempotência, saldos par-a-par, acerto confirmado só por quem recebe, privacidade entre membros, bloqueios, exclusão lógica); /app/familia",
+      "commit": null,
+      "blocker": null,
+      "executable": false,
+      "needsCredentialForHomologation": false
+    },
+    {
+      "id": "BIZ-01",
+      "module": "CRM",
+      "description": "Clientes/leads/pipeline/propostas",
+      "priority": "P1",
+      "dependsOn": [
+        "F1-03"
+      ],
+      "acceptance": "CRUD + pipeline; testes",
+      "status": "Pendente",
+      "evidence": null,
+      "commit": null,
+      "blocker": null,
+      "executable": true,
+      "needsCredentialForHomologation": false
+    },
+    {
+      "id": "BIZ-02",
+      "module": "Empresa",
+      "description": "Contas a pagar/receber, centros de custo, DRE gerencial",
+      "priority": "P1",
+      "dependsOn": [
+        "FIN-02"
+      ],
+      "acceptance": "DRE caixa vs competência testada",
+      "status": "Pendente",
+      "evidence": null,
+      "commit": null,
+      "blocker": null,
+      "executable": true,
+      "needsCredentialForHomologation": false
+    },
+    {
+      "id": "PAY-01",
+      "module": "Cobranças",
+      "description": "`PaymentProvider` + Asaas (cobrança PIX/boleto, webhook) + régua de cobrança",
+      "priority": "P1",
+      "dependsOn": [
+        "BIZ-01"
+      ],
+      "acceptance": "Testes de contrato",
+      "status": "Pendente",
+      "evidence": null,
+      "commit": null,
+      "blocker": "BLK-06",
+      "executable": true,
+      "needsCredentialForHomologation": true
+    },
+    {
+      "id": "FIS-01",
+      "module": "Fiscal",
+      "description": "`FiscalProvider` + rascunho/validação de NFS-e (sem emissão real)",
+      "priority": "P2",
+      "dependsOn": [
+        "BIZ-01"
+      ],
+      "acceptance": "Rascunho validado; emissão bloqueada sem provedor",
+      "status": "Pendente",
+      "evidence": null,
+      "commit": null,
+      "blocker": "BLK-08",
+      "executable": true,
+      "needsCredentialForHomologation": true
+    },
+    {
+      "id": "RES-01",
+      "module": "Pesquisa",
+      "description": "Agente de pesquisa com grounding e fontes obrigatórias",
+      "priority": "P1",
+      "dependsOn": [
+        "AI-04"
+      ],
+      "acceptance": "Resposta sem fonte é recusada; teste",
+      "status": "Pendente",
+      "evidence": null,
+      "commit": null,
+      "blocker": "BLK-04/13",
+      "executable": true,
+      "needsCredentialForHomologation": true
+    },
+    {
+      "id": "TRV-01",
+      "module": "Viagens",
+      "description": "Planejamento de viagem (roteiro, orçamento, checklist)",
+      "priority": "P2",
+      "dependsOn": [],
+      "acceptance": "CRUD; testes",
+      "status": "Pendente",
+      "evidence": null,
+      "commit": null,
+      "blocker": null,
+      "executable": true,
+      "needsCredentialForHomologation": false
+    },
+    {
+      "id": "AUT-01",
+      "module": "Automações",
+      "description": "5 modelos por ocorrência + outbox + quiet hours",
+      "priority": "P0",
+      "dependsOn": [],
+      "acceptance": "Testes",
+      "status": "Testada",
+      "evidence": "`automations.test.ts`",
+      "commit": "74610c2",
+      "blocker": null,
+      "executable": false,
+      "needsCredentialForHomologation": false
+    },
+    {
+      "id": "AUT-02",
+      "module": "Construtor",
+      "description": "Gatilho→condições→ações genérico (JSON validado), simulação, versionamento, limites anti-loop",
+      "priority": "P1",
+      "dependsOn": [
+        "F1-05"
+      ],
+      "acceptance": "Regra criada por formulário executa; modo simulação não altera dados; testes",
+      "status": "Pendente",
+      "evidence": null,
+      "commit": null,
+      "blocker": null,
+      "executable": true,
+      "needsCredentialForHomologation": false
+    },
+    {
+      "id": "AUT-03",
+      "module": "Novos gatilhos",
+      "description": "Saldo baixo, gasto acima do padrão, fatura 80% do limite, documento vencendo, meta atingida",
+      "priority": "P1",
+      "dependsOn": [
+        "FIN-03",
+        "DOC-02"
+      ],
+      "acceptance": "Gatilhos testados",
+      "status": "Pendente",
+      "evidence": null,
+      "commit": null,
+      "blocker": null,
+      "executable": true,
+      "needsCredentialForHomologation": false
+    },
+    {
+      "id": "INS-01",
+      "module": "Insights",
+      "description": "Feed de insights persistido (origem, cálculo, confiança, dispensar/criar tarefa)",
+      "priority": "P1",
+      "dependsOn": [
+        "FIN-08"
+      ],
+      "acceptance": "Insight com origem rastreável; testes",
+      "status": "Pendente",
+      "evidence": null,
+      "commit": null,
+      "blocker": null,
+      "executable": true,
+      "needsCredentialForHomologation": false
+    },
+    {
+      "id": "SAAS-01",
+      "module": "Planos",
+      "description": "Planos editáveis no Super Admin (preço não fixo no código), entitlements por módulo, cupons, add-ons",
+      "priority": "P0",
+      "dependsOn": [],
+      "acceptance": "Plano criado no admin aparece em /planos; limites aplicados",
+      "status": "Testada",
+      "evidence": "tests/db/saas-plans.test.ts (11), whatsapp-linking (entitlement); /super-admin/planos edita preço/limites/recursos/cupons; /planos lê do banco",
+      "commit": null,
+      "blocker": null,
+      "executable": false,
+      "needsCredentialForHomologation": false
+    },
+    {
+      "id": "SAAS-02",
+      "module": "Billing",
+      "description": "Asaas para assinaturas (checkout, webhook idempotente, upgrade/downgrade)",
+      "priority": "P1",
+      "dependsOn": [
+        "SAAS-01",
+        "PAY-01"
+      ],
+      "acceptance": "Testes de contrato",
+      "status": "Pendente",
+      "evidence": null,
+      "commit": null,
+      "blocker": "BLK-06",
+      "executable": true,
+      "needsCredentialForHomologation": true
+    },
+    {
+      "id": "SAAS-03",
+      "module": "Custos",
+      "description": "Custos de provedores configuráveis, custo por cliente/plano, margem, alertas",
+      "priority": "P1",
+      "dependsOn": [],
+      "acceptance": "Cálculo testado; valores vindos de configuração",
+      "status": "Testada",
+      "evidence": "tests/unit/unit-economics.test.ts (5: soma por provedor, trial sem taxa, arredondamento, alertas, taxas inválidas), tests/db/cost-report.test.ts (3: configuração vigente, receita/custo por plano, alerta de IA dominante, sem acesso do cliente); /super-admin/custos com taxas versionadas e auditadas",
+      "commit": null,
+      "blocker": null,
+      "executable": false,
+      "needsCredentialForHomologation": false
+    },
+    {
+      "id": "ADM-01",
+      "module": "Super Admin",
+      "description": "Agentes/prompts versionados, feature flags editáveis, health real",
+      "priority": "P1",
+      "dependsOn": [
+        "AI-04"
+      ],
+      "acceptance": "Edição auditada",
+      "status": "Testada",
+      "evidence": "tests/db/admin-control.test.ts (4: flag ai.plans muda o comportamento e é auditada, versões de orientação com rollback entram no prompt, tabelas sem acesso do cliente, health detecta fila travada); flags editáveis em /super-admin/configuracoes; health real em /super-admin/monitoramento; flags ai.plans, ai.model_routing, public.booking, signup.open ligadas ao código",
+      "commit": null,
+      "blocker": null,
+      "executable": false,
+      "needsCredentialForHomologation": false
+    },
+    {
+      "id": "UX-01",
+      "module": "Navegação",
+      "description": "Barra mobile Início · Finanças · GEMA (central) · Agenda · Mais",
+      "priority": "P1",
+      "dependsOn": [],
+      "acceptance": "E2E mobile",
+      "status": "Implementada",
+      "evidence": "Barra mobile Início · Finanças · GEMA AI (central destacado) · Agenda · Mais + página `/app/mais`",
+      "commit": null,
+      "blocker": null,
+      "executable": true,
+      "needsCredentialForHomologation": false
+    },
+    {
+      "id": "UX-02",
+      "module": "Tema",
+      "description": "Tema automático (sistema) além de claro/escuro",
+      "priority": "P2",
+      "dependsOn": [],
+      "acceptance": "Preferência persistida",
+      "status": "Testada",
+      "evidence": "Escuro → Claro → Sistema (segue prefers-color-scheme ao vivo), preferência persistida; E2E 'tema do sistema segue o aparelho' + correção de corrida de hidratação no botão de tema",
+      "commit": null,
+      "blocker": null,
+      "executable": false,
+      "needsCredentialForHomologation": false
+    },
+    {
+      "id": "UX-03",
+      "module": "Demo",
+      "description": "`/demo` interativo com dados fictícios isolados (sem banco real, sem envios)",
+      "priority": "P1",
+      "dependsOn": [],
+      "acceptance": "Visitante navega módulos; nenhuma chamada externa; E2E",
+      "status": "Testada",
+      "evidence": "tests/unit/demo-scenario.test.ts (5); E2E /demo (axe, 0 requisições externas/API, interação nos 5 módulos); docs/screenshots/*-demo.png",
+      "commit": null,
+      "blocker": null,
+      "executable": false,
+      "needsCredentialForHomologation": false
+    },
+    {
+      "id": "UX-04",
+      "module": "Landing",
+      "description": "Landing V3 (agentes, Open Finance, WhatsApp, família, empresas) sem métricas inventadas",
+      "priority": "P1",
+      "dependsOn": [],
+      "acceptance": "E2E a11y",
+      "status": "Testada",
+      "evidence": "Landing com agentes, Open Finance, família, empresa e CTA /demo; tests/unit/marketing-claims.test.ts (14 páginas); E2E a11y das páginas públicas",
+      "commit": null,
+      "blocker": null,
+      "executable": false,
+      "needsCredentialForHomologation": false
+    },
+    {
+      "id": "UX-05",
+      "module": "Treinamento",
+      "description": "Central \"O que posso pedir ao GEMA?\" + trilhas",
+      "priority": "P2",
+      "dependsOn": [
+        "AI-04"
+      ],
+      "acceptance": "Conteúdo ligado às ferramentas reais",
+      "status": "Pendente",
+      "evidence": null,
+      "commit": null,
+      "blocker": null,
+      "executable": true,
+      "needsCredentialForHomologation": false
+    },
+    {
+      "id": "UX-06",
+      "module": "Push",
+      "description": "UI de inscrição Web Push",
+      "priority": "P1",
+      "dependsOn": [],
+      "acceptance": "Inscrição gravada em `push_subscriptions`",
+      "status": "Pendente",
+      "evidence": null,
+      "commit": null,
+      "blocker": null,
+      "executable": true,
+      "needsCredentialForHomologation": false
+    },
+    {
+      "id": "APP-01",
+      "module": "Nativo",
+      "description": "Preparação Capacitor + requisitos de lojas",
+      "priority": "P2",
+      "dependsOn": [],
+      "acceptance": "Docs + config",
+      "status": "Pendente",
+      "evidence": null,
+      "commit": null,
+      "blocker": "BLK-12",
+      "executable": true,
+      "needsCredentialForHomologation": true
+    },
+    {
+      "id": "HML-01",
+      "module": "Fluxos A–P",
+      "description": "Homologação ponta a ponta em staging",
+      "priority": "P0",
+      "dependsOn": [
+        "BLK-01..10"
+      ],
+      "acceptance": "Evidências por fluxo",
+      "status": "Bloqueada externamente",
+      "evidence": null,
+      "commit": null,
+      "blocker": "BLK-01..10",
+      "executable": false,
+      "needsCredentialForHomologation": true
+    },
+    {
+      "id": "HML-02",
+      "module": "Segurança",
+      "description": "Revisão independente (agente auditor) + correções",
+      "priority": "P0",
+      "dependsOn": [],
+      "acceptance": "Achados resolvidos ou registrados",
+      "status": "Pendente",
+      "evidence": null,
+      "commit": null,
+      "blocker": null,
+      "executable": true,
+      "needsCredentialForHomologation": false
+    },
+    {
+      "id": "HML-03",
+      "module": "Carga",
+      "description": "Teste de carga em staging",
+      "priority": "P2",
+      "dependsOn": [
+        "HML-01"
+      ],
+      "acceptance": "Resultados documentados",
+      "status": "Bloqueada externamente",
+      "evidence": null,
+      "commit": null,
+      "blocker": "BLK-01",
+      "executable": false,
+      "needsCredentialForHomologation": true
+    }
+  ]
+}

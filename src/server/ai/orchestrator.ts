@@ -5,6 +5,7 @@ import type { GoogleGateway } from "../integrations/google/types";
 import { routeAgent, toolsForAgent, type AgentDefinition } from "./agents";
 import { executeToolCalls, type ExecutionOutcome } from "./executor";
 import type { AiModel } from "./model";
+import { activeAgentInstructions, isEnabled } from "../admin/control";
 import { createPlan, finishPlan, planCalls, recordStep, type StepStatus } from "./plans";
 import { costUsd, loadRoutes, newTraceId, pickRoute, resolveModel, type TaskKind } from "./routing";
 import type { AgentKey } from "./tools";
@@ -46,10 +47,12 @@ export interface OrchestratorDeps {
   modelFactory?: (name: string) => AiModel;
 }
 
-export function systemInstruction(ctx: ActorContext, assistantName = "Gema", agent?: AgentDefinition): string {
+export function systemInstruction(ctx: ActorContext, assistantName = "Gema", agent?: AgentDefinition, extraInstructions?: string | null): string {
   return [
     `Você é ${assistantName}, assessor executivo do GEMA AI. Responda em português do Brasil, de forma curta, precisa e cordial.`,
     ...(agent && agent.key !== "orchestrator" ? [`Neste pedido você atua como ${agent.title} (${agent.name}): ${agent.description} ${agent.instructions}`] : []),
+    // Orientação versionada pelo Super Admin: complementa, nunca substitui as regras abaixo.
+    ...(extraInstructions ? [`Orientações adicionais da equipe para este agente: ${extraInstructions}`] : []),
     `Valores financeiros oficiais vêm SEMPRE das ferramentas; nunca calcule saldos, parcelas ou projeções por conta própria.`,
     `Pagamentos, PIX, transferências, investimentos e crédito: use request_payment_or_transfer — o sistema explica que não executa.`,
     `Você é um assistente de software, não uma pessoa. Não é consultor financeiro regulamentado.`,
@@ -222,14 +225,16 @@ export async function handleUserMessage(deps: OrchestratorDeps, msg: IncomingUse
   const allowedTools = agent.key === "orchestrator" ? undefined : toolsForAgent(agent.key);
   // AI-07: modelo e preço escolhidos por agente/tarefa (rotas editáveis no Super Admin).
   const taskKind: TaskKind = msg.media ? "multimodal" : "chat";
-  const route = pickRoute(await loadRoutes(db).catch(() => []), agent.key, taskKind);
+  const routingOn = await isEnabled(db, "ai.model_routing");
+  const route = routingOn ? pickRoute(await loadRoutes(db).catch(() => []), agent.key, taskKind) : null;
   const model = resolveModel(deps.model, route, deps.modelFactory);
   const traceId = newTraceId();
+  const extra = await activeAgentInstructions(db, agent.key);
   const started = Date.now();
   let output;
   try {
     output = await model.generate({
-      systemInstruction: systemInstruction(ctx, deps.assistantName, agent),
+      systemInstruction: systemInstruction(ctx, deps.assistantName, agent, extra?.instructions),
       history: history.reverse().map((h) => ({ role: h.role === "user" ? "user" as const : "model" as const, text: h.content })),
       text: text ?? "Transcreva o áudio/imagem e execute as ações solicitadas pelo titular.",
       media: msg.media,
@@ -248,7 +253,7 @@ export async function handleUserMessage(deps: OrchestratorDeps, msg: IncomingUse
 
   // AI-05: 2+ ações viram plano rastreável (passos, dependências, cancelamento, trace).
   const calls = planCalls(output.functionCalls.slice(0, 10));
-  const planId = calls.length > 1
+  const planId = calls.length > 1 && (await isEnabled(db, "ai.plans"))
     ? await createPlan(db, ctx, { conversationId: stored.conversationId, messageId: stored.messageId, agent: agent.key, request: text ?? "[mídia]", traceId, steps: calls })
     : null;
 
@@ -289,6 +294,6 @@ export async function handleUserMessage(deps: OrchestratorDeps, msg: IncomingUse
     await finishPlan(db, planId, statuses);
   }
   const reply = composeReply(outcomes, output.text);
-  await saveReply(reply, { agent: agent.key, trace_id: traceId, plan_id: planId, outcomes: outcomes.map((o) => ({ tool: o.tool, status: o.status, executionId: o.executionId })) });
+  await saveReply(reply, { agent: agent.key, trace_id: traceId, plan_id: planId, prompt_version: extra?.version ?? null, outcomes: outcomes.map((o) => ({ tool: o.tool, status: o.status, executionId: o.executionId })) });
   return { conversationId: stored.conversationId, reply, outcomes, duplicate: false, agent: { key: agent.key, name: agent.name, title: agent.title } };
 }

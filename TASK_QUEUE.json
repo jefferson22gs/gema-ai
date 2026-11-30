@@ -1,11 +1,11 @@
 {
   "summary": {
-    "generatedAt": "2026-11-30T08:37:55.631Z",
+    "generatedAt": "2026-11-30T08:42:01.783Z",
     "total": 88,
     "byStatus": {
       "Testada": 67,
-      "Implementada": 11,
-      "Pendente": 8,
+      "Implementada": 12,
+      "Pendente": 7,
       "Bloqueada externamente": 2
     },
     "executableNow": [
@@ -1014,8 +1014,8 @@
         "AI-04"
       ],
       "acceptance": "Resposta sem fonte é recusada; teste",
-      "status": "Pendente",
-      "evidence": null,
+      "status": "Implementada",
+      "evidence": "src/server/research/grounding.ts: resposta de pesquisa só é mostrada com fontes devolvidas pelo provedor (http(s) público), ≥60% do texto atribuído a fontes válidas e nenhum link inventado no texto; sem provedor ⇒ 'não configurado'. tests/unit/research-grounding.test.ts (5). Adaptador Gemini com grounding e agente de pesquisa ativo aguardam BLK-04/BLK-13 (agente segue 'planejado' e não assume pedidos)",
       "commit": null,
       "blocker": "BLK-04/13",
       "executable": true,

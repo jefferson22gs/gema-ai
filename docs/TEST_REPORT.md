@@ -3,21 +3,26 @@
 Ambiente: Windows, Node 26.13, sem credenciais de provedores. Integrações externas testadas por
 **mocks de contrato apenas nos testes**. Banco: Postgres real (PGlite/WASM) aplicando as migrations do repositório.
 
-## Verificação mais recente — WA-06 parcial e FIS-01
+## Verificação mais recente — 30/11/2026
 
-Pipeline local concluído: **583 testes unitários/integração e 50 E2E aprovados**; lint, typecheck e build
+Pipeline local concluído: **614 testes unitários/integração e 52 E2E aprovados**; lint, typecheck e build
 com código de saída 0. Evidência local: `.pipeline-out.txt` (arquivo temporário, não versionado).
-Os resultados abaixo são históricos, não a contagem atual.
+Os resultados históricos abaixo são de etapas anteriores, não a contagem atual.
 
-- WA-06: cinco testes novos em `tests/integrations/whatsapp-documents.test.ts`; teste de documento Evolution
-  atualizado para o novo tipo `document`. Storage e provedores simulados somente nos testes.
-- FIS-01: cinco testes em `tests/unit/nfse-draft.test.ts`; rascunho local, sem emissão ou homologação fiscal.
-- Pendências WA-06: planilhas, extração integrada, isolamento específico e limpeza de uploads órfãos.
-- HML-02: a execução independente terminou sem relatório utilizável; a ferramenta bloqueou a entrega.
-  Não houve parecer final nem aprovação. A auditoria permanece pendente.
-- O pipeline inclui checagem de permissão antes do upload e limpeza do objeto após falha.
-  Verificação dirigida anterior: 13 testes de WhatsApp/Evolution aprovados e typecheck sem erros.
-- Nenhuma integração promovida a Sandbox ou Homologada por esses testes locais.
+| Item | Testes | O que garante |
+|---|---|---|
+| WA-06 | `tests/integrations/whatsapp-documents.test.ts` (7), `tests/db/channel-documents.test.ts` (3) | PDF/TXT e extrato CSV/OFX do WhatsApp vão ao cofre privado; tipo pelo conteúdo; reentrega e concorrência não duplicam; permissão antes do Storage; extrato abre prévia sem lançar nada |
+| FIS-01 | `tests/unit/nfse-draft.test.ts` (5) | Rascunho de NFS-e validado (CPF/CNPJ, ISS em centavos); provedor padrão nunca emite |
+| AG-03 | `tests/unit/meeting-minutes.test.ts` (4), `tests/db/meeting-tasks.test.ts` (4) | Ata → decisões/tarefas só com marcação explícita; prévia não grava; sem duplicar; palavras acentuadas |
+| APP-01 | `tests/unit/mobile-config.test.ts` (3) | Wrapper nativo só HTTPS, sem depuração, domínio como placeholder |
+| F1-07 | `tests/unit/mfa.test.ts` (5), E2E `/entrar/codigo` | 2º fator obrigatório quando ativo (falha fechado), remoção protegida, redirect seguro |
+| SEC-03 | `tests/db/route-handlers.test.ts` (7), `tests/integrations/webhook-replay.test.ts`, `tests/unit/rate-limit-fail-mode.test.ts`, `tests/unit/flags-coverage.test.ts` | Handlers reais (401/403/429/503), anti-replay de 24 h, fail-closed opcional, toda flag com efeito |
+| RES-01 | `tests/unit/research-grounding.test.ts` (5) | Pesquisa recusada sem fonte do provedor, com pouca cobertura ou com link inventado |
+
+- **HML-02**: a primeira revisão independente terminou sem relatório utilizável (a ferramenta bloqueou a entrega).
+  Uma nova revisão de código está em andamento; não há parecer nem aprovação até ela concluir.
+- Nenhuma integração promovida a Sandbox ou Homologada por esses testes locais: todos os provedores externos
+  (WhatsApp, Gemini, Pluggy, Google, Supabase em produção) seguem sem credencial (`BLOCKERS.md`).
 
 ## Resultados históricos
 

@@ -2,6 +2,11 @@
 
 ## [Não lançado]
 
+### Pesquisa com fontes
+- Regra de pesquisa preparada: o GEMA só apresentará resultado de busca com fontes devolvidas pelo provedor, a maior
+  parte do texto atribuída a elas e sem links inventados; sem provedor, responde "não configurado". O agente de
+  pesquisa continua desligado até haver provedor com fontes (BLK-04/BLK-13).
+
 ### Segurança da conta
 - Anti-replay: mensagem de WhatsApp com data de mais de 24 h (ou no futuro) não é processada, mesmo com assinatura
   válida — um corpo antigo capturado não vira ação depois que a proteção contra duplicidade expira.

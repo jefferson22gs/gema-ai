@@ -1,11 +1,11 @@
 {
   "summary": {
-    "generatedAt": "2026-11-30T08:47:38.192Z",
+    "generatedAt": "2026-11-30T08:53:13.743Z",
     "total": 88,
     "byStatus": {
       "Testada": 68,
-      "Implementada": 12,
-      "Pendente": 6,
+      "Implementada": 13,
+      "Pendente": 5,
       "Bloqueada externamente": 2
     },
     "executableNow": [
@@ -469,8 +469,8 @@
       "priority": "P2",
       "dependsOn": [],
       "acceptance": "Áudio gerado a partir de texto real",
-      "status": "Pendente",
-      "evidence": null,
+      "status": "Implementada",
+      "evidence": "Áudio da resposta do assistente gerado do MESMO texto (Gemini TTS, PCM→WAV, sem Markdown/emoji/URL soletrada, corte em frase), botão Ouvir no chat; GET /api/ai/speech/[messageId] sob RLS, só respostas do assistente, flag feature.audio, limite e custo de IA. tests/unit/speech.test.ts (4), tests/db/route-handlers.test.ts (401/503 sem chave/422/404 de outro titular/200 WAV falando o texto exato, ai_usage). Voz real e envio de áudio pelo WhatsApp dependem do Gemini e de URL pública de mídia (BLK-04/BLK-03)",
       "commit": null,
       "blocker": "BLK-04",
       "executable": true,

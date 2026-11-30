@@ -36,6 +36,8 @@ export interface AssistantReply {
   mode?: "ai" | "human" | "copilot" | "paused";
   /** true = a resposta NÃO deve ser enviada ao canal (atendimento humano/pausado ou sugestão do copiloto). */
   suppressed?: boolean;
+  /** Id da resposta gravada (permite gerar o áudio dela — AI-08). */
+  replyMessageId?: string | null;
 }
 
 export interface OrchestratorDeps {
@@ -180,15 +182,16 @@ export async function handleUserMessage(deps: OrchestratorDeps, msg: IncomingUse
     return { conversationId: stored.conversationId, reply: previous[0]?.content ?? "Mensagem já recebida e em processamento.", outcomes: [], duplicate: true };
   }
 
-  const saveReply = async (reply: string, meta: Record<string, unknown> = {}) => {
+  const saveReply = async (reply: string, meta: Record<string, unknown> = {}): Promise<string | null> => {
     // Sugestão de copiloto é registrada como nota do sistema (não aparece como resposta enviada).
     const role = meta.copilot_suggestion ? "system" : "assistant";
-    await db.asUser(ctx.userId, (q) =>
-      q.query(
-        `insert into messages (conversation_id, workspace_id, owner_id, role, content, metadata, author_kind) values ($1, $2, $3, $4, $5, $6, $7)`,
+    const rows = await db.asUser(ctx.userId, (q) =>
+      q.query<{ id: string }>(
+        `insert into messages (conversation_id, workspace_id, owner_id, role, content, metadata, author_kind) values ($1, $2, $3, $4, $5, $6, $7) returning id`,
         [stored.conversationId, ctx.workspaceId, ctx.userId, role, reply, JSON.stringify({ reply_to: msg.providerMessageId, ...meta }), meta.copilot_suggestion ? "system" : "ai"],
       ),
     );
+    return rows[0]?.id ?? null;
   };
 
   // Exclusão mútua IA × humano: o modo é lido no momento da decisão (após gravar a mensagem).
@@ -329,6 +332,6 @@ export async function handleUserMessage(deps: OrchestratorDeps, msg: IncomingUse
     await finishPlan(db, planId, statuses);
   }
   const reply = composeReply(outcomes, output.text);
-  await saveReply(reply, { agent: agent.key, trace_id: traceId, plan_id: planId, prompt_version: extra?.version ?? null, outcomes: outcomes.map((o) => ({ tool: o.tool, status: o.status, executionId: o.executionId })) });
-  return { conversationId: stored.conversationId, reply, outcomes, duplicate: false, agent: { key: agent.key, name: agent.name, title: agent.title } };
+  const replyMessageId = await saveReply(reply, { agent: agent.key, trace_id: traceId, plan_id: planId, prompt_version: extra?.version ?? null, outcomes: outcomes.map((o) => ({ tool: o.tool, status: o.status, executionId: o.executionId })) });
+  return { conversationId: stored.conversationId, reply, outcomes, duplicate: false, agent: { key: agent.key, name: agent.name, title: agent.title }, replyMessageId };
 }

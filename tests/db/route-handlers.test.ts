@@ -141,3 +141,39 @@ describe("flags de integração com efeito real (SEC-03)", () => {
     expect(n).toBe(0);
   });
 });
+
+describe("GET /api/ai/speech/[messageId] (AI-08)", () => {
+  it("401 sem sessão; 503 sem Gemini; 404 de outro titular; 422 se não é resposta do assistente; WAV com o texto da resposta", async () => {
+    const { vi } = await import("vitest");
+    const spoken: string[] = [];
+    vi.doMock("@/server/ai/speech", async (orig) => ({
+      ...(await orig<typeof import("@/server/ai/speech")>()),
+      getSpeechSynthesizer: () => (process.env.TTS_TEST_ON === "1"
+        ? { model: "tts-teste", synthesize: async (t: string) => { spoken.push(t); return { wav: new Uint8Array([82, 73, 70, 70]), seconds: 1 }; } }
+        : null),
+    }));
+    const { GET } = await import("@/app/api/ai/speech/[messageId]/route");
+    const call = (id: string) => GET(new Request("http://localhost"), { params: Promise.resolve({ messageId: id }) } as never);
+    const [{ id: conv }] = (await pg.query<{ id: string }>("insert into conversations (workspace_id, owner_id) values ($1, $2) returning id", [dona.personalWorkspaceId, dona.id])).rows;
+    const [{ id: reply }] = (await pg.query<{ id: string }>("insert into messages (conversation_id, workspace_id, owner_id, role, content) values ($1, $2, $3, 'assistant', 'Seu saldo é R$ 10,00.') returning id", [conv, dona.personalWorkspaceId, dona.id])).rows;
+    const [{ id: mine }] = (await pg.query<{ id: string }>("insert into messages (conversation_id, workspace_id, owner_id, role, content) values ($1, $2, $3, 'user', 'oi') returning id", [conv, dona.personalWorkspaceId, dona.id])).rows;
+
+    state.session = null;
+    expect((await call(reply)).status).toBe(401);
+    state.session = session(dona, dona.personalWorkspaceId, "personal");
+    expect((await call(reply)).status).toBe(503);
+    process.env.TTS_TEST_ON = "1";
+    expect((await call(mine)).status).toBe(422);
+    state.session = session(leitor, leitor.personalWorkspaceId, "personal");
+    expect((await call(reply)).status).toBe(404);
+    state.session = session(dona, dona.personalWorkspaceId, "personal");
+    const ok = await call(reply);
+    expect(ok.status).toBe(200);
+    expect(ok.headers.get("content-type")).toBe("audio/wav");
+    expect(spoken).toEqual(["Seu saldo é R$ 10,00."]);
+    const [{ n }] = (await pg.query<{ n: number }>("select count(*)::int as n from ai_usage where operation = 'speech' and workspace_id = $1", [dona.personalWorkspaceId])).rows;
+    expect(n).toBe(1);
+    delete process.env.TTS_TEST_ON;
+    vi.doUnmock("@/server/ai/speech");
+  });
+});

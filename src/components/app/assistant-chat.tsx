@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowUp, Check, Loader2, Mic, Square, X } from "lucide-react";
+import { ArrowUp, Check, Loader2, Mic, Square, Volume2, X } from "lucide-react";
 import { Alert, Badge } from "@/components/ui/primitives";
 import { cn } from "@/lib/utils";
 
@@ -18,6 +18,8 @@ interface ChatMessage {
   text: string;
   outcomes?: Outcome[];
   pending?: boolean;
+  /** Id da resposta gravada no servidor (para gerar o áudio — AI-08). */
+  replyMessageId?: string | null;
 }
 
 const STATUS_LABEL: Record<Outcome["status"], { label: string; tone: "success" | "warning" | "danger" | "neutral" }> = {
@@ -64,7 +66,7 @@ export function AssistantChat({ initialMessages, initialQuery, initialDraft, ass
     try {
       const data = await post({ action: "message", clientMessageId: localId, conversationId: conversationId.current, ...payload });
       conversationId.current = data.conversationId;
-      setMessages((m) => m.map((x) => (x.id === `${localId}-a` ? { ...x, text: data.reply, outcomes: data.outcomes, pending: false } : x)));
+      setMessages((m) => m.map((x) => (x.id === `${localId}-a` ? { ...x, text: data.reply, outcomes: data.outcomes, pending: false, replyMessageId: data.replyMessageId ?? null } : x)));
     } catch (e) {
       setMessages((m) => m.filter((x) => x.id !== `${localId}-a`));
       setError(e instanceof Error ? e.message : "Erro ao enviar.");
@@ -163,6 +165,7 @@ export function AssistantChat({ initialMessages, initialQuery, initialDraft, ass
               ) : !m.pending ? (
                 <p className="whitespace-pre-wrap">{m.text}</p>
               ) : null}
+              {m.role === "assistant" && m.replyMessageId && !m.pending ? <ListenButton messageId={m.replyMessageId} /> : null}
             </div>
           </div>
         ))}
@@ -202,6 +205,40 @@ export function AssistantChat({ initialMessages, initialQuery, initialDraft, ass
           {busy ? <Loader2 className="size-4 animate-spin" /> : <ArrowUp className="size-4" />}
         </button>
       </form>
+    </div>
+  );
+}
+
+/** AI-08: ouve a resposta (áudio gerado do mesmo texto). Sem Gemini configurado, a rota responde 503 e o botão avisa. */
+function ListenButton({ messageId }: { messageId: string }) {
+  const [state, setState] = useState<"idle" | "loading" | "error">("idle");
+  const [message, setMessage] = useState<string | null>(null);
+  const audio = useRef<HTMLAudioElement | null>(null);
+  async function play() {
+    if (audio.current) return void audio.current.play();
+    setState("loading");
+    try {
+      const res = await fetch(`/api/ai/speech/${messageId}`);
+      if (!res.ok) {
+        const body = (await res.json().catch(() => ({}))) as { error?: string };
+        setMessage(body.error ?? "Áudio indisponível.");
+        return setState("error");
+      }
+      const url = URL.createObjectURL(await res.blob());
+      audio.current = new Audio(url);
+      await audio.current.play();
+      setState("idle");
+    } catch {
+      setMessage("Não foi possível tocar o áudio.");
+      setState("error");
+    }
+  }
+  return (
+    <div className="mt-2 flex items-center gap-2 text-[11px] text-subtle">
+      <button type="button" onClick={play} disabled={state === "loading"} className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-0.5 hover:text-fg" aria-label="Ouvir resposta">
+        {state === "loading" ? <Loader2 className="size-3 animate-spin" /> : <Volume2 className="size-3" />} Ouvir
+      </button>
+      {state === "error" && message ? <span role="status">{message}</span> : null}
     </div>
   );
 }

@@ -2,6 +2,10 @@
 
 ## [Não lançado]
 
+### Resposta em áudio
+- Botão "Ouvir" nas respostas do assistente: o áudio fala exatamente o texto já respondido (sem inventar nada),
+  respeita a flag de áudio, o limite do plano e entra no custo de IA. Requer a chave do Gemini (BLK-04).
+
 ### Status de entrega no WhatsApp
 - Avisos enviados pelo WhatsApp registram se foram entregues, lidos ou falharam (Meta e Evolution), sempre só
   avançando o estado e só depois de verificar a assinatura do webhook.

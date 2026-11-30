@@ -1,8 +1,9 @@
 import type { AgentKey } from "./tools";
 import { TOOLS } from "./tools";
+import { BRAND } from "@/lib/brand";
 
 /**
- * Catálogo de agentes especializados do GEMA AI. Cada agente tem identidade, foco, instruções
+ * Catálogo de agentes especializados do Appassessor. Cada agente tem identidade, foco, instruções
  * próprias e acesso SOMENTE às ferramentas do seu domínio (mais as de orquestração).
  * O orquestrador recebe todas as ferramentas e é usado para pedidos compostos/ambíguos.
  */
@@ -22,7 +23,7 @@ export interface AgentDefinition {
 
 export const AGENTS: AgentDefinition[] = [
   {
-    key: "orchestrator", name: "Gema", title: "Orquestradora",
+    key: "orchestrator", name: BRAND.assistantName, title: "Orquestradora",
     description: "Entende pedidos compostos, decide quais especialistas acionar e consolida o resultado.",
     capabilities: ["Pedidos com várias ações", "Briefing do dia", "Perguntas de esclarecimento", "Confirmações"],
     instructions: "Decomponha pedidos compostos em uma chamada de ferramenta por ação. Pergunte quando faltar dado essencial.",

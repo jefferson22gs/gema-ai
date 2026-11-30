@@ -1,60 +1,72 @@
 @import "tailwindcss";
 
 /*
- * GEMA AI — Design tokens.
- * Dark Executive (padrão): grafite #111318, superfície #1C2530, dourado discreto #B8A177,
- * off-white #F5F3EE, verde status #82C4A9. Light Signature via [data-theme="light"].
- * Contraste mínimo WCAG AA verificado para texto principal e secundário.
+ * Appassessor — design tokens (kit oficial: Appassessor/04-sistema/brand.css + tokens.json).
+ * Marca: navy #0B1F4B, primário #2563FF, sky #60A5FA, verde #22C55E, mint #86EFAC, neutro #F3F4F6, branco.
+ * Os nomes técnicos dos tokens (--gold, text-gold, bg-gold…) foram mantidos para não quebrar componentes:
+ * "gold" passou a ser o acento de marca (azul). Dark (padrão) = navy profundo; Light = neutro #F3F4F6.
+ * Contraste WCAG AA verificado (texto ≥ 4,5:1). No tema claro o acento de texto usa #1F56E8 (5,37:1 sobre
+ * #F3F4F6) porque #2563FF dá 4,43:1; o azul oficial segue nos logos, ícones e superfícies de marca.
  */
 :root {
-  --bg: #111318;
-  --bg-elevated: #161a21;
-  --surface: #1c2530;
-  --surface-2: #232e3b;
-  --border: #2c3846;
-  --border-strong: #3a4757;
-  --text: #f5f3ee;
-  --text-muted: #a9b1bc;
-  --text-subtle: #8a94a1;
-  --gold: #b8a177;
-  --gold-strong: #cdb98f;
-  --gold-soft: rgb(184 161 119 / 0.14);
-  --on-gold: #111318;
-  --success: #82c4a9;
-  --success-soft: rgb(130 196 169 / 0.14);
-  --warning: #e0b872;
-  --warning-soft: rgb(224 184 114 / 0.14);
-  --danger: #e48b8b;
-  --danger-soft: rgb(228 139 139 / 0.14);
-  --info: #8fb3d9;
-  --ring: #cdb98f;
-  --shadow: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 12px 32px -16px rgb(0 0 0 / 0.6);
+  --brand-navy: #0b1f4b;
+  --brand-primary: #2563ff;
+  --brand-sky: #60a5fa;
+  --brand-green: #22c55e;
+  --brand-mint: #86efac;
+  --brand-surface: #f3f4f6;
+  --brand-white: #ffffff;
+  --brand-success-text: #166534;
+  --brand-gradient: linear-gradient(135deg, #0b1f4b 0%, #13306f 55%, #2563ff 140%);
+
+  --bg: #07122b;
+  --bg-elevated: #0a1735;
+  --surface: #0e1f42;
+  --surface-2: #14295a;
+  --border: #1d3266;
+  --border-strong: #2a4580;
+  --text: #f3f6fc;
+  --text-muted: #a9b8d4;
+  --text-subtle: #8798ba;
+  --gold: #60a5fa;
+  --gold-strong: #93c2fc;
+  --gold-soft: rgb(96 165 250 / 0.14);
+  --on-gold: #0b1f4b;
+  --success: #86efac;
+  --success-soft: rgb(134 239 172 / 0.12);
+  --warning: #fbbf5c;
+  --warning-soft: rgb(251 191 92 / 0.14);
+  --danger: #f79a9a;
+  --danger-soft: rgb(247 154 154 / 0.14);
+  --info: #93c2fc;
+  --ring: #60a5fa;
+  --shadow: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 16px 40px -18px rgb(2 8 23 / 0.75);
   color-scheme: dark;
 }
 
 [data-theme="light"] {
-  --bg: #f5f3ee;
-  --bg-elevated: #fbfaf7;
+  --bg: #f3f4f6;
+  --bg-elevated: #f8f9fb;
   --surface: #ffffff;
-  --surface-2: #f0ede6;
-  --border: #e2ddd2;
-  --border-strong: #cfc8b9;
-  --text: #15181e;
-  --text-muted: #4d5560;
-  --text-subtle: #66707c;
-  --gold: #8a7347;
-  --gold-strong: #6f5b35;
-  --gold-soft: rgb(138 115 71 / 0.12);
+  --surface-2: #eaeef6;
+  --border: #dde3ee;
+  --border-strong: #c6d0e2;
+  --text: #0b1f4b;
+  --text-muted: #3b4865;
+  --text-subtle: #566380;
+  --gold: #1f56e8;
+  --gold-strong: #1745c4;
+  --gold-soft: rgb(37 99 255 / 0.1);
   --on-gold: #ffffff;
-  --success: #2f7d5f;
-  --success-soft: rgb(47 125 95 / 0.12);
-  --warning: #8f6418;
-  --warning-soft: rgb(143 100 24 / 0.12);
-  --danger: #b23b3b;
-  --danger-soft: rgb(178 59 59 / 0.1);
-  --info: #2f5f8f;
-  --ring: #8a7347;
-  --shadow: 0 1px 2px rgb(21 24 30 / 0.04), 0 12px 32px -18px rgb(21 24 30 / 0.18);
+  --success: #166534;
+  --success-soft: rgb(34 197 94 / 0.12);
+  --warning: #8a5a00;
+  --warning-soft: rgb(217 145 0 / 0.12);
+  --danger: #b42318;
+  --danger-soft: rgb(180 35 24 / 0.08);
+  --info: #1e4fb8;
+  --ring: #2563ff;
+  --shadow: 0 1px 2px rgb(11 31 75 / 0.05), 0 14px 34px -18px rgb(11 31 75 / 0.22);
   color-scheme: light;
 }
 
@@ -80,8 +92,8 @@
   --color-danger-soft: var(--danger-soft);
   --color-info: var(--info);
   --color-ring: var(--ring);
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-sans: var(--font-inter), Inter, Arial, ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-mono-brand), ui-monospace, monospace;
   --shadow-card: var(--shadow);
   --radius-card: 14px;
 }
@@ -94,7 +106,7 @@ body {
   background: var(--bg);
   color: var(--text);
   font-family: var(--font-sans);
-  font-feature-settings: "ss01", "cv11";
+  font-feature-settings: "cv11", "ss01", "ss03";
   -webkit-font-smoothing: antialiased;
 }
 
@@ -111,6 +123,12 @@ body {
 .hairline {
   background-image: linear-gradient(90deg, transparent, var(--border-strong), transparent);
   height: 1px;
+}
+
+/* Superfície de marca (hero, splash, cabeçalhos de e-mail/relatório): navy → primário. */
+.brand-surface {
+  background: var(--brand-gradient);
+  color: #ffffff;
 }
 
 .text-balance {

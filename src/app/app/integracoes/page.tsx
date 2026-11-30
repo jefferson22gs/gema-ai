@@ -88,7 +88,7 @@ async function Integrations({ searchParams }: { searchParams: PageProps<"/app/in
         })}
 
         <Card>
-          <CardHeader title="WhatsApp" description="Converse com a GEMA após comprovar a posse do número." action={<StatusPill status={!wa ? "not_configured" : verified ? "connected" : pendingCode ? "pending" : "revoked"} />} />
+          <CardHeader title="WhatsApp" description="Converse com o Appassessor após comprovar a posse do número." action={<StatusPill status={!wa ? "not_configured" : verified ? "connected" : pendingCode ? "pending" : "revoked"} />} />
           <CardBody className="space-y-3">
             {!wa ? (
               <p className="text-xs text-subtle">O operador precisa configurar a Cloud API oficial da Meta ou um host Evolution API persistente (ver docs/EVOLUTION_DOCKER.md).</p>
@@ -127,7 +127,7 @@ async function Integrations({ searchParams }: { searchParams: PageProps<"/app/in
                 </details>
               </>
             )}
-            <p className="text-[11px] text-subtle">Ao verificar, você consente receber mensagens da GEMA neste número. Envie “parar” ou desvincule a qualquer momento.</p>
+            <p className="text-[11px] text-subtle">Ao verificar, você consente receber mensagens do Appassessor neste número. Envie “parar” ou desvincule a qualquer momento.</p>
           </CardBody>
         </Card>
 

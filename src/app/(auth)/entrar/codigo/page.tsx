@@ -13,7 +13,7 @@ export default function CodigoPage(props: PageProps<"/entrar/codigo">) {
   return (
     <>
       <h1 className="text-2xl font-semibold tracking-tight">Verificação em duas etapas</h1>
-      <p className="mb-8 mt-1 text-sm text-muted">Abra o aplicativo autenticador e digite o código atual do GEMA AI.</p>
+      <p className="mb-8 mt-1 text-sm text-muted">Abra o aplicativo autenticador e digite o código atual do Appassessor.</p>
       <Suspense fallback={<MfaCodeForm />}>
         <Form searchParams={props.searchParams} />
       </Suspense>

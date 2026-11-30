@@ -28,7 +28,7 @@ function fakeFetch(routes: Record<string, () => Response | Promise<Response>>) {
 }
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
-const base = { from: "GEMA AI <no-reply@exemplo.test>", appUrl: "https://app.exemplo.test" };
+const base = { from: "Appassessor <no-reply@exemplo.test>", appUrl: "https://app.exemplo.test" };
 
 describe("e-mail com fallback e idempotência (critério 7)", () => {
   it("Resend recusa (4xx) e Brevo envia com a mesma chave de idempotência", async () => {

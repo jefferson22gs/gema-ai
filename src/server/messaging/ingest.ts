@@ -145,16 +145,16 @@ async function handleInbound(deps: IngestDeps, event: InboundMessage): Promise<R
   if (event.fromMe) return null; // anti-loop: nunca responde a si mesmo
   if (deps.provider.name === "dashboard") return null;
 
-  // Vinculação inbound: mensagem com código "GEMA-1234-5678" gerado no painel comprova a posse do número.
+  // Vinculação inbound: mensagem com código "APP-1234-5678" (ou o legado "GEMA-…") gerado no painel comprova a posse do número.
   const linkCode = extractLinkCode(event.text);
   if (linkCode) {
     const r = await consumeLinkCode(deps.db, deps.provider.name, event.from, linkCode);
     const replies: Record<InboundLinkResult["status"], string> = {
-      linked: "✅ Número vinculado ao seu GEMA AI. Você já pode me pedir coisas por aqui. Para desvincular, use Integrações no painel.",
+      linked: "✅ Número vinculado ao seu Appassessor. Você já pode me pedir coisas por aqui. Para desvincular, use Integrações no painel.",
       invalid: "Código inválido ou já utilizado. Gere um novo em Integrações → WhatsApp no painel.",
       expired: "Este código expirou. Gere um novo em Integrações → WhatsApp no painel.",
       blocked: "Muitas tentativas a partir deste número. Tente novamente em 1 hora.",
-      conflict: "Este número já está vinculado a outra conta GEMA AI. Desvincule por lá antes de vincular aqui.",
+      conflict: "Este número já está vinculado a outra conta Appassessor. Desvincule por lá antes de vincular aqui.",
     };
     return { text: replies[r.status] };
   }
@@ -176,7 +176,7 @@ async function handleInbound(deps: IngestDeps, event: InboundMessage): Promise<R
   );
   // Entitlement no servidor: sem WhatsApp no plano (ou assinatura vencida) a mensagem não é processada pela IA.
   if (!(await deps.db.asService((q) => isEntitled(q, ctx.workspaceId, "whatsapp")))) {
-    return { text: "O assistente pelo WhatsApp não está ativo no seu plano atual. Veja Assinatura no painel do GEMA AI." };
+    return { text: "O assistente pelo WhatsApp não está ativo no seu plano atual. Veja Assinatura no painel do Appassessor." };
   }
 
   const text = event.text?.trim() ?? "";

@@ -1,3 +1,4 @@
+import { BRAND } from "@/lib/brand";
 import { verifySharedSecret } from "../webhooks/verify";
 import { buttonsAsText, jidToE164, type InboundMessage, type MessagingProvider, type ProviderHealth, type ReceiveResult, type SendResult, type DeliveryStatusUpdate } from "./types";
 
@@ -149,7 +150,7 @@ export class EvolutionProvider implements MessagingProvider {
     try {
       const { status, json } = await this.call("POST", "/message/sendButtons", {
         number: to.replace(/^\+/, ""),
-        title: "GEMA AI",
+        title: BRAND.name,
         description: text,
         buttons: buttons.map((b) => ({ type: "reply", displayText: b.title, id: b.id })),
       });

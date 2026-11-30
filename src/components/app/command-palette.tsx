@@ -21,7 +21,7 @@ const ICON: Record<string, typeof Search> = {
 };
 
 /**
- * GEMA Command: Ctrl+K / ⌘K abre a busca global. Padrão de combobox acessível (ARIA 1.2): setas navegam,
+ * Busca global: Ctrl+K / ⌘K abre a busca global. Padrão de combobox acessível (ARIA 1.2): setas navegam,
  * Enter abre, Esc fecha; o foco volta para quem abriu.
  */
 export function CommandPalette() {
@@ -101,7 +101,7 @@ export function CommandPalette() {
             aria-controls={listId}
             aria-activedescendant={hits[active] ? `${listId}-${active}` : undefined}
             aria-autocomplete="list"
-            aria-label="Buscar no GEMA"
+            aria-label="Buscar no Appassessor"
             value={term}
             onChange={(e) => setTerm(e.target.value)}
             onKeyDown={(e) => {

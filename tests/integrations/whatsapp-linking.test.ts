@@ -45,8 +45,11 @@ beforeEach(() => {
 
 describe("vinculação inbound do WhatsApp (teste 10)", () => {
   it("formato do código é reconhecido no meio da mensagem", () => {
+    expect(extractLinkCode("oi, meu código é app 1234-5678 obrigado")).toBe("APP-1234-5678");
+    expect(extractLinkCode("APP-12345678")).toBe("APP-1234-5678");
+    // Códigos emitidos antes do rebranding Appassessor seguem aceitos com o prefixo original.
     expect(extractLinkCode("oi, meu código é gema 1234-5678 obrigado")).toBe("GEMA-1234-5678");
-    expect(extractLinkCode("GEMA-12345678")).toBe("GEMA-1234-5678");
+    expect(extractLinkCode("happ-1234-5678")).toBeNull();
     expect(extractLinkCode("gastei 1234")).toBeNull();
   });
 
@@ -79,7 +82,7 @@ describe("vinculação inbound do WhatsApp (teste 10)", () => {
 
   it("força bruta: após 5 falhas por hora o número fica bloqueado", async () => {
     const attacker = "+5541977776666";
-    for (let i = 0; i < 5; i++) await consumeLinkCode(db, "baileys_whaileys", attacker, `GEMA-0000-000${i}`);
+    for (let i = 0; i < 5; i++) await consumeLinkCode(db, "baileys_whaileys", attacker, `APP-0000-000${i}`);
     const { code } = await createLinkCode(db, bob.id, bob.personalWorkspaceId, "baileys_whaileys");
     expect((await consumeLinkCode(db, "baileys_whaileys", attacker, code)).status).toBe("blocked");
   });

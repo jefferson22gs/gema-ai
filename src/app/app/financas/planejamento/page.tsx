@@ -134,7 +134,7 @@ async function Planning({ searchParams }: { searchParams: PageProps<"/app/financ
             </ActionForm>
           </CardBody>
         </Card>
-        <Alert tone="neutral">O GEMA AI não oferece crédito nem recomenda produtos financeiros. As simulações são educacionais.</Alert>
+        <Alert tone="neutral">O Appassessor não oferece crédito nem recomenda produtos financeiros. As simulações são educacionais.</Alert>
       </div>
     </div>
   );

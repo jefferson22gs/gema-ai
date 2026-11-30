@@ -5,9 +5,16 @@ Ambiente: Windows, Node 26.13, sem credenciais de provedores. Integrações exte
 
 ## Verificação mais recente — 30/11/2026
 
-Pipeline local concluído: **614 testes unitários/integração e 52 E2E aprovados**; lint, typecheck e build
+Pipeline local concluído: **697 testes unitários/integração e 52 E2E aprovados**; lint, typecheck e build
 com código de saída 0. Evidência local: `.pipeline-out.txt` (arquivo temporário, não versionado).
 Os resultados históricos abaixo são de etapas anteriores, não a contagem atual.
+
+Rebranding Appassessor: 6 testes em `tests/unit/brand.test.ts`, regressões de vínculo WhatsApp/e-mail/relatórios e
+revisão visual local de landing (desktop claro/escuro e mobile claro), login desktop escuro e 404 mobile escuro.
+Capturas em `docs/screenshots/brand/`; script `scripts/brand-screenshots.mjs`. Essas capturas não homologam telas
+autenticadas, integrações reais nem domínio em produção. Revisão independente deste diff interrompida por limite
+da API; revisão local de MFA, prefixos de vínculo e migration não identificou bloqueador nesses trechos. Não é
+aprovação independente nem encerramento da HML-02.
 
 | Item | Testes | O que garante |
 |---|---|---|

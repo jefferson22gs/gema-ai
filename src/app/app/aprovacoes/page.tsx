@@ -68,7 +68,7 @@ async function Plans() {
   if (!plans.length) return null;
   return (
     <Card>
-      <CardHeader title="Pedidos com várias ações" description="Quando você pede várias coisas de uma vez, a GEMA monta um plano. Um passo que depende de outro que falhou não é executado." />
+      <CardHeader title="Pedidos com várias ações" description="Quando você pede várias coisas de uma vez, o Appassessor monta um plano. Um passo que depende de outro que falhou não é executado." />
       <CardBody>
         <ul className="space-y-3">
           {plans.map((p) => (

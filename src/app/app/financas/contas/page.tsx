@@ -22,7 +22,7 @@ async function Content() {
   return (
     <div className="grid gap-6 lg:grid-cols-[1.5fr_1fr]">
       <Card>
-        <CardHeader title="Contas" description={list.length ? `Saldo registrado no GEMA: ${formatCents(total)}` : undefined} />
+        <CardHeader title="Contas" description={list.length ? `Saldo registrado no Appassessor: ${formatCents(total)}` : undefined} />
         <CardBody>
           {list.length ? (
             <ul className="divide-y divide-border text-sm">

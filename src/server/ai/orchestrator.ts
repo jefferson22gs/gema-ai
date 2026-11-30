@@ -1,3 +1,4 @@
+import { BRAND } from "@/lib/brand";
 import type { Database } from "@/lib/db/types";
 import { formatLongDate, localDateString } from "@/lib/time";
 import type { ActorContext } from "../context";
@@ -50,9 +51,9 @@ export interface OrchestratorDeps {
   modelFactory?: (name: string) => AiModel;
 }
 
-export function systemInstruction(ctx: ActorContext, assistantName = "Gema", agent?: AgentDefinition, extraInstructions?: string | null): string {
+export function systemInstruction(ctx: ActorContext, assistantName: string = BRAND.assistantName, agent?: AgentDefinition, extraInstructions?: string | null): string {
   return [
-    `Você é ${assistantName}, assessor executivo do GEMA AI. Responda em português do Brasil, de forma curta, precisa e cordial.`,
+    `Você é ${assistantName}, assessor executivo do ${BRAND.name}. Responda em português do Brasil, de forma curta, precisa e cordial.`,
     ...(agent && agent.key !== "orchestrator" ? [`Neste pedido você atua como ${agent.title} (${agent.name}): ${agent.description} ${agent.instructions}`] : []),
     // Orientação versionada pelo Super Admin: complementa, nunca substitui as regras abaixo.
     ...(extraInstructions ? [`Orientações adicionais da equipe para este agente: ${extraInstructions}`] : []),
@@ -260,7 +261,7 @@ export async function handleUserMessage(deps: OrchestratorDeps, msg: IncomingUse
   const model = resolveModel(deps.model, route, deps.modelFactory);
   const traceId = newTraceId();
   const extra = await activeAgentInstructions(db, agent.key);
-  // GEMA Memory: fatos do titular, só deste workspace e só com memória ativada.
+  // Memória: fatos do titular, só deste workspace e só com memória ativada.
   const memories = await db.asUser(ctx.userId, async (q) => {
     const [pref] = await q.query<{ on: boolean }>("select coalesce(memory_enabled, false) as on from user_preferences where user_id = $1", [ctx.userId]);
     return pref?.on ? recallMemories({ q, ctx }, text) : [];

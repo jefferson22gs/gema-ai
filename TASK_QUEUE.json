@@ -1,9 +1,9 @@
 {
   "summary": {
-    "generatedAt": "2026-11-30T16:16:26.212Z",
-    "total": 90,
+    "generatedAt": "2026-11-30T16:42:12.926Z",
+    "total": 91,
     "byStatus": {
-      "Testada": 73,
+      "Testada": 74,
       "Implementada": 12,
       "Pendente": 3,
       "Bloqueada externamente": 2
@@ -1285,6 +1285,20 @@
       "commit": null,
       "blocker": "BLK-12",
       "executable": true,
+      "needsCredentialForHomologation": true
+    },
+    {
+      "id": "BRAND-01",
+      "module": "Marca",
+      "description": "Identidade Appassessor em UI, PWA, mensagens e metadados",
+      "priority": "P0",
+      "dependsOn": [],
+      "acceptance": "Preservar funcionalidades e IDs técnicos; validar temas e responsividade",
+      "status": "Testada",
+      "evidence": "Pipeline local: 697 vitest e 52 E2E; tests/unit/brand.test.ts; docs/BRAND.md; capturas públicas em docs/screenshots/brand/. Revisão independente interrompida por limite da API; revisão local das alterações de MFA/vínculo/migration sem bloqueador identificado. Homologação autenticada e produção pendentes",
+      "commit": null,
+      "blocker": "BLK-01, BLK-02",
+      "executable": false,
       "needsCredentialForHomologation": true
     },
     {

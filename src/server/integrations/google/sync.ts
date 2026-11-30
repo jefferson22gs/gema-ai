@@ -16,8 +16,8 @@ interface GoogleEvent {
 }
 
 /**
- * Sincronização incremental Google -> GEMA (sync token). Deduplicação por (workspace, provider, external_id);
- * eventos criados pelo próprio GEMA (extendedProperties.gemaOrigin) apenas atualizam o vínculo (sem loop).
+ * Sincronização incremental Google -> Appassessor (sync token). Deduplicação por (workspace, provider, external_id);
+ * eventos criados pelo próprio Appassessor (extendedProperties.gemaOrigin) apenas atualizam o vínculo (sem loop).
  * Sync token inválido (410) => reinicia janela completa.
  */
 export async function syncGoogleCalendar(db: Database, cfg: GoogleOAuthConfig, userId: string, workspaceId: string, fetchImpl: FetchLike = fetch) {

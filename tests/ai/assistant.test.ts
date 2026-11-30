@@ -39,7 +39,7 @@ const twoExpenses = new ScriptedModel(() => ({
 
 describe("despesas por mensagem (critério 3)", () => {
   it("gera exatamente duas despesas e não duplica quando o webhook chega duas vezes", async () => {
-    const msg = { text: "Gema, gastei 85 em almoço e 40 combustível", provider: "evolution" as const, providerMessageId: "WAMID-1" };
+    const msg = { text: "Assessora, gastei 85 em almoço e 40 combustível", provider: "evolution" as const, providerMessageId: "WAMID-1" };
     const first = await handleUserMessage({ db, ctx, model: twoExpenses, google: null }, msg);
     const second = await handleUserMessage({ db, ctx, model: twoExpenses, google: null }, msg);
 

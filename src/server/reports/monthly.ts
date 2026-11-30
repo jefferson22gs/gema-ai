@@ -101,7 +101,7 @@ export function renderReport(r: MonthlyReport, format: ReportFormat, generatedAt
   }
   const L = 48, R = 547;
   const lines: PdfLine[] = [
-    { text: "GEMA AI · Relatório financeiro", size: 9 },
+    { text: "Appassessor · Relatório financeiro", size: 9 },
     { text: `${r.workspace} — ${monthLabel(r.month)}`, size: 16, bold: true, gapBefore: 4 },
     { text: `Gerado em ${generatedAt}. Valores calculados a partir dos lançamentos registrados; não é documento contábil ou fiscal.`, size: 8 },
     { text: "Resumo", size: 12, bold: true, gapBefore: 10 },
@@ -120,5 +120,5 @@ export function renderReport(r: MonthlyReport, format: ReportFormat, generatedAt
   ];
   if (!r.rows.length) lines.push({ text: "Nenhum lançamento no período.", size: 9 });
   if (r.truncated) lines.push({ text: `Lista limitada a ${MAX_REPORT_ROWS} lançamentos; use a exportação XLSX por períodos menores.`, size: 8, gapBefore: 6 });
-  return { body: toPdf(`Relatório ${r.month}`, lines, `GEMA AI · ${r.workspace} · ${r.month}`), contentType: "application/pdf", ext: "pdf" };
+  return { body: toPdf(`Relatório ${r.month}`, lines, `Appassessor · ${r.workspace} · ${r.month}`), contentType: "application/pdf", ext: "pdf" };
 }

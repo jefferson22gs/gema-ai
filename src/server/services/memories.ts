@@ -28,7 +28,7 @@ export function looksSensitive(text: string): boolean {
 function clean(content: string): string {
   const c = content.trim().replace(/\s+/g, " ");
   if (c.length < 3 || c.length > 500) throw new DomainError("invalid", "A memória deve ter de 3 a 500 caracteres.");
-  if (looksSensitive(c)) throw new DomainError("invalid", "Por segurança, a GEMA não guarda senhas, cartões, CPF ou chaves.");
+  if (looksSensitive(c)) throw new DomainError("invalid", "Por segurança, o Appassessor não guarda senhas, cartões, CPF ou chaves.");
   return c;
 }
 

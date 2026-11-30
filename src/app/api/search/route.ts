@@ -3,7 +3,7 @@ import { errorResponse, json, rateLimit } from "@/server/http";
 import { globalSearch } from "@/server/services/search";
 import { actorContext, getSession } from "@/server/session";
 
-/** GET /api/search?q= — busca global sob RLS do usuário (GEMA Command). */
+/** GET /api/search?q= — busca global sob RLS do usuário (Busca global). */
 export async function GET(req: Request) {
   const s = await getSession();
   if (!s) return json({ error: "Não autenticado." }, 401);

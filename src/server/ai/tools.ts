@@ -775,7 +775,7 @@ const toolList = [
   }),
   defineTool({
     name: "transfer_between_accounts",
-    description: "REGISTRA (não executa no banco) uma transferência já feita entre duas contas do próprio usuário cadastradas no GEMA, ex.: 'transferi 500 da Nubank pra Caixa'. Não é despesa nem receita.",
+    description: "REGISTRA (não executa no banco) uma transferência já feita entre duas contas do próprio usuário cadastradas no Appassessor, ex.: 'transferi 500 da Nubank pra Caixa'. Não é despesa nem receita.",
     schema: z.object({ from_account: z.string().min(1).max(80), to_account: z.string().min(1).max(80), amount, ...dateRef }),
     risk: 2,
     agent: "finance",

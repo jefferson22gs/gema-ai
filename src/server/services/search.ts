@@ -1,7 +1,7 @@
 import type { ServiceDeps } from "../context";
 
 /**
- * Busca global (GEMA Command, F1-08). Tudo roda sob RLS do usuário (db.asUser): cada fonte só devolve o que ele
+ * Busca global (Busca global, F1-08). Tudo roda sob RLS do usuário (db.asUser): cada fonte só devolve o que ele
  * já poderia ver na própria tela. Termo é tratado como texto literal (ILIKE com escape), limitado e com no máximo
  * N resultados por tipo.
  */
@@ -18,7 +18,7 @@ export interface SearchHit {
 /** Atalhos de navegação e ações (funcionalidades e configurações), pesquisáveis sem tocar o banco. */
 export const COMMANDS: { title: string; href: string; keywords: string }[] = [
   { title: "Início", href: "/app", keywords: "dashboard painel resumo" },
-  { title: "Conversar com a GEMA", href: "/app/assistente", keywords: "assistente chat ia perguntar" },
+  { title: "Conversar com o Appassessor", href: "/app/assistente", keywords: "assistente chat ia perguntar" },
   { title: "Novo lançamento / Finanças", href: "/app/financas", keywords: "despesa receita gasto dinheiro" },
   { title: "Lançamentos", href: "/app/financas/transacoes", keywords: "extrato transações" },
   { title: "Contas e transferências", href: "/app/financas/contas", keywords: "carteira poupança conta corrente transferir saldo" },
@@ -49,11 +49,11 @@ export const COMMANDS: { title: string; href: string; keywords: string }[] = [
   { title: "Configurações", href: "/app/configuracoes", keywords: "perfil preferências conta privacidade excluir exportar" },
   { title: "Segurança da conta (2 etapas)", href: "/app/configuracoes/seguranca", keywords: "mfa autenticador codigo senha sessoes sair aparelhos" },
   { title: "Notificações", href: "/app/notificacoes", keywords: "avisos alertas" },
-  { title: "Memória da GEMA", href: "/app/memoria", keywords: "lembrar preferências esquecer privacidade" },
+  { title: "Memória do Appassessor", href: "/app/memoria", keywords: "lembrar preferências esquecer privacidade" },
   { title: "CRM (clientes e pipeline)", href: "/app/crm", keywords: "lead oportunidade proposta empresa venda" },
   { title: "Cobranças (PIX e boleto)", href: "/app/cobrancas", keywords: "cobrar cliente pix boleto asaas receber" },
   { title: "Financeiro da empresa (DRE)", href: "/app/empresa/financeiro", keywords: "contas pagar receber titulo dre centro custo" },
-  { title: "O que posso pedir ao GEMA?", href: "/app/ajuda/pedidos", keywords: "exemplos comandos ajuda" },
+  { title: "O que posso pedir ao Appassessor?", href: "/app/ajuda/pedidos", keywords: "exemplos comandos ajuda" },
 ];
 
 const norm = (s: string) => s.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase();

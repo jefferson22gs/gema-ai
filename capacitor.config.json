@@ -1,6 +1,6 @@
 {
   "appId": "br.com.codigobase.gemaai",
-  "appName": "GEMA AI",
+  "appName": "Appassessor",
   "webDir": "public",
   "server": {
     "url": "https://REPLACE_WITH_PRODUCTION_DOMAIN/app",
@@ -17,6 +17,9 @@
     "limitsNavigationsToAppBoundDomains": true
   },
   "plugins": {
-    "SplashScreen": { "launchShowDuration": 0, "backgroundColor": "#111318" }
+    "SplashScreen": {
+      "launchShowDuration": 0,
+      "backgroundColor": "#0B1F4B"
+    }
   }
 }

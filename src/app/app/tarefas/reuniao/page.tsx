@@ -11,7 +11,7 @@ export default function ReuniaoPage() {
       <Card>
         <CardHeader
           title="Da reunião para as tarefas"
-          description="O GEMA não entra em reuniões nem grava ninguém: só lê o texto que você fornecer. Resumo automático por IA depende da chave do Gemini."
+          description="O Appassessor não entra em reuniões nem grava ninguém: só lê o texto que você fornecer. Resumo automático por IA depende da chave do Gemini."
         />
         <CardBody><MeetingMinutesForm /></CardBody>
       </Card>

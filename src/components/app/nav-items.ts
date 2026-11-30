@@ -36,11 +36,11 @@ export const APP_NAV_SECONDARY = [
   { href: "/app/ajuda", label: "Ajuda", icon: "help" },
 ] as const;
 
-/** Barra inferior mobile: Início · Finanças · GEMA (central) · Agenda · Mais. */
+/** Barra inferior mobile: Início · Finanças · Assistente (central) · Agenda · Mais. */
 export const MOBILE_NAV = [
   { href: "/app", label: "Início", icon: "home" },
   { href: "/app/financas", label: "Finanças", icon: "wallet" },
-  { href: "/app/assistente", label: "GEMA AI", icon: "sparkles", primary: true },
+  { href: "/app/assistente", label: "Assistente", icon: "sparkles", primary: true },
   { href: "/app/agenda", label: "Agenda", icon: "calendar" },
   { href: "/app/mais", label: "Mais", icon: "menu" },
 ] as const;

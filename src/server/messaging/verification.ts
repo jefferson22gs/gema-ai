@@ -1,3 +1,4 @@
+import { BRAND } from "@/lib/brand";
 import type { Database } from "@/lib/db/types";
 import { randomNumericCode, sha256Hex, safeEqual } from "@/lib/crypto";
 import { normalizePhoneE164 } from "../services/contacts";
@@ -38,7 +39,7 @@ export async function startPhoneVerification(
   });
   // Permite ao provedor associar respostas identificadas só por LID a este número.
   await deps.provider.registerKnownPhones?.([phone]);
-  const sent = await deps.provider.sendText(phone, `GEMA AI: seu código de verificação é ${code}. Ele expira em ${CODE_TTL_MINUTES} minutos. Se não foi você, ignore.`);
+  const sent = await deps.provider.sendText(phone, `${BRAND.name}: seu código de verificação é ${code}. Ele expira em ${CODE_TTL_MINUTES} minutos. Se não foi você, ignore.`);
   return sent.ok ? { sent: true } : { sent: false, error: sent.error ?? "falha no envio" };
 }
 
@@ -46,12 +47,17 @@ export async function startPhoneVerification(
 
 const LINK_TTL_MINUTES = 15;
 const LINK_MAX_FAILS_PER_ADDRESS = 5; // por hora
-/** Formato "GEMA-1234-5678": reconhecível na mensagem e com 10^8 combinações. */
-const LINK_RE = /\bGEMA[-\s]?(\d{4})[-\s]?(\d{4})\b/i;
+/**
+ * Formato "APP-1234-5678": reconhecível na mensagem e com 10^8 combinações. O prefixo legado "GEMA-" (antes do
+ * rebranding Appassessor) continua aceito: o código é guardado só como hash do texto completo, então um código
+ * emitido antes do deploy volta normalizado com o prefixo em que foi gerado.
+ */
+export const LINK_CODE_PREFIX = "APP";
+const LINK_RE = /\b(APP|GEMA)[-\s]?(\d{4})[-\s]?(\d{4})\b/i;
 
 export function extractLinkCode(text: string | undefined): string | null {
   const m = text ? LINK_RE.exec(text) : null;
-  return m ? `GEMA-${m[1]}-${m[2]}` : null;
+  return m ? `${m[1].toUpperCase()}-${m[2]}-${m[3]}` : null;
 }
 
 /** Gera código de uso único no painel (mostrado uma vez). Cancela códigos anteriores do usuário. */
@@ -59,7 +65,7 @@ export async function createLinkCode(db: Database, userId: string, workspaceId: 
   if (provider === "dashboard") throw new DomainError("invalid", "Canal inválido.");
   const member = await db.asUser(userId, (q) => q.query("select 1 from workspace_members where workspace_id = $1 and user_id = $2", [workspaceId, userId]));
   if (!member.length) throw new DomainError("forbidden", "Workspace inválido.");
-  const code = `GEMA-${randomNumericCode(4)}-${randomNumericCode(4)}`;
+  const code = `${LINK_CODE_PREFIX}-${randomNumericCode(4)}-${randomNumericCode(4)}`;
   const expiresAt = new Date(Date.now() + LINK_TTL_MINUTES * 60_000);
   await db.asService(async (q) => {
     await q.query("update channel_link_codes set cancelled_at = now() where user_id = $1 and used_at is null and cancelled_at is null", [userId]);

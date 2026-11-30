@@ -5,7 +5,7 @@ import { Copy, Loader2, MessageCircle } from "lucide-react";
 import { createWhatsAppLinkCode } from "@/app/app/integracoes/actions";
 import { Alert, Button } from "@/components/ui/primitives";
 
-/** Fluxo recomendado: gerar código no painel e enviá-lo do próprio WhatsApp ao número oficial do GEMA. */
+/** Fluxo recomendado: gerar código no painel e enviá-lo do próprio WhatsApp ao número oficial do Appassessor. */
 export function WhatsAppLinkCode() {
   const [busy, setBusy] = useState(false);
   const [state, setState] = useState<{ code?: string; expiresAt?: string; number?: string | null; error?: string } | null>(null);
@@ -25,7 +25,7 @@ export function WhatsAppLinkCode() {
       {state?.error ? <Alert tone="danger">{state.error}</Alert> : null}
       {state?.code ? (
         <div className="rounded-lg border border-gold/40 bg-gold-soft p-4">
-          <p className="text-xs text-muted">Envie esta mensagem do seu WhatsApp{state.number ? ` para ${state.number}` : " para o número oficial do GEMA"}:</p>
+          <p className="text-xs text-muted">Envie esta mensagem do seu WhatsApp{state.number ? ` para ${state.number}` : " para o número oficial do Appassessor"}:</p>
           <div className="mt-2 flex items-center gap-2">
             <code className="rounded-md bg-bg-elevated px-3 py-2 font-mono text-lg tracking-wider text-fg">{state.code}</code>
             <button type="button" aria-label="Copiar código" className="rounded-md p-2 text-muted hover:text-fg" onClick={() => navigator.clipboard?.writeText(state.code!)}>

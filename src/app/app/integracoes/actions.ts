@@ -37,7 +37,7 @@ export async function confirmWhatsAppVerification(_: ActionState, form: FormData
   const ok = await confirmPhoneVerification(db, provider.name, s.userId, code.data);
   if (!ok) return { error: "Código inválido ou expirado." };
   refresh();
-  return { ok: true, message: "Número verificado. Você já pode falar com a GEMA pelo WhatsApp." };
+  return { ok: true, message: "Número verificado. Você já pode falar com o Appassessor pelo WhatsApp." };
 }
 
 export async function revokeWhatsApp(form: FormData) {

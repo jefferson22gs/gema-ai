@@ -16,7 +16,7 @@ const faq = [
   ["O que acontece quando o teste termina?", "Seus dados continuam seus: finanças manuais, agenda, tarefas e documentos seguem acessíveis. Recursos do plano (WhatsApp, Open Finance, automações) ficam pausados até a assinatura."],
   ["O WhatsApp está incluso?", "Nos planos que listam o WhatsApp, mediante canal configurado pelo operador e verificação do seu número."],
   ["Posso exportar ou excluir meus dados?", "Sim, a qualquer momento em Configurações, conforme a LGPD."],
-  ["A GEMA é consultora financeira?", "Não. É uma ferramenta de organização; não substitui profissionais regulamentados."],
+  ["O Appassessor é consultoria financeira?", "Não. É uma ferramenta de organização; não substitui profissionais regulamentados."],
 ];
 
 function highlights(p: PlanRow, labels: Map<string, string>): string[] {

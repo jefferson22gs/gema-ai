@@ -26,7 +26,7 @@ export default function ComoFunciona() {
         ))}
       </ol>
       <section>
-        <h2>O que a GEMA não faz</h2>
+        <h2>O que o Appassessor não faz</h2>
         <ul>
           <li>Não realiza pagamentos ou transferências.</li>
           <li>Não envia mensagens em seu nome para terceiros sem confirmação.</li>

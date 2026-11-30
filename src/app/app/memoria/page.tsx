@@ -29,7 +29,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/app/memoria
       <div className="space-y-4">
         {!enabled ? (
           <Alert tone="warning" title="Memória desativada">
-            A GEMA não usa estas memórias nas conversas enquanto a memória estiver desligada. Ative em <Link className="underline" href="/app/configuracoes">Configurações</Link>.
+            O Appassessor não usa estas memórias nas conversas enquanto a memória estiver desligada. Ative em <Link className="underline" href="/app/configuracoes">Configurações</Link>.
           </Alert>
         ) : null}
         <form className="flex flex-wrap gap-2" method="get">
@@ -83,11 +83,11 @@ async function Content({ searchParams }: { searchParams: PageProps<"/app/memoria
               </li>
             ))}
           </ul>
-        ) : <Card><CardBody><EmptyState icon={<Brain />} title="Nenhuma memória" description="Ensine algo que a GEMA deve lembrar, como “prefiro reuniões à tarde”." /></CardBody></Card>}
+        ) : <Card><CardBody><EmptyState icon={<Brain />} title="Nenhuma memória" description="Ensine algo que o Appassessor deve lembrar, como “prefiro reuniões à tarde”." /></CardBody></Card>}
       </div>
       <div className="space-y-6">
         <Card>
-          <CardHeader title="Ensinar algo à GEMA" description="Só você vê. Vale apenas neste workspace." />
+          <CardHeader title="Ensinar algo ao Appassessor" description="Só você vê. Vale apenas neste workspace." />
           <CardBody>
             <ActionForm action={addMemoryAction} submitLabel="Salvar memória">
               <Field label="Categoria" htmlFor="mn-cat">
@@ -113,7 +113,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/app/memoria
 export default function MemoriaPage(props: PageProps<"/app/memoria">) {
   return (
     <>
-      <PageHeader title="Memória" description="O que a GEMA lembra sobre você: ver, corrigir, fixar, exportar ou apagar a qualquer momento." />
+      <PageHeader title="Memória" description="O que o Appassessor lembra sobre você: ver, corrigir, fixar, exportar ou apagar a qualquer momento." />
       <Suspense fallback={<Skeleton className="h-96" />}><Content searchParams={props.searchParams} /></Suspense>
     </>
   );

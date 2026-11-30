@@ -14,7 +14,7 @@ import { addNoteAction, humanReplyAction, setModeAction } from "./actions";
 export const metadata: Metadata = { title: "Conversas" };
 
 const MODES: Record<ConversationMode, { label: string; tone: "success" | "warning" | "gold" | "neutral"; icon: typeof Bot; help: string }> = {
-  ai: { label: "IA automática", tone: "success", icon: Bot, help: "A GEMA responde automaticamente." },
+  ai: { label: "IA automática", tone: "success", icon: Bot, help: "O Appassessor responde automaticamente." },
   human: { label: "Atendimento humano", tone: "warning", icon: UserRound, help: "Você responde; a IA não envia nada." },
   copilot: { label: "Copiloto", tone: "gold", icon: Wand2, help: "A IA sugere respostas; você decide o que enviar." },
   paused: { label: "IA pausada", tone: "neutral", icon: Pause, help: "Ninguém responde automaticamente." },

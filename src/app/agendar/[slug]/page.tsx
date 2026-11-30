@@ -35,7 +35,7 @@ export default function AgendarPage(props: PageProps<"/agendar/[slug]">) {
   return (
     <main className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
       <Suspense fallback={<Skeleton className="h-96" />}><Content params={props.params} /></Suspense>
-      <p className="mt-10 text-center text-xs text-subtle">Agenda gerenciada com GEMA AI. Apenas horários livres são exibidos.</p>
+      <p className="mt-10 text-center text-xs text-subtle">Agenda gerenciada com o Appassessor. Apenas horários livres são exibidos.</p>
     </main>
   );
 }

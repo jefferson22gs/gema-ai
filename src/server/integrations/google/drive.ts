@@ -3,7 +3,7 @@
  *  - GET files/{fileId}?fields=id,name,mimeType,size,trashed&supportsAllDrives=true ⇒ metadados
  *  - GET files/{fileId}?alt=media&supportsAllDrives=true ⇒ bytes do arquivo (não serve para Docs/Planilhas nativos)
  * Com o escopo `drive.file`, só responde para arquivos que o titular escolheu no Google Picker (ou que o app criou);
- * qualquer outro id devolve 404 — é o comportamento esperado, não um erro do GEMA.
+ * qualquer outro id devolve 404 — é o comportamento esperado, não um erro do Appassessor.
  */
 type FetchLike = typeof fetch;
 

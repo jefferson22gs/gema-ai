@@ -1,9 +1,9 @@
 /*
- * GEMA AI — Service Worker.
+ * Appassessor — Service Worker.
  * Cache SOMENTE de recursos públicos e imutáveis (assets estáticos com hash, ícones, página offline).
  * Páginas do painel, APIs e dados do usuário NUNCA são armazenados em cache.
  */
-const VERSION = "gema-v1";
+const VERSION = "appassessor-v2";
 const OFFLINE_URL = "/offline";
 const PRECACHE = [OFFLINE_URL, "/icons/icon-192.png", "/icons/icon.svg", "/manifest.webmanifest"];
 

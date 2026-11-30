@@ -1,4 +1,4 @@
-import { Logo } from "@/components/brand";
+import { BrandMark, Logo } from "@/components/brand";
 
 export default function AuthLayout({ children }: LayoutProps<"/">) {
   return (
@@ -7,13 +7,17 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
         <Logo />
         <main id="conteudo" className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-10">{children}</main>
       </div>
-      <aside aria-hidden className="relative hidden overflow-hidden border-l border-border bg-bg-elevated lg:block">
-        <div className="absolute -right-24 top-1/4 size-[520px] rounded-full bg-gold/10 blur-3xl" />
-        <div className="relative flex h-full flex-col justify-end p-12">
-          <p className="max-w-md text-2xl font-medium leading-snug tracking-tight text-fg">
-            “Organização é o que permite que a sua atenção vá para o que importa.”
-          </p>
-          <p className="mt-4 text-sm text-muted">GEMA AI · Assessor Executivo Inteligente</p>
+      <aside aria-hidden className="brand-surface relative hidden overflow-hidden lg:block">
+        <div className="absolute -right-24 top-1/4 size-[520px] rounded-full bg-[var(--brand-primary)]/25 blur-3xl" />
+        <div className="absolute -bottom-32 left-10 size-80 rounded-full bg-[var(--brand-green)]/15 blur-3xl" />
+        <div className="relative flex h-full flex-col justify-between p-12">
+          <BrandMark className="size-12 text-white" />
+          <div>
+            <p className="max-w-md text-3xl font-semibold leading-tight tracking-tight text-white">
+              Sua vida. Sua inteligência. <span className="text-[var(--brand-mint)]">Tudo conectado.</span>
+            </p>
+            <p className="mt-4 max-w-sm text-sm text-[#BFD3FF]">Agenda, finanças, tarefas e documentos organizados por um assessor executivo de IA.</p>
+          </div>
         </div>
       </aside>
     </div>

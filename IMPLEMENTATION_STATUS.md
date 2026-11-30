@@ -124,6 +124,11 @@
 | UX-06 | Push | UI de inscrição Web Push | P1 | — | Inscrição gravada em `push_subscriptions` | Testada | tests/db/push-subscriptions.test.ts (4: grava/idempotente/transfere aparelho, recusa endpoint desconhecido/http/chaves inválidas, limite de 10 aparelhos, tabela sem acesso do cliente); /api/push/subscription (mesma origem, rate limit) e botão em Configurações com orientação para iPhone (instalar na tela inicial). Entrega real depende das chaves VAPID | — | — |
 | APP-01 | Nativo | Preparação Capacitor + requisitos de lojas | P2 | — | Docs + config | Implementada | capacitor.config.json (só HTTPS, sem debug/navegação externa, domínio de produção como placeholder explícito) + docs/MOBILE_APPS.md (estratégia, passos, checklist das lojas, Sign in with Apple exigido no iOS com login Google); tests/unit/mobile-config.test.ts (3). Sem dependências nativas nem builds: contas das lojas, macOS e domínio (BLK-12) | — | BLK-12 |
 
+## Rebranding — Appassessor
+| ID | Módulo | Descrição | Pri | Dep | Critério | Status | Evidência / Teste | Commit | Bloqueio |
+|---|---|---|---|---|---|---|---|---|---|
+| BRAND-01 | Marca | Identidade Appassessor em UI, PWA, mensagens e metadados | P0 | — | Preservar funcionalidades e IDs técnicos; validar temas e responsividade | Testada | Pipeline local: 697 vitest e 52 E2E; tests/unit/brand.test.ts; docs/BRAND.md; capturas públicas em docs/screenshots/brand/. Revisão independente interrompida por limite da API; revisão local das alterações de MFA/vínculo/migration sem bloqueador identificado. Homologação autenticada e produção pendentes | — | BLK-01, BLK-02 |
+
 ## Fase 11/12 — Homologação e comercial
 | ID | Módulo | Descrição | Pri | Dep | Critério | Status | Evidência / Teste | Commit | Bloqueio |
 |---|---|---|---|---|---|---|---|---|---|

@@ -4,13 +4,13 @@ import { ArrowRight, Briefcase, CalendarClock, CheckCircle2, FileText, Landmark,
 import { Badge, buttonVariants } from "@/components/ui/primitives";
 
 export const metadata: Metadata = {
-  title: "GEMA AI — Assessor Executivo Inteligente 24h",
+  title: "Appassessor — Sua vida. Sua inteligência. Tudo conectado.",
   alternates: { canonical: "/" },
 };
 
 const useCases = [
   { icon: Wallet, title: "Finanças pessoais", text: "Gastos por mensagem, orçamento, cartões com faturas e parcelas, metas, dívidas e fluxo de caixa projetado." },
-  { icon: Landmark, title: "Open Finance", text: "Conecte bancos pelo fluxo oficial, só para leitura. O GEMA nunca pede sua senha bancária nem movimenta dinheiro." },
+  { icon: Landmark, title: "Open Finance", text: "Conecte bancos pelo fluxo oficial, só para leitura. O Appassessor nunca pede sua senha bancária nem movimenta dinheiro." },
   { icon: CalendarClock, title: "Agenda executiva", text: "Compromissos com detecção de conflitos, fuso horário correto e integração com Google Agenda." },
   { icon: CheckCircle2, title: "Tarefas e projetos", text: "Prioridades, prazos e lembretes recorrentes que respeitam seu horário local." },
   { icon: Users, title: "Família", text: "Workspace familiar com papéis e convites. O que é pessoal continua pessoal." },
@@ -33,14 +33,16 @@ export default function Home() {
     <>
       <section className="relative overflow-hidden">
         <div aria-hidden className="pointer-events-none absolute inset-x-0 -top-40 mx-auto h-96 max-w-3xl rounded-full bg-gold/10 blur-3xl" />
+        <div aria-hidden className="pointer-events-none absolute -right-32 top-24 size-80 rounded-full bg-[var(--brand-green)]/10 blur-3xl" />
         <div className="relative mx-auto grid max-w-6xl gap-12 px-4 pb-20 pt-16 sm:px-6 lg:grid-cols-[1.1fr_0.9fr] lg:pt-24">
           <div className="rise">
             <Badge tone="gold">Assessor executivo de IA · PT-BR</Badge>
-            <h1 className="text-balance mt-5 text-4xl font-semibold leading-[1.08] tracking-tight sm:text-5xl">
-              Sua rotina organizada com a discrição de um <span className="text-gold">assessor executivo</span>.
+            <h1 className="text-balance mt-5 text-4xl font-semibold leading-[1.06] tracking-tight sm:text-5xl lg:text-[3.4rem]">
+              Sua vida. Sua inteligência. <span className="text-gold">Tudo conectado.</span>
             </h1>
+            <p className="mt-4 text-lg font-medium text-fg/90">Agenda, finanças, tarefas e documentos com a discrição de um assessor executivo.</p>
             <p className="mt-5 max-w-xl text-base leading-relaxed text-muted sm:text-lg">
-              Diga o que precisa — “gastei 85 no almoço”, “marca reunião amanhã às 10” — e a GEMA registra, confere conflitos e pede confirmação
+              Diga o que precisa — “gastei 85 no almoço”, “marca reunião amanhã às 10” — e o Appassessor registra, confere conflitos e pede confirmação
               antes de qualquer ação sensível.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
@@ -58,7 +60,7 @@ export default function Home() {
               <Badge>exemplo</Badge>
             </figcaption>
             <div className="space-y-3 text-sm">
-              <p className="ml-auto max-w-[85%] rounded-2xl rounded-br-sm bg-gold-soft px-4 py-2.5 text-fg">Gema, gastei 85 no almoço e 40 no combustível</p>
+              <p className="ml-auto max-w-[85%] rounded-2xl rounded-br-sm bg-gold-soft px-4 py-2.5 text-fg">Gastei 85 no almoço e 40 no combustível</p>
               <div className="max-w-[90%] rounded-2xl rounded-bl-sm border border-border bg-bg-elevated px-4 py-3">
                 <p className="text-fg">✓ 2 despesas registradas, total R$ 125,00</p>
                 <p className="mt-1 text-xs text-muted">Almoço R$ 85,00 (Alimentação) · Combustível R$ 40,00 (Combustível)</p>
@@ -98,7 +100,7 @@ export default function Home() {
             <Sparkles className="size-6 text-gold" aria-hidden />
             <h2 id="agentes" className="mt-4 text-2xl font-semibold tracking-tight sm:text-3xl">Agentes especializados, uma conversa só</h2>
             <p className="mt-3 text-muted">
-              Você fala com a GEMA; ela encaminha o pedido ao agente certo, que só tem acesso às ferramentas da própria área. Contas oficiais
+              Você fala com o Appassessor; ele encaminha o pedido ao agente certo, que só tem acesso às ferramentas da própria área. Contas oficiais
               (saldos, parcelas, projeções) são feitas por um motor financeiro determinístico, não pela IA.
             </p>
             <Link href="/demo" className={buttonVariants({ variant: "link", className: "mt-4" })}>Experimentar na demonstração <ArrowRight /></Link>

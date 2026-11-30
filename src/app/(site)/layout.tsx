@@ -64,7 +64,7 @@ export default function SiteLayout({ children }: LayoutProps<"/">) {
             </ul>
           </div>
         </div>
-        <div className="mx-auto max-w-6xl px-4 pb-8 text-xs text-subtle sm:px-6">GEMA AI é nome de trabalho, sujeito a confirmação de marca.</div>
+        <div className="mx-auto max-w-6xl px-4 pb-8 text-xs text-subtle sm:px-6">Appassessor é desenvolvido pela Código Base · appassessor.com.br</div>
       </footer>
     </div>
   );

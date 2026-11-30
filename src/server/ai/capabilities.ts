@@ -2,7 +2,7 @@ import { AGENTS } from "./agents";
 import { TOOLS, type AgentKey } from "./tools";
 
 /**
- * "O que posso pedir ao GEMA?" (UX-05). Cada exemplo declara a ferramenta que o atende; um teste garante que a
+ * "O que posso pedir ao Appassessor?" (UX-05). Cada exemplo declara a ferramenta que o atende; um teste garante que a
  * ferramenta existe e pertence ao agente — assim a central nunca promete o que o sistema não faz.
  */
 export interface CapabilityExample {

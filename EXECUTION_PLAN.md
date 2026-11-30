@@ -16,6 +16,11 @@ entrada em `BLOCKERS.md`, e o trabalho segue.
 9. Demais P1/P2 conforme backlog.
 
 ## Próxima tarefa executável
+**Rebranding Appassessor** aplicado (30/11/2026): marca, paleta, Inter, logos/ícones oficiais, PWA, e-mails, PDF, SEO/OG, 404/erro/loading; pipeline 697 vitest + 52 E2E; revisão visual em `docs/screenshots/brand/`. Detalhes: `docs/BRAND.md`. Pendente de autorização: domínio na Vercel, DNS Cloudflare/Resend, remote GitHub Locakar, migrations no Supabase novo. Em seguida: defeitos HML-02 #3–#9.
+
+**Próxima ação:** corrigir HML-02 #3 (atomicidade entre deduplicação e efeito dos webhooks), com regressão de falha/reentrega; depois #4–#9. Revisão independente do rebranding não concluída por limite da API; não equivale a aprovação. A revisão visual atual cobre somente páginas públicas locais.
+
+### Registro histórico anterior (não representa a fila atual)
 **WA-06** concluída (CSV/OFX pelo canal com prévia no painel); XLSX fica como melhoria. Em paralelo: PAY-01/SAAS-02 e MAIL-01/DRV-01 por agentes. RLS antes do Storage, limpeza em falha, concorrência e isolamento
 entre membros já têm regressões dirigidas. Último incremento: `tests/db/channel-documents.test.ts`
 (2 testes aprovados), incluído no pipeline completo aprovado: 583 testes unitários/integração e 50 E2E. **HML-02**: execução independente encerrada sem relatório utilizável

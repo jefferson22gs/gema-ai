@@ -1,4 +1,7 @@
+import { BRAND } from "@/lib/brand";
+
 /** Templates transacionais em PT-BR. Conteúdo do usuário é sempre escapado. */
+const C = BRAND.colors;
 export type TemplateId =
   | "welcome"
   | "login_verification"
@@ -21,18 +24,20 @@ function escapeHtml(s: string): string {
 }
 
 function layout(title: string, bodyText: string, cta?: { label: string; url: string }): { html: string; text: string } {
-  const paragraphs = bodyText.split("\n").map((l) => (l.trim() ? `<p style="margin:0 0 10px">${escapeHtml(l)}</p>` : "")).join("");
+  const paragraphs = bodyText.split("\n").map((l) => (l.trim() ? `<p style="margin:0 0 12px">${escapeHtml(l)}</p>` : "")).join("");
   const button = cta
-    ? `<p style="margin:24px 0"><a href="${escapeHtml(cta.url)}" style="background:#B8A177;color:#111318;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:600">${escapeHtml(cta.label)}</a></p>`
+    ? `<p style="margin:26px 0 8px"><a href="${escapeHtml(cta.url)}" style="background:${C.primary};color:#FFFFFF;padding:13px 22px;border-radius:10px;text-decoration:none;font-weight:600;display:inline-block">${escapeHtml(cta.label)}</a></p>`
     : "";
-  const html = `<!doctype html><html lang="pt-BR"><body style="margin:0;background:#111318;font-family:Inter,Segoe UI,Arial,sans-serif">
+  // Identidade Appassessor: faixa navy com o nome (texto, não imagem — muitos clientes bloqueiam imagens), corpo claro.
+  const html = `<!doctype html><html lang="pt-BR"><body style="margin:0;background:${C.surface};font-family:Inter,Segoe UI,Arial,sans-serif;color:${C.navy}">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 16px">
-<table role="presentation" width="100%" style="max-width:560px;background:#1C2530;border-radius:14px;color:#F5F3EE">
-<tr><td style="padding:28px 32px 8px;font-size:13px;letter-spacing:.18em;color:#B8A177">GEMA AI</td></tr>
-<tr><td style="padding:0 32px"><h1 style="font-size:20px;font-weight:600;margin:8px 0 16px">${escapeHtml(title)}</h1>${paragraphs}${button}</td></tr>
-<tr><td style="padding:16px 32px 28px;font-size:12px;color:#9AA3AE">Você recebeu este e-mail porque possui conta no GEMA AI. Preferências de notificação em Configurações.</td></tr>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#FFFFFF;border-radius:16px;overflow:hidden;border:1px solid #DDE3EE">
+<tr><td style="background:${C.navy};padding:22px 32px"><span style="font-size:19px;font-weight:700;color:#FFFFFF;letter-spacing:-.01em">${BRAND.name}</span><span style="display:block;margin-top:4px;font-size:12px;color:${C.sky}">${BRAND.slogan}</span></td></tr>
+<tr><td style="height:3px;background:${C.primary};background-image:linear-gradient(90deg,${C.primary},${C.green})"></td></tr>
+<tr><td style="padding:28px 32px 8px;font-size:15px;line-height:1.6;color:#3B4865"><h1 style="font-size:21px;font-weight:700;margin:0 0 16px;color:${C.navy}">${escapeHtml(title)}</h1>${paragraphs}${button}</td></tr>
+<tr><td style="padding:18px 32px 26px;font-size:12px;line-height:1.5;color:#566380;border-top:1px solid #EAEEF6">Você recebeu este e-mail porque possui conta no ${BRAND.name}. Preferências de notificação em Configurações.<br>${BRAND.domain} · desenvolvido por ${BRAND.developer}</td></tr>
 </table></td></tr></table></body></html>`;
-  const text = `${title}\n\n${bodyText}${cta ? `\n\n${cta.label}: ${cta.url}` : ""}\n\n— GEMA AI`;
+  const text = `${title}\n\n${bodyText}${cta ? `\n\n${cta.label}: ${cta.url}` : ""}\n\n— ${BRAND.name} · ${BRAND.slogan}`;
   return { html, text };
 }
 
@@ -40,7 +45,7 @@ export function renderTemplate(id: TemplateId, data: Record<string, string>, app
   const name = data.name ? `, ${data.name}` : "";
   switch (id) {
     case "welcome":
-      return { subject: "Bem-vindo ao GEMA AI", ...layout(`Boas-vindas${name}`, "Sua conta foi criada. Configure agenda, finanças e integrações no painel.", { label: "Abrir painel", url: `${appUrl}/app` }) };
+      return { subject: `Bem-vindo ao ${BRAND.name}`, ...layout(`Boas-vindas${name}`, "Sua conta foi criada. Configure agenda, finanças e integrações no painel.", { label: "Abrir painel", url: `${appUrl}/app` }) };
     case "login_verification":
       return { subject: "Seu código de verificação", ...layout("Código de verificação", `Use o código ${data.code ?? ""} para confirmar. Ele expira em 10 minutos.\nSe não foi você, ignore este e-mail.`) };
     case "billing_receipt":
@@ -57,7 +62,7 @@ export function renderTemplate(id: TemplateId, data: Record<string, string>, app
       return { subject: "Seu resumo semanal", ...layout("Resumo semanal", data.body ?? "", { label: "Ver relatório", url: `${appUrl}/app/financas` }) };
     case "workspace_invite":
       return {
-        subject: `Convite para ${data.workspace ?? "um workspace"} no GEMA AI`,
+        subject: `Convite para ${data.workspace ?? "um workspace"} no ${BRAND.name}`,
         ...layout(
           "Você foi convidado",
           `${data.inviter ?? "Um membro"} convidou você para o workspace "${data.workspace ?? ""}" como ${data.role ?? "membro"}.\nO convite vale por 7 dias e só funciona para este e-mail.\nSeus dados pessoais continuam privados no seu workspace pessoal.`,

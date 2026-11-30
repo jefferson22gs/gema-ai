@@ -2,6 +2,16 @@
 
 ## [Não lançado]
 
+### Rebranding: Appassessor
+- O produto passa a se chamar **Appassessor** — *Sua vida. Sua inteligência. Tudo conectado.* (appassessor.com.br,
+  desenvolvido pela Código Base). Logotipo e ícones oficiais do kit, paleta navy/azul/verde, tipografia Inter.
+- Atualizados: site, login e cadastro, painel, Super Admin, assistente, mensagens do WhatsApp, PWA e ícones,
+  e-mails, relatórios em PDF, SEO e imagem de compartilhamento, termos, privacidade, telas de erro, 404 e carregamento.
+- Nenhuma funcionalidade removida. Nomes técnicos (tabelas, variáveis, instância do WhatsApp) não mudaram.
+- Contas novas: assistente se chama "Assessora" (renomeável). Nome escolhido antes continua o mesmo.
+- Código de vínculo do WhatsApp agora começa com APP-; códigos antigos GEMA- seguem válidos.
+- Detalhes em `docs/BRAND.md`.
+
 ### Cobranças e assinatura (Asaas)
 - Cobranças (`/app/cobrancas`): gerar PIX ou boleto para um título a receber da empresa, com confirmação explícita;
   valor e cliente vêm do título (não podem ser alterados no pedido). A baixa só acontece quando o Asaas confirma o

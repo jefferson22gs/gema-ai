@@ -1,7 +1,7 @@
 /**
  * RES-01 — Pesquisa com fontes obrigatórias.
  *
- * O GEMA só apresenta resultado de pesquisa quando cada afirmação vem amarrada a uma fonte devolvida pelo
+ * O Appassessor só apresenta resultado de pesquisa quando cada afirmação vem amarrada a uma fonte devolvida pelo
  * PROVEDOR de busca (Gemini com grounding, ou outro contratado — BLK-04/BLK-13). O modelo não pode inventar link:
  * só valem URLs que vieram nos metadados de grounding, e o texto precisa citá-las. Sem fonte, a resposta é recusada.
  *

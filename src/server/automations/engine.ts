@@ -2,7 +2,7 @@ import type { Database, Queryable } from "@/lib/db/types";
 import { formatCents } from "@/lib/money";
 import { addDaysToDateString, formatTime, localDateString, localParts, zonedToUtc } from "@/lib/time";
 import { buildBriefing, briefingToText } from "../services/briefing";
-import { monthSummary } from "../services/finance";
+import { listBudgets, monthSummary } from "../services/finance";
 import { backoffSeconds, MAX_ATTEMPTS } from "../notifications/dispatcher";
 import { requireEntitlement, requireUnderLimit } from "../billing/plans";
 
@@ -13,7 +13,7 @@ import { requireEntitlement, requireUnderLimit } from "../billing/plans";
  * Cada ocorrência tem `occurrence_key` única por regra (idempotência). A ação apenas PREPARA
  * notificações no outbox; a entrega e a decisão de canal ficam no dispatcher.
  */
-export type AutomationTemplate = "daily_briefing" | "bill_due_soon" | "weekly_summary" | "task_overdue" | "event_upcoming";
+export type AutomationTemplate = "daily_briefing" | "bill_due_soon" | "weekly_summary" | "task_overdue" | "event_upcoming" | "budget_alert";
 
 export interface RuleRow {
   id: string;
@@ -33,7 +33,21 @@ export const AUTOMATION_TEMPLATES: Record<AutomationTemplate, { name: string; de
   weekly_summary: { name: "Resumo semanal", description: "Resumo financeiro e de tarefas toda semana (padrão domingo 18:00).", defaults: { time: "18:00", weekday: 0 } },
   task_overdue: { name: "Tarefa atrasada", description: "Aviso diário de tarefas com prazo vencido.", defaults: { time: "08:00" } },
   event_upcoming: { name: "Compromisso chegando", description: "Aviso N minutos antes de cada compromisso (padrão 30).", defaults: { minutes_before: 30 } },
+  budget_alert: { name: "Orçamento no limite", description: "Aviso quando o gasto do mês numa categoria chega a 80% e a 100% do orçamento (verificado diariamente, padrão 20:00).", defaults: { time: "20:00" } },
 };
+
+/** Limiares do aviso de orçamento: só o MAIOR atingido por categoria (100% substitui 80%). Puro e testável. */
+export function budgetAlerts(budgets: { id: string; category: string; limitCents: number; spentCents: number }[]) {
+  const out: { id: string; category: string; limitCents: number; spentCents: number; pct: number; threshold: 80 | 100 }[] = [];
+  for (const b of budgets) {
+    if (!(b.limitCents > 0)) continue;
+    // Comparação inteira (sem arredondar para cima): 79,99% não dispara o aviso de 80%.
+    const threshold = b.spentCents * 100 >= b.limitCents * 100 ? 100 : b.spentCents * 100 >= b.limitCents * 80 ? 80 : null;
+    if (!threshold) continue;
+    out.push({ ...b, pct: Math.floor((b.spentCents * 100) / b.limitCents), threshold });
+  }
+  return out;
+}
 
 /** Próximo disparo de regras baseadas em horário local (DST-safe). */
 export function nextScheduledRun(rule: Pick<RuleRow, "template" | "config">, tz: string, after: Date): Date {
@@ -97,6 +111,20 @@ async function prepare(q: Queryable, rule: RuleRow, now: Date): Promise<Prepared
         occurrenceKey: today,
         notifications: [{ kind: "task_overdue", title: `${tasks.length} tarefa(s) atrasada(s)`, body: tasks.map((t) => `• ${t.title}`).join("\n"), dedupeKey: `auto:${rule.id}:${today}` }],
       };
+    }
+    case "budget_alert": {
+      // Mesmo cálculo da tela Orçamentos (listBudgets): gasto realizado/pendente do mês sob a visão do dono.
+      const budgets = await listBudgets({ q, ctx });
+      const month = today.slice(0, 7);
+      const notifications = budgetAlerts(budgets.map((b) => ({ id: b.id, category: b.category_name, limitCents: Number(b.limit_cents), spentCents: Number(b.spent_cents) })))
+        .map((a) => ({
+          kind: "budget_alert",
+          title: a.threshold === 100 ? `Orçamento estourado: ${a.category}` : `Orçamento em ${a.pct}%: ${a.category}`,
+          body: `${a.category}: ${formatCents(a.spentCents)} de ${formatCents(a.limitCents)} no mês (${a.pct}%).`,
+          // Um aviso por categoria, por mês e por limiar (80 e 100): rodar de novo no mesmo mês não repete.
+          dedupeKey: `auto:${rule.id}:budget:${a.id}:${month}:${a.threshold}`,
+        }));
+      return { occurrenceKey: today, notifications };
     }
     case "event_upcoming": {
       const minutes = rule.config.minutes_before ?? 30;

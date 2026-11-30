@@ -135,6 +135,18 @@
 - **Correção**: a tela de Compras decidia quem edita pela permissão de tarefas; agora usa a de compras, como o banco.
 - **Correção**: o custo por cliente ignorava mensagens de WhatsApp do Meta Cloud e do Whaileys.
 - **Correção**: sugestões do copiloto e extração de documentos usavam IA sem respeitar o limite do plano nem entrar no custo.
+- Modelo de automação "Orçamento no limite": avisa quando uma categoria chega a 80% do orçamento e de novo ao estourar,
+  uma vez por mês em cada limiar (também pela conversa: "me avisa quando o orçamento chegar a 80%").
+- **LGPD**: "Exportar meus dados" agora inclui todas as áreas (hábitos, compras, família, memórias, patrimônio, metas,
+  cartões, bancos, viagens, insights, uso de IA etc.), descobertas automaticamente, sem segredos, e links para baixar
+  cada arquivo enviado. Antes ficavam de fora cerca de 30 tabelas e os arquivos.
+- **LGPD**: excluir a conta de um colaborador não apaga mais clientes, propostas, títulos, itens de compras, comentários e
+  roteiros que ele criou no workspace da equipe; a autoria fica como "ex-membro". Os dados pessoais dele continuam
+  sendo apagados.
+- Consentimento de memória da IA e de notificações push registrado com versão a cada concessão e revogação.
+- Expurgo por retenção pronto (conversas além do prazo do workspace, IPs, tentativas de vinculação, corpo de webhooks,
+  itens excluídos há 30 dias; respeita retenção legal de documentos). Nasce **desligado**: ligar no Super Admin após
+  revisão jurídica dos prazos.
 - Documentação: ERD, rotas, API, modelo de ameaças, LGPD (a revisar por jurídico), custos, integrações e manuais.
 
 ### 20/11/2026

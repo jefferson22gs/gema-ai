@@ -753,7 +753,7 @@ const toolList = [
     name: "create_automation",
     description: "Ativa uma rotina automática por modelo: briefing diário, conta a vencer, resumo semanal, tarefa atrasada ou compromisso chegando.",
     schema: z.object({
-      template: z.enum(["daily_briefing", "bill_due_soon", "weekly_summary", "task_overdue", "event_upcoming"]),
+      template: z.enum(["daily_briefing", "bill_due_soon", "weekly_summary", "task_overdue", "event_upcoming", "budget_alert"]),
       time: time.optional().describe("Horário local, quando aplicável"),
       channels: z.array(z.enum(["email", "whatsapp", "push"])).max(3).optional().describe("Além do painel"),
     }),

@@ -23,7 +23,7 @@ Colunas: **Diferencial** = o que o GEMA faz além do observado publicamente; **L
 | Extratos e importação | F4 — /como-usar: "o que caiu no extrato hoje?" | Importação OFX 1.x/2.x e CSV BR com prévia, ids estáveis, reimportação sem duplicar (`/app/financas/importar`) | Testada | `tests/unit/statement-import.test.ts`, `tests/db/statement-import.test.ts` | Funciona sem Open Finance | — |
 | Cartões, faturas e parcelamentos | F5 — /financas: "Contas, cartões, faturas e parcelas, na mesma visão." · F6 — /financas: "Consulte o valor da fatura, a data de vencimento e as compras parceladas." · F7 — /financas: "registrar uma compra parcelada e acompanhar as parcelas previstas" | Cartões, faturas por ciclo, parcelas nas faturas certas, limite usado/disponível, pagar fatura não é despesa (`/app/financas/cartoes`) | Testada | `tests/unit/finance-engine.test.ts`, `tests/db/finance-core.test.ts` | Simulador "posso comprar?" no limite e nas próximas faturas | — |
 | Categorias | F8 — ajuda/16141059: "criar, renomear, listar e excluir categorias conversando com o Martin" | Categorias globais; correção com "lembrar" vira regra aplicada a importações e novos lançamentos | Testada | `tests/db/statement-import.test.ts` | Aprendizado pelas correções | Criar/renomear categoria própria pela IA não existe |
-| Orçamento por categoria | F9 — /financas: "Orçamento por categoria, com valor definido por você." | `/app/financas/orcamentos` com barra de progresso | Testada | `tests/db/automation-rules-v2.test.ts` (gatilho gasto acima da média) | Regras personalizadas com simulação | Aviso específico "orçamento em 80%" ainda não é gatilho próprio |
+| Orçamento por categoria | F9 — /financas: "Orçamento por categoria, com valor definido por você." | `/app/financas/orcamentos` com barra de progresso | Testada | `tests/db/budget-alert.test.ts`, `tests/db/automation-rules-v2.test.ts` | Modelo "Orçamento no limite" (80% e 100%, uma vez por mês por limiar) | — |
 | Gráficos personalizados salvos | F10 — /financas: "criar gráficos personalizados, salvá-los no painel e no app" | Gráfico de saldo projetado, barras por categoria e relatório mensal | Implementada | — | — | Não há gráfico salvo pelo usuário no painel |
 | Fluxo de caixa e projeção diária | F11 — home: "Entradas e saídas previstas para o período." · F12 — home: "Saldo de outubro, com projeção para os próximos dias." | `/app/financas/fluxo` (realizado + pendentes + faturas, com hipóteses explícitas); ferramentas `cashflow_forecast`, `simulate_purchase` | Testada | `tests/unit/finance-engine.test.ts`, `tests/db/finance-core.test.ts` | Hipóteses mostradas junto do número | — |
 | Relatório PDF e Excel | F13 — /financas: "PDF para ler. Planilha para continuar o trabalho." · F14 — /como-usar: "manda um excel dos gastos por categoria" | PDF, XLSX e CSV gerados sem dependências externas, sob RLS e permissão `reports.export`, auditados | Testada | `tests/unit/report-formats.test.ts`, `tests/db/monthly-report.test.ts` | Proteção contra CSV/fórmula injection | Envio do arquivo pelo WhatsApp depende de mídia (WA-06) |
@@ -119,9 +119,8 @@ Colunas: **Diferencial** = o que o GEMA faz além do observado publicamente; **L
 
 Itens sem dependência externa que entram na fila de execução (`TASK_QUEUE.json`):
 1. **WA-06**: foto/PDF/planilha recebidos no WhatsApp viram documento do cofre (depende de credencial para homologar).
-2. **Gatilho "orçamento em 80%"** como modelo pronto.
-3. **Avisar participantes ao remarcar** (A6): opção explícita de `sendUpdates=all`, com confirmação.
-4. **Linha do tempo de atividades do usuário** (O6).
-5. **Categorias próprias pela IA** (F8) e **gráficos salvos** (F10).
+2. **Avisar participantes ao remarcar** (A6): opção explícita de `sendUpdates=all`, com confirmação.
+3. **Linha do tempo de atividades do usuário** (O6).
+4. **Categorias próprias pela IA** (F8) e **gráficos salvos** (F10).
 
 Dependentes de terceiros: Open Finance real (BLK-05), WhatsApp real (BLK-03/BLK-10), NFS-e (BLK-08), cobrança (BLK-06), pesquisa (BLK-04/BLK-13), lojas (BLK-12).

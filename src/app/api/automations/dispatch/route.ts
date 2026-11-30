@@ -12,6 +12,8 @@ import { JOB_HANDLERS } from "@/server/jobs/handlers";
 import { enqueue, runJobs } from "@/server/jobs/queue";
 import { DOCUMENT_EXPIRY_JOB } from "@/server/jobs/document-handlers";
 import { purgeExpiredIdempotencyKeys } from "@/server/idempotency";
+import { isEnabled } from "@/server/admin/control";
+import { purgeByRetention } from "@/server/services/consent";
 
 /**
  * Job agendado (Vercel Cron / Supabase pg_cron via pg_net). Autenticado por CRON_SECRET.
@@ -38,7 +40,9 @@ async function handle(req: Request) {
   const jobs = await runJobs(db, JOB_HANDLERS, now);
   const outbox = await dispatchOutbox({ db, now, sendEmail: sendTransactionalEmail, whatsapp: primaryWhatsApp(), sendPush: sendWebPush() });
   const idempotencyPurged = await purgeExpiredIdempotencyKeys(db);
-  return json({ ok: true, at: now.toISOString(), reminders, automations, jobs, outbox, idempotencyPurged });
+  // Retenção (LGPD): uma vez por dia (01h UTC) e só com a flag ligada (nasce desligada; ação irreversível).
+  const retention = now.getUTCHours() === 1 && now.getUTCMinutes() < 10 && (await isEnabled(db, "lgpd.retention_purge", false)) ? await purgeByRetention(db, now) : null;
+  return json({ ok: true, at: now.toISOString(), reminders, automations, jobs, outbox, idempotencyPurged, retention });
 }
 
 export const GET = handle;

@@ -48,6 +48,7 @@ export const TRACKS: CapabilityTrack[] = [
   ] },
   { agent: "automations", title: "Rotinas automáticas", examples: [
     { say: "me manda um resumo todo dia às 7h", tool: "create_automation" },
+    { say: "me avisa quando o orçamento de uma categoria chegar a 80%", tool: "create_automation", note: "Avisa em 80% e de novo ao estourar, uma vez por mês." },
   ] },
   { agent: "documents", title: "Documentos", examples: [
     { say: "procura o contrato do aluguel", tool: "search_documents" },

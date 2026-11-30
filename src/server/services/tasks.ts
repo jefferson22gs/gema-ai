@@ -139,7 +139,7 @@ export interface TaskCommentRow {
   id: string;
   body: string;
   created_at: Date;
-  author_id: string;
+  author_id: string | null;
   author_name: string | null;
 }
 

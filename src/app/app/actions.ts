@@ -16,6 +16,7 @@ import * as finance from "@/server/services/finance";
 import * as tasks from "@/server/services/tasks";
 import * as reminders from "@/server/services/reminders";
 import { createSharedWorkspace, updateProfile } from "@/server/services/workspaces";
+import { recordConsentChange } from "@/server/services/consent";
 
 export interface ActionState {
   ok?: boolean;
@@ -293,6 +294,8 @@ export async function updateProfileAction(_: ActionState, form: FormData): Promi
          where user_id = $1`,
         [s.userId, qs ?? null, qe ?? null, form.get("ch_email") === "on", form.get("ch_whatsapp") === "on", form.get("ch_push") === "on", form.get("memory") === "on"],
       );
+      // LGPD: concessão e revogação da memória da IA ficam no histórico de consentimentos (só quando mudam).
+      await recordConsentChange(q, s.userId, "ai_memory", form.get("memory") === "on");
     });
     return "Preferências salvas.";
   });

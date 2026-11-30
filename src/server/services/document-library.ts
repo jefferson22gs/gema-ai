@@ -9,7 +9,7 @@ import { DomainError, type ServiceDeps } from "../context";
  */
 
 export { DOCUMENT_KINDS, DOCUMENT_KIND_LABEL, isDocumentKind, type DocumentKind } from "@/lib/document-kinds";
-import { isDocumentKind, type DocumentKind } from "@/lib/document-kinds";
+import { isDocumentKind } from "@/lib/document-kinds";
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 function validDate(v: string): boolean {

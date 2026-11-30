@@ -82,9 +82,14 @@ Onde o código grava hoje:
 | `terms`, `privacy` | cadastro — `src/app/(auth)/actions.ts` (linha ~68) | `2026-11` / `signup` |
 | `whatsapp_optin` | vinculação do número — `src/server/messaging/verification.ts` (linhas ~127 e ~175) | `2026-11` / `whatsapp_inbound_code` ou `whatsapp_verification` |
 
-Lacunas:
+| `ai_memory` | ligar/desligar memória em Configurações — `updateProfileAction` → `recordConsentChange` (`src/server/services/consent.ts`), só quando muda | `CONSENT_VERSION.ai_memory` / `web` |
+| `push` | inscrição do aparelho (concede) e remoção do último aparelho (revoga) — `src/app/api/push/subscription/route.ts` | `CONSENT_VERSION.push` / `web` |
 
-- `ai_memory`, `push` e `marketing_email` **nunca são gravados**. A memória do assistente e os canais (e-mail,
+Teste: `tests/db/lgpd.test.ts` ("concessão e revogação registradas só quando mudam, com versão").
+
+Lacunas restantes:
+
+- `marketing_email` **nunca é gravado** (não há envio de marketing hoje). Histórico anterior: `ai_memory` e `push` também não eram. A memória do assistente e os canais (e-mail,
   WhatsApp, push) são ligados/desligados em `src/app/app/actions.ts` (`updateProfileAction`, que grava
   `user_preferences.memory_enabled` e `channels`) sem registrar evidência versionada em `consent_records`.
 - **Revogação** não é registrada: desvincular o WhatsApp (`src/server/messaging/verification.ts`, `revoked_reason`)
@@ -96,7 +101,7 @@ Lacunas:
 | Direito | Implementação | Teste |
 |---|---|---|
 | Confirmação e acesso | Telas do app (`/app/*`); `GET /api/account/export` | — |
-| Portabilidade | `src/app/api/account/export/route.ts`: JSON com perfil, preferências, consentimentos, workspaces, `transactions`, `calendar_events`, `tasks`, `projects`, `contacts`, `reminders`, `documents` (só metadados), `conversations`, `messages`; rate limit 3/h; auditado (`account.exported`) | **Sem teste** |
+| Portabilidade | `src/app/api/account/export/route.ts` + `src/server/services/account-export.ts`: todas as tabelas públicas com `owner_id`/`user_id` do titular, descobertas pelo catálogo (exclusões justificadas em `EXPORT_EXCLUDED`), sem colunas de segredo; links de 1 h para baixar cada arquivo; rate limit 3/h; auditado (`account.exported`) | `tests/db/lgpd.test.ts` |
 | Portabilidade da memória | `src/app/api/memory/export/route.ts` → `exportMemories` (`src/server/services/memories.ts`), por workspace; auditado (`memory.exported`) | `tests/db/memories.test.ts` ("cria, não duplica, edita, fixa, exporta e exclui") |
 | Correção | edição de perfil (`updateProfileAction`) e de cada registro nas telas | — |
 | Eliminação (conta) | `deleteAccountAction` em `src/app/app/configuracoes/account-actions.ts`: exige digitar `EXCLUIR`; audita `account.deleted`; apaga workspaces dos quais é o único owner; remove arquivos do bucket `documents` cujo `owner_id` é o titular; exclui o usuário do Auth (cascade) | `tests/db/account-deletion.test.ts` (tarefas, lançamentos, mensagens e perfil somem; workspace família de outro owner permanece) |
@@ -107,7 +112,7 @@ Lacunas:
 
 ## 4. Retenção
 
-O que existe **no código** (não há outra rotina de expurgo):
+O que existe **no código**:
 
 | Dado | Regra | Onde |
 |---|---|---|
@@ -116,18 +121,12 @@ O que existe **no código** (não há outra rotina de expurgo):
 | `channel_link_codes` | expiram (`expires_at`); usados/cancelados marcados | `src/server/messaging/verification.ts` |
 | `support_access_grants` | acesso de suporte sempre com `expires_at` | `20261127000004_live_inbox.sql` |
 | Exclusão de conta | remoção imediata por cascade a partir de `auth.users` | `account-actions.ts` |
+| Expurgo diário (SEC-02) | conversas além de `ai_retention_days`; `rate_limits` > 2 dias; `channel_link_attempts` > 30 dias; payload de webhooks processados > 30 dias; soft-deletes > 30 dias (documentos com `retention_until` futuro preservados). **Desligado** até a flag `lgpd.retention_purge` ser ligada no Super Admin | `purgeByRetention` (`src/server/services/consent.ts`), cron 01h UTC; `tests/db/lgpd.test.ts` |
 | Histórico no contexto da IA | só as 8 mensagens mais recentes e só com memória ativada | `src/server/ai/orchestrator.ts` (linhas ~213–219) |
 
-Declarado no schema mas **sem rotina que aplique**:
+Sem rotina de expurgo (manter até decisão jurídica): `audit_logs`, `notification_outbox`, `email_messages`, `ai_usage` (só métricas), `system_jobs`. `documents.retention_until` é respeitado, mas nenhuma tela o preenche.
 
-- `workspaces.ai_retention_days` (padrão 90): nenhum código em `src/` lê a coluna; conversas e mensagens não expiram.
-- `documents.retention_until`: nenhum código lê ou preenche.
-- Soft-delete (`deleted_at`) em `transactions`, `contacts`, `documents`, `workspaces`, `shared_expenses`: registros
-  excluídos logicamente nunca são apagados fisicamente.
-- Sem expurgo de `provider_webhook_events` (payload bruto), `rate_limits` (contém IP), `channel_link_attempts`
-  (número de telefone), `audit_logs`, `notification_outbox`, `email_messages`, `ai_usage`, `system_jobs`.
-
-Prazos propostos para decisão do jurídico (nenhum implementado): conversas = `ai_retention_days`; webhooks e rate
+Prazos implementados acima são **propostas** e só valem com a flag ligada. Prazos para decisão do jurídico: conversas = `ai_retention_days`; webhooks e rate
 limits = 30 dias; tentativas de vinculação = 90 dias; auditoria = 5 anos; dados fiscais/cobrança = prazo legal.
 
 ## 5. Operadores e suboperadores
@@ -165,19 +164,19 @@ senha/cartão/CPF (`tests/db/memories.test.ts`). Resposta a incidentes: `docs/RU
 
 Técnicas (encontradas no código):
 
-1. **Exportação incompleta** — `src/app/api/account/export/route.ts` não inclui: `ai_memories` (exportadas à parte,
+1. ~~**Exportação incompleta**~~ — corrigido em SEC-02 (exportação por catálogo + arquivos). Texto original: — `src/app/api/account/export/route.ts` não inclui: `ai_memories` (exportadas à parte,
    só do workspace atual), `habits`/`habit_logs`, `shopping_lists`/`shopping_items`, `shared_expenses`/`settlements`,
    `goals`/`goal_contributions`, `debts`, `assets`/`net_worth_snapshots`, `credit_cards`/`credit_card_bills`,
    `financial_accounts`, `budgets`, `recurring_transactions`, `bank_connections`/`bank_accounts`/`balance_snapshots`,
    `booking_pages`/`bookings`, `task_comments`, `conversation_notes`, `channel_accounts`, `integrations`,
    `automation_rules`, `notification_outbox`, `ai_tool_executions`, `execution_plans`, `document_extractions`,
    `document_folders`, `crm_*`, `biz_*`, `trips` e filhas, `support_cases`. Também não inclui o conteúdo dos arquivos do Storage.
-2. **Exportação sem teste** — nenhum teste cobre `GET /api/account/export`.
-3. **`/api/memory/export` sem rate limit** (`src/app/api/memory/export/route.ts`), ao contrário de `/api/account/export`.
-4. **Retenção não aplicada** — `workspaces.ai_retention_days` e `documents.retention_until` sem uso; sem expurgo de
+2. ~~**Exportação sem teste**~~ — `tests/db/lgpd.test.ts`. Original: — nenhum teste cobre `GET /api/account/export`.
+3. ~~**`/api/memory/export` sem rate limit**~~ — corrigido (10/h). Original: (`src/app/api/memory/export/route.ts`), ao contrário de `/api/account/export`.
+4. ~~**Retenção não aplicada**~~ — rotina pronta, desligada até aprovação dos prazos (BLK-11). Original: — `workspaces.ai_retention_days` e `documents.retention_until` sem uso; sem expurgo de
    soft-deletes, webhooks, rate limits com IP e tentativas de vinculação (seção 4).
-5. **Consentimentos incompletos** — `ai_memory`, `push`, `marketing_email` e revogações não registrados (seção 2).
-6. **Exclusão de conta apaga dados de equipe/família** — colunas de autoria com `on delete cascade` para `auth.users`
+5. **Consentimentos incompletos** — `ai_memory` e `push` corrigidos; falta `marketing_email` e revogação ao desvincular WhatsApp. Original: — `ai_memory`, `push`, `marketing_email` e revogações não registrados (seção 2).
+6. ~~**Exclusão de conta apaga dados de equipe/família**~~ — corrigido (`20261130000402`): autoria vira nula em CRM, `biz_*`, compras, comentários, notas e viagens. `shared_expenses.created_by/paid_by` mantidos em cascade (a despesa é do pagador). Original: — colunas de autoria com `on delete cascade` para `auth.users`
    (`crm_accounts.created_by`, `crm_opportunities.created_by`, `crm_proposals.created_by`, `biz_titles.created_by`,
    `biz_title_payments.created_by`, `shopping_items.added_by`, `task_comments.author_id`, `shared_expenses.created_by`,
    `trip_*`.`created_by`/`linked_by`): quando um colaborador exclui a conta, registros do workspace compartilhado somem.

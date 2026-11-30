@@ -27,6 +27,9 @@ Migrations em `supabase/migrations/` (ordem lexical):
 | `20261130000202_insights.sql` | `insights` (único por workspace+usuário+tipo+período; origem, fórmula e entradas; o cliente só altera status/tarefa/dispensa) |
 | `20261130000301_document_folders_expiry.sql` | `document_folders` (hierarquia até 6 níveis, sem ciclo, sem compartilhada dentro de privada); `documents.folder_id/title/expires_on/alert_days_before/extracted_text`; tipos ampliados; `app.fold_pt()` e `search_vector` full-text em português sem acento |
 | `20261130000302_trips.sql` | `trips`, `trip_participants`, `trip_itinerary_items`, `trip_budget_lines`, `trip_expenses` (vínculo a lançamento existente, sem duplicar), `trip_checklist_items`; `trip_spent_entries()`; viagem privada só para dono e participantes |
+| `20261130000401_budget_alert_template.sql` | modelo de automação `budget_alert` aceito em `automation_rules.template` |
+| `20261130000402_shared_authorship_set_null.sql` | autoria em conteúdo compartilhado (comentários, notas, itens de compras, CRM, títulos e baixas, viagens) passa a `on delete set null`; trigger `zz_*_author_erasure` permite a autoria virar nula só quando o autor foi excluído |
+| `20261130000403_retention_flag.sql` | flag `lgpd.retention_purge` (desligada) para o expurgo diário por retenção |
 | `20261127000005_saas_plans.sql` | `plan_features` (catálogo de entitlements; `core` nunca bloqueia), colunas de plano (anual, teste, ativo, destaque, tipos de workspace), plano `business`, `coupons` (só service role), `plan_addons`/`subscription_addons`, `app.entitled()`, `app.plan_limit()` (plano + add-ons), trigger que sincroniza `workspaces.plan_id` com a assinatura, `create_workspace`/novo usuário com trial do plano |
 
 ## Convenções

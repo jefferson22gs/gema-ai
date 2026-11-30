@@ -11,6 +11,9 @@ import { primaryWhatsApp } from "@/server/runtime";
 import { requireSession } from "@/server/session";
 import { confirmWhatsAppVerification, disconnectGoogle, revokeWhatsApp, startWhatsAppVerification, syncGoogleNow, updateWhatsAppPrivacy } from "./actions";
 import { WhatsAppLinkCode } from "@/components/app/whatsapp-link";
+import { GmailBillSuggestions } from "@/components/app/gmail-bill-suggestions";
+import { listBillSuggestions } from "@/server/services/gmail-bills";
+import { actorContext } from "@/server/session";
 
 export const metadata: Metadata = { title: "Integrações" };
 
@@ -19,7 +22,7 @@ type Status = "connected" | "pending" | "error" | "not_configured" | "revoked";
 async function Integrations({ searchParams }: { searchParams: PageProps<"/app/integracoes">["searchParams"] }) {
   const sp = await searchParams;
   const s = await requireSession();
-  const { integrations, channels, sync } = await db.asUser(s.userId, async (q) => ({
+  const { integrations, channels, sync, bills } = await db.asUser(s.userId, async (q) => ({
     integrations: await q.query<{ provider: string; status: Status; last_error: string | null; connected_at: Date | null }>(
       "select provider, status, last_error, connected_at from integrations where workspace_id = $1 and user_id = $2",
       [s.workspace.id, s.userId],
@@ -32,6 +35,7 @@ async function Integrations({ searchParams }: { searchParams: PageProps<"/app/in
       "select last_synced_at, last_error from calendar_sync_state where workspace_id = $1 and user_id = $2 and provider = 'google'",
       [s.workspace.id, s.userId],
     ),
+    bills: await listBillSuggestions({ q, ctx: actorContext(s) }),
   }));
   const googleReady = isConfigured("google");
   const wa = primaryWhatsApp();
@@ -48,6 +52,8 @@ async function Integrations({ searchParams }: { searchParams: PageProps<"/app/in
         {([
           ["google_calendar", "calendar", "Google Agenda", "Criar eventos (com confirmação) e importar compromissos do calendário principal."],
           ["google_contacts", "contacts", "Google Contatos", "Gravar contatos no Google após sua confirmação. Escopo apenas de contatos."],
+          ["google_gmail", "gmail", "Gmail (boletos)", "Somente leitura: encontra boletos nos e-mails recentes e sugere a conta a pagar para você confirmar. Nada é lançado nem pago sozinho."],
+          ["google_drive", "drive", "Google Drive", "Acesso só aos arquivos que você escolher, para guardá-los em Documentos."],
         ] as const).map(([provider, product, title, desc]) => {
           const st = statusOf(provider);
           const row = integrations.find((i) => i.provider === provider);
@@ -65,6 +71,9 @@ async function Integrations({ searchParams }: { searchParams: PageProps<"/app/in
                   {googleReady && st !== "connected" ? (
                     <Link href={`/api/oauth/google/start?product=${product}`} prefetch={false} className={buttonVariants({ size: "sm" })}>Conectar</Link>
                   ) : null}
+                  {st === "connected" && product === "drive" ? (
+                    <p className="w-full text-xs text-subtle">A escolha de arquivos pelo seletor do Google Drive ainda não está disponível nesta instalação.</p>
+                  ) : null}
                   {st === "connected" && product === "calendar" ? (
                     <form action={syncGoogleNow}><button className={buttonVariants({ variant: "secondary", size: "sm" })}>Sincronizar agora</button></form>
                   ) : null}
@@ -72,6 +81,7 @@ async function Integrations({ searchParams }: { searchParams: PageProps<"/app/in
                     <form action={disconnectGoogle}><input type="hidden" name="product" value={product} /><button className={buttonVariants({ variant: "danger", size: "sm" })}>Desconectar e remover tokens</button></form>
                   ) : null}
                 </div>
+                {product === "gmail" && st === "connected" ? <GmailBillSuggestions suggestions={bills} /> : null}
               </CardBody>
             </Card>
           );

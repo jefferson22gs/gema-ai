@@ -14,6 +14,17 @@
 |---|---|
 | Agenda | `calendar.events`, `calendar.freebusy` |
 | Contatos | `contacts` |
+| Gmail (MAIL-01) | `gmail.readonly` — **restrito** (verificação + avaliação de segurança CASA antes de publicar) |
+| Drive (DRV-01) | `drive.file` — **não sensível** (só arquivos escolhidos no Google Picker ou criados pelo app) |
+
+### Por que esses escopos (fonte: developers.google.com/workspace/gmail/api/auth/scopes, .../drive/api/guides/api-specific-auth)
+- Gmail: `gmail.metadata` não dá acesso ao corpo e a doc de `users.messages.list` diz que o parâmetro `q` "cannot be used" com ele;
+  `gmail.addons.current.message.readonly` só vale dentro de add-on. Para achar linha digitável no corpo/anexo o mínimo é `gmail.readonly`.
+  Nada além de id da mensagem, assunto (≤120), remetente, linha digitável, valor e vencimento é persistido (`gmail_bill_suggestions`).
+- Drive: `drive.readonly` é restrito e lê o Drive inteiro; `drive.file` basta para importar o arquivo que o titular escolhe.
+  Pendente: Google Picker na UI (exige chave de API do navegador + App ID) — sem ele, ids não escolhidos devolvem 404.
+- Escopo incremental: `?product=gmail|drive` pede só o próprio escopo (`include_granted_scopes=true`); token sem o escopo
+  exigido (consentimento granular desmarcado) não conecta nem é guardado.
 
 ## Fluxo
 

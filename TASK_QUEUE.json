@@ -1,16 +1,15 @@
 {
   "summary": {
-    "generatedAt": "2026-11-30T08:53:13.743Z",
-    "total": 88,
+    "generatedAt": "2026-11-30T09:02:27.820Z",
+    "total": 90,
     "byStatus": {
-      "Testada": 68,
-      "Implementada": 13,
+      "Testada": 71,
+      "Implementada": 12,
       "Pendente": 5,
       "Bloqueada externamente": 2
     },
     "executableNow": [
       "F0-02",
-      "F0-03",
       "F0-04",
       "F1-07",
       "AI-03",
@@ -18,12 +17,12 @@
       "AI-08",
       "FIN-12",
       "OF-04",
-      "MAIL-01",
       "DRV-01",
+      "DRV-02",
+      "MAIL-02",
       "PAY-01",
       "RES-01",
       "SAAS-02",
-      "UX-01",
       "APP-01",
       "OPS-01",
       "HML-02"
@@ -75,11 +74,11 @@
       "priority": "P0",
       "dependsOn": [],
       "acceptance": "`docs/COMPETITOR_ANALYSIS.md` e `docs/FEATURE_MATRIX.md` com evidência por item",
-      "status": "Implementada",
-      "evidence": "`docs/COMPETITOR_ANALYSIS.md` (30 URLs, 80 recursos com evidência), `docs/FEATURE_MATRIX.md`",
+      "status": "Testada",
+      "evidence": "docs/COMPETITOR_ANALYSIS.md (30 URLs, 80 recursos com evidência) + benchmark final 30/11/2026 em docs/FEATURE_MATRIX.md (evidência, equivalente, status, teste, diferencial e limitação por item; lacunas viraram backlog e foram implementadas: FIN-14, WA-06, AG-03, orçamento 80%)",
       "commit": null,
       "blocker": null,
-      "executable": true,
+      "executable": false,
       "needsCredentialForHomologation": false
     },
     {
@@ -903,11 +902,11 @@
       "priority": "P2",
       "dependsOn": [],
       "acceptance": "Contrato testado",
-      "status": "Pendente",
-      "evidence": null,
+      "status": "Testada",
+      "evidence": "tests/unit/boleto.test.ts (16: módulo 10/11 das linhas bancária e de arrecadação, qualquer dígito adulterado é recusado, fator de vencimento nos dois ciclos, valor de referência, busca ignora CPF/pedido/DV errado, texto de PDF), tests/integrations/google-gmail-drive.test.ts (contrato Gmail v1: escopo gmail.readonly pedido só para o recurso, consentimento desmarcado não conecta, sem integração não chama a API, sugestões sem duplicar, nada lançado sozinho, corpo do e-mail não vai ao banco nem à auditoria, confirmação cria conta pendente uma vez, 401 pede reconexão), tests/db/gmail-bill-suggestions.test.ts (8: só o titular, colunas imutáveis, decisão única). Varredura sob demanda (sem cron); sem OCR. Real: BLK-07 (escopo restrito exige verificação + CASA)",
       "commit": null,
       "blocker": "BLK-07",
-      "executable": true,
+      "executable": false,
       "needsCredentialForHomologation": true
     },
     {
@@ -917,6 +916,38 @@
       "priority": "P2",
       "dependsOn": [],
       "acceptance": "Contrato testado",
+      "status": "Implementada",
+      "evidence": "Contrato Drive v3 testado (fields/alt=media, arquivo privado, reimportação sem duplicar, PDF falso/Docs/>10 MB/tamanho declarado falso/id malicioso/404 recusados, limite do plano), escopo drive.file. Falta o seletor Google Picker na tela (drive.file só acessa arquivo escolhido nele) — DRV-02. Real: BLK-07",
+      "commit": null,
+      "blocker": "BLK-07",
+      "executable": true,
+      "needsCredentialForHomologation": true
+    },
+    {
+      "id": "DRV-02",
+      "module": "Drive",
+      "description": "Seletor Google Picker na tela para escolher o arquivo (drive.file)",
+      "priority": "P2",
+      "dependsOn": [
+        "DRV-01"
+      ],
+      "acceptance": "Arquivo escolhido é importado",
+      "status": "Pendente",
+      "evidence": null,
+      "commit": null,
+      "blocker": "BLK-07",
+      "executable": true,
+      "needsCredentialForHomologation": true
+    },
+    {
+      "id": "MAIL-02",
+      "module": "Gmail",
+      "description": "Varredura agendada de boletos + ferramenta de IA de consulta (risco 1) + OCR de PDF escaneado",
+      "priority": "P2",
+      "dependsOn": [
+        "MAIL-01"
+      ],
+      "acceptance": "Testes",
       "status": "Pendente",
       "evidence": null,
       "commit": null,
@@ -1165,11 +1196,11 @@
       "priority": "P1",
       "dependsOn": [],
       "acceptance": "E2E mobile",
-      "status": "Implementada",
-      "evidence": "Barra mobile Início · Finanças · GEMA AI (central destacado) · Agenda · Mais + página `/app/mais`",
+      "status": "Testada",
+      "evidence": "Barra mobile Início · Finanças · GEMA AI (central destacado) · Agenda · Mais + página /app/mais. tests/unit/navigation.test.ts (5: todo item aponta para página existente, ícones registrados, barra com 5 itens e assistente central, todo módulo alcançável no celular, sem duplicados); E2E mobile Pixel 7 sem rolagem horizontal",
       "commit": null,
       "blocker": null,
-      "executable": true,
+      "executable": false,
       "needsCredentialForHomologation": false
     },
     {

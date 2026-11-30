@@ -6,10 +6,31 @@ import { decryptSecret, encryptSecret, randomToken, sha256Hex } from "@/lib/cryp
 export const GOOGLE_SCOPES = {
   calendar: ["https://www.googleapis.com/auth/calendar.events", "https://www.googleapis.com/auth/calendar.freebusy"],
   contacts: ["https://www.googleapis.com/auth/contacts"],
+  // MAIL-01: leitura de mensagens recentes (busca `q` + corpo). gmail.metadata não permite `q` nem corpo.
+  gmail: ["https://www.googleapis.com/auth/gmail.readonly"],
+  // DRV-01: acesso por arquivo (só o que o titular escolher no Picker ou o app criar) — não sensível.
+  drive: ["https://www.googleapis.com/auth/drive.file"],
 } as const;
 
 export type GoogleProduct = keyof typeof GOOGLE_SCOPES;
-const PROVIDER: Record<GoogleProduct, "google_calendar" | "google_contacts"> = { calendar: "google_calendar", contacts: "google_contacts" };
+export type GoogleProvider = "google_calendar" | "google_contacts" | "google_gmail" | "google_drive";
+export const GOOGLE_PROVIDER: Record<GoogleProduct, GoogleProvider> = {
+  calendar: "google_calendar", contacts: "google_contacts", gmail: "google_gmail", drive: "google_drive",
+};
+const PROVIDER = GOOGLE_PROVIDER;
+
+export function isGoogleProduct(value: unknown): value is GoogleProduct {
+  return typeof value === "string" && Object.hasOwn(GOOGLE_SCOPES, value);
+}
+
+/**
+ * Produtos cujo escopo é OBRIGATÓRIO no token devolvido. Com consentimento granular o titular pode desmarcar a
+ * caixa do Gmail/Drive; sem o escopo a integração não pode ficar "conectada" (a Agenda mantém o comportamento anterior).
+ */
+const REQUIRED_SCOPE: Partial<Record<GoogleProvider, string>> = {
+  google_gmail: GOOGLE_SCOPES.gmail[0],
+  google_drive: GOOGLE_SCOPES.drive[0],
+};
 
 export interface GoogleOAuthConfig {
   clientId: string;
@@ -96,6 +117,12 @@ export async function completeGoogleOAuth(
   if (!res.ok || !token.access_token) {
     await setIntegrationStatus(db, st.user_id, st.workspace_id, st.provider, "error", token.error ?? `HTTP ${res.status}`);
     return { ok: false, error: "Falha ao trocar o código de autorização." };
+  }
+  const required = REQUIRED_SCOPE[st.provider as GoogleProvider];
+  if (required && !(token.scope ?? "").split(" ").includes(required)) {
+    // Token sem o escopo do recurso: não guardar nada (nem o token) e pedir nova autorização.
+    await setIntegrationStatus(db, st.user_id, st.workspace_id, st.provider, "error", "Permissão não concedida no Google; conecte de novo e marque a opção solicitada.");
+    return { ok: false, error: "A permissão necessária não foi concedida no Google." };
   }
 
   const stored: StoredTokens = {

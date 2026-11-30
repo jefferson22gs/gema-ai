@@ -63,6 +63,7 @@ Modelo completo em [`ERD.md`](ERD.md).
 | `channel_accounts`, `channel_link_codes`, `channel_link_attempts` | número de WhatsApp (`address`), códigos (só hash), tentativas por número | Consentimento (opt-in registrado em `consent_records` como `whatsapp_optin`) |
 | `conversations`, `messages`, `conversation_notes` | conteúdo das conversas com o assistente (texto, transcrições de áudio, descrições de imagem), modo humano/IA | Execução de contrato |
 | `ai_memories` | fatos sobre o titular (preferências, rotina, pessoas, saúde — categoria `health`) | **Consentimento** (`user_preferences.memory_enabled`, opt-in) |
+| `gmail_bill_suggestions` | do e-mail do titular só o mínimo para sugerir conta: id da mensagem, assunto (≤120), remetente, data, linha digitável, valor e vencimento — **nunca o corpo** | **Consentimento** (o titular conecta o Gmail com escopo `gmail.readonly` e aciona a varredura; pode desconectar) |
 | `ai_tool_executions`, `execution_plans`, `execution_plan_steps` | argumentos das ações pedidas à IA, texto do pedido | Execução de contrato |
 | `ai_usage` | contagem de tokens e custo por usuário | Legítimo interesse (controle de custos) |
 | `integrations`, `encrypted_oauth_tokens`, `oauth_states` | conta externa conectada, tokens OAuth **cifrados** (AES-256-GCM, `OAUTH_ENCRYPTION_KEY`) | Consentimento na tela de autorização do Google |

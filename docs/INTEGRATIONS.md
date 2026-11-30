@@ -114,7 +114,7 @@ Doc detalhada: `docs/WHATSAPP_PROVIDERS.md`. Testes comuns: `tests/integrations/
 - **Docs:** `docs/GOOGLE_OAUTH.md`.
 - **Testes:** `tests/integrations/google.test.ts` (PKCE/state, anti-CSRF, tokens cifrados, criação de evento, sync com dedupe, revogação);
   `tests/unit/config-billing.test.ts` (exige as quatro variáveis).
-- **Status:** Testado (AG-01). Gmail/Drive/Meet pendentes (MAIL-01, DRV-01). **Bloqueio:** BLK-07.
+- **Status:** Agenda testada (AG-01). Gmail (MAIL-01: sugestão de boletos, escopo `gmail.readonly`) e Drive (DRV-01: importação de arquivo escolhido, escopo `drive.file`) com contrato testado (`tests/integrations/google-gmail-drive.test.ts`), pedido de escopo incremental por recurso. Drive sem seletor na tela ainda (Google Picker, DRV-02). Meet não integrado. **Bloqueio:** BLK-07.
 
 ### Login com Google
 

@@ -32,6 +32,8 @@ Migrations em `supabase/migrations/` (ordem lexical):
 | `20261130000403_retention_flag.sql` | flag `lgpd.retention_purge` (desligada) para o expurgo diário por retenção |
 | `20261130000501_document_channel_source.sql` | `documents.source` (upload/whatsapp) e `source_message_id` com índice único: reentrega não duplica |
 | `20261130000801_delivery_read_status.sql` | estado `read` em `notification_deliveries` e índice por (provedor, mensagem) para aplicar status de entrega |
+| `20261130000701_gmail_bill_suggestions.sql` | provedores `google_gmail`/`google_drive` em `integrations`; `gmail_bill_suggestions` (só o mínimo do e-mail: id, assunto ≤120, remetente, data, linha digitável, valor, vencimento; RLS só do titular; dados extraídos imutáveis; decisão única; um boleto = uma sugestão) |
+| `20261130000702_document_drive_source.sql` | `documents.source` aceita `google_drive` (dedupe pelo índice existente) |
 | `20261127000005_saas_plans.sql` | `plan_features` (catálogo de entitlements; `core` nunca bloqueia), colunas de plano (anual, teste, ativo, destaque, tipos de workspace), plano `business`, `coupons` (só service role), `plan_addons`/`subscription_addons`, `app.entitled()`, `app.plan_limit()` (plano + add-ons), trigger que sincroniza `workspaces.plan_id` com a assinatura, `create_workspace`/novo usuário com trial do plano |
 
 ## Convenções

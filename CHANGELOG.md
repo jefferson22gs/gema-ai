@@ -2,6 +2,14 @@
 
 ## [Não lançado]
 
+### Gmail e Google Drive
+- Boletos do Gmail: ao conectar o Gmail (permissão só de leitura, pedida apenas para este recurso), o GEMA procura
+  linhas digitáveis válidas (dígitos verificadores conferidos) nos e-mails recentes e anexos PDF e **sugere** contas a
+  pagar. Nada é lançado nem pago sozinho: você confirma ou descarta. Do e-mail, só o mínimo é guardado (nunca o corpo).
+- Google Drive: base para importar um arquivo escolhido para Documentos com as mesmas regras do upload (tipo pelo
+  conteúdo, 10 MB, limite do plano). O seletor de arquivos na tela ainda falta (DRV-02).
+- Exige configurar o Google Cloud e, no caso do Gmail, verificação do app e avaliação CASA pelo Google (BLK-07).
+
 ### Resposta em áudio
 - Botão "Ouvir" nas respostas do assistente: o áudio fala exatamente o texto já respondido (sem inventar nada),
   respeita a flag de áudio, o limite do plano e entra no custo de IA. Requer a chave do Gemini (BLK-04).

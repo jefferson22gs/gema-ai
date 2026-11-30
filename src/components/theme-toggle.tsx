@@ -26,6 +26,10 @@ function apply(pref: Pref) {
 }
 
 function subscribe(cb: () => void) {
+  // A hidratação do <html> pode descartar os atributos que o script inline aplicou antes do React (o HTML do
+  // servidor não os tem). Ao montar, se sumiram, reaplica a preferência salva — sem isso o tema "do sistema"
+  // às vezes voltava ao escuro depois de recarregar (E2E intermitente do UX-02).
+  if (!document.documentElement.dataset.themePref) apply(readPref());
   const obs = new MutationObserver(cb);
   obs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme-pref"] });
   // Em "sistema", acompanha a troca de tema do aparelho em tempo real.

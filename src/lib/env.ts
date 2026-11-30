@@ -115,10 +115,11 @@ export function integrationConfig(): IntegrationConfigStatus[] {
       GOOGLE_OAUTH_REDIRECT_URI: env.googleRedirectUri(),
       OAUTH_ENCRYPTION_KEY: env.oauthEncryptionKey(),
     }),
-    status("billing", "Cobrança (BillingProvider)", {
-      BILLING_PROVIDER: env.billingProvider(),
-      BILLING_WEBHOOK_SECRET: env.billingWebhookSecret(),
-    }, "Nenhum provedor de pagamento escolhido ainda."),
+    status("billing", "Asaas — assinatura do SaaS", {
+      ASAAS_API_KEY: read("ASAAS_API_KEY"),
+      ASAAS_WEBHOOK_TOKEN: read("ASAAS_WEBHOOK_TOKEN"),
+      ASAAS_ENV: ["sandbox", "production"].includes(read("ASAAS_ENV") ?? "") ? read("ASAAS_ENV") : undefined,
+    }, "Contrato local implementado; homologação externa pendente. Cobranças de clientes usam conta separada."),
     status("pluggy", "Open Finance — Pluggy", {
       PLUGGY_CLIENT_ID: env.pluggyClientId(),
       PLUGGY_CLIENT_SECRET: env.pluggyClientSecret(),

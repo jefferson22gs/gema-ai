@@ -1,5 +1,7 @@
 import type { Database } from "@/lib/db/types";
 import { verifyTimestampedHmac } from "../webhooks/verify";
+import { AsaasClient, asaasConfig } from "../payments/asaas";
+import { AsaasBillingProvider } from "./asaas";
 
 /**
  * BillingProvider plugável. Nenhum provedor de pagamento real foi escolhido/credenciado:
@@ -82,7 +84,6 @@ export async function applyBillingEvent(db: Database, provider: string, event: B
 }
 
 export function billingProvider(): BillingProvider {
-  const name = process.env.BILLING_PROVIDER?.trim();
-  const secret = process.env.BILLING_WEBHOOK_SECRET?.trim();
-  return name && secret ? new SignedEnvelopeBillingProvider(name, secret) : new UnconfiguredBillingProvider();
+  const config = asaasConfig();
+  return config ? new AsaasBillingProvider(new AsaasClient(config)) : new UnconfiguredBillingProvider();
 }

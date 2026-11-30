@@ -1,11 +1,11 @@
 {
   "summary": {
-    "generatedAt": "2026-11-30T09:02:27.820Z",
+    "generatedAt": "2026-11-30T16:16:26.212Z",
     "total": 90,
     "byStatus": {
-      "Testada": 71,
+      "Testada": 73,
       "Implementada": 12,
-      "Pendente": 5,
+      "Pendente": 3,
       "Bloqueada externamente": 2
     },
     "executableNow": [
@@ -20,9 +20,7 @@
       "DRV-01",
       "DRV-02",
       "MAIL-02",
-      "PAY-01",
       "RES-01",
-      "SAAS-02",
       "APP-01",
       "OPS-01",
       "HML-02"
@@ -1012,11 +1010,11 @@
         "BIZ-01"
       ],
       "acceptance": "Testes de contrato",
-      "status": "Pendente",
-      "evidence": null,
+      "status": "Testada",
+      "evidence": "tests/integrations/asaas.test.ts (10: centavos ↔ reais sem ponto flutuante, cliente com notificationDisabled (Asaas não contata o cliente sozinho), cobrança PIX/BOLETO, QR Code PIX, token do webhook em tempo constante antes do parse, sem credencial ⇒ 'Não configurado', POST sem retry automático, URLs sanitizadas), tests/db/asaas-payments.test.ts (11: exige confirmação explícita, valor/cliente derivados do título no banco, dedupe por título, RLS e CPF/CNPJ oculto, baixa só pelo servidor após confirmação do Asaas, idempotência PAYMENT_CONFIRMED/RECEIVED/OVERDUE atrasado, estorno reabre título, timeout fica 'review' sem repetir POST, régua -3/0/+3 só para o titular). /app/cobrancas. Real: BLK-06",
       "commit": null,
       "blocker": "BLK-06",
-      "executable": true,
+      "executable": false,
       "needsCredentialForHomologation": true
     },
     {
@@ -1152,11 +1150,11 @@
         "PAY-01"
       ],
       "acceptance": "Testes de contrato",
-      "status": "Pendente",
-      "evidence": null,
+      "status": "Testada",
+      "evidence": "Assinatura do SaaS pelo Asaas (BillingProvider): checkout recorrente, webhook idempotente, upgrade/downgrade só vale ao confirmar o pagamento do novo valor, evento antigo não regride a assinatura (asaas_last_paid_on); somente o proprietário altera. Testes em tests/integrations/asaas.test.ts e tests/db/asaas-payments.test.ts. Real: BLK-06",
       "commit": null,
       "blocker": "BLK-06",
-      "executable": true,
+      "executable": false,
       "needsCredentialForHomologation": true
     },
     {

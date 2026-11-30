@@ -2,6 +2,13 @@
 
 ## [Não lançado]
 
+### Cobranças e assinatura (Asaas)
+- Cobranças (`/app/cobrancas`): gerar PIX ou boleto para um título a receber da empresa, com confirmação explícita;
+  valor e cliente vêm do título (não podem ser alterados no pedido). A baixa só acontece quando o Asaas confirma o
+  pagamento, sem duplicar; estorno reabre o título. O Asaas não envia nada ao seu cliente automaticamente.
+- Assinatura do Appassessor pelo Asaas: checkout, troca de plano que só vale após o pagamento do novo valor.
+- Tudo pronto em contrato; uso real depende da conta Asaas (BLK-06).
+
 ### Gmail e Google Drive
 - Boletos do Gmail: ao conectar o Gmail (permissão só de leitura, pedida apenas para este recurso), o GEMA procura
   linhas digitáveis válidas (dígitos verificadores conferidos) nos e-mails recentes e anexos PDF e **sugere** contas a

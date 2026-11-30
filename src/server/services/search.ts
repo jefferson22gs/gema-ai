@@ -51,6 +51,7 @@ export const COMMANDS: { title: string; href: string; keywords: string }[] = [
   { title: "Notificações", href: "/app/notificacoes", keywords: "avisos alertas" },
   { title: "Memória da GEMA", href: "/app/memoria", keywords: "lembrar preferências esquecer privacidade" },
   { title: "CRM (clientes e pipeline)", href: "/app/crm", keywords: "lead oportunidade proposta empresa venda" },
+  { title: "Cobranças (PIX e boleto)", href: "/app/cobrancas", keywords: "cobrar cliente pix boleto asaas receber" },
   { title: "Financeiro da empresa (DRE)", href: "/app/empresa/financeiro", keywords: "contas pagar receber titulo dre centro custo" },
   { title: "O que posso pedir ao GEMA?", href: "/app/ajuda/pedidos", keywords: "exemplos comandos ajuda" },
 ];

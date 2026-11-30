@@ -14,6 +14,7 @@ import { DOCUMENT_EXPIRY_JOB } from "@/server/jobs/document-handlers";
 import { purgeExpiredIdempotencyKeys } from "@/server/idempotency";
 import { isEnabled } from "@/server/admin/control";
 import { purgeByRetention } from "@/server/services/consent";
+import { generateCollectionReminders } from "@/server/services/payments";
 
 /**
  * Job agendado (Vercel Cron / Supabase pg_cron via pg_net). Autenticado por CRON_SECRET.
@@ -37,6 +38,10 @@ async function handle(req: Request) {
   // Regras personalizadas (AUT-02/03): a cada 10 min no máximo; insights (INS-01): uma vez por dia.
   await db.asService((q) => enqueue(q, "automations.flows.run", {}, { dedupeKey: `flows:${now.toISOString().slice(0, 15)}` }));
   await db.asService((q) => enqueue(q, "insights.schedule", {}, { dedupeKey: `ins:schedule:${now.toISOString().slice(0, 10)}` }));
+  const collectionWorkspace = process.env.ASAAS_PAYMENTS_WORKSPACE_ID;
+  if (collectionWorkspace && /^[0-9a-f-]{36}$/i.test(collectionWorkspace)) {
+    await db.asService(q => generateCollectionReminders(q, collectionWorkspace, now));
+  }
   const jobs = await runJobs(db, JOB_HANDLERS, now);
   const outbox = await dispatchOutbox({ db, now, sendEmail: sendTransactionalEmail, whatsapp: primaryWhatsApp(), sendPush: sendWebPush() });
   const idempotencyPurged = await purgeExpiredIdempotencyKeys(db);

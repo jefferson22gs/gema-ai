@@ -9,6 +9,7 @@ import { aiModel, aiModelFactory, bankProvider, documentStorage, evolutionProvid
 import { enqueue } from "./queue";
 import { processInboundEvent } from "../messaging/ingest";
 import { DOCUMENT_JOB_HANDLERS } from "./document-handlers";
+import { PAYMENT_JOB_HANDLERS } from "./payment-handlers";
 import { AUTOMATION_JOB_HANDLERS } from "./automation-handlers";
 import type { InboundMessage, MessagingProvider } from "../messaging/types";
 
@@ -91,6 +92,7 @@ export const JOB_HANDLERS: Record<string, JobHandler> = {
       refreshRecurringCandidates({ q, ctx: { userId, workspaceId, timezone: String(payload.timezone ?? DEFAULT_TIMEZONE), now: new Date(), channel: "automation" } }),
     );
   },
+  ...PAYMENT_JOB_HANDLERS,
   ...DOCUMENT_JOB_HANDLERS,
   ...AUTOMATION_JOB_HANDLERS,
 };

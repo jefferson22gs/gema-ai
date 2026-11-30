@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { CheckSquare, Columns3, List } from "lucide-react";
 import { ActionForm } from "@/components/app/action-form";
 import { STAGE_LABEL, TaskCard, type TaskCardData } from "@/components/app/task-card";
-import { Card, CardBody, CardHeader, EmptyState, Field, Input, PageHeader, Select, Skeleton, Textarea } from "@/components/ui/primitives";
+import { Card, CardBody, CardHeader, EmptyState, Field, Input, PageHeader, Select, Skeleton, Textarea, buttonVariants } from "@/components/ui/primitives";
 import { db } from "@/lib/db";
 import { formatDateTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
@@ -145,7 +145,8 @@ async function TaskBoard({ searchParams }: { searchParams: PageProps<"/app/taref
 export default function TarefasPage(props: PageProps<"/app/tarefas">) {
   return (
     <>
-      <PageHeader title="Tarefas" description="Lista ou Kanban, com checklist, dependências e comentários." />
+      <PageHeader title="Tarefas" description="Lista ou Kanban, com checklist, dependências e comentários."
+        actions={<Link href="/app/tarefas/reuniao" className={buttonVariants({ variant: "secondary", size: "sm" })}>Da ata para tarefas</Link>} />
       <Suspense fallback={<Skeleton className="h-96" />}><TaskBoard searchParams={props.searchParams} /></Suspense>
     </>
   );

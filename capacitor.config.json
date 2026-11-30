@@ -1,0 +1,22 @@
+{
+  "appId": "br.com.codigobase.gemaai",
+  "appName": "GEMA AI",
+  "webDir": "public",
+  "server": {
+    "url": "https://REPLACE_WITH_PRODUCTION_DOMAIN/app",
+    "cleartext": false,
+    "allowNavigation": []
+  },
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  },
+  "ios": {
+    "contentInset": "automatic",
+    "limitsNavigationsToAppBoundDomains": true
+  },
+  "plugins": {
+    "SplashScreen": { "launchShowDuration": 0, "backgroundColor": "#111318" }
+  }
+}

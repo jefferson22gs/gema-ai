@@ -40,7 +40,7 @@ Colunas: **Diferencial** = o que o GEMA faz além do observado publicamente; **L
 | Funcionalidade | Evidência | GEMA AI | Status | Teste | Diferencial | Limitação |
 |---|---|---|---|---|---|---|
 | Google Agenda nos dois sentidos | A1/A1b — /agenda: "Marcou aqui. Apareceu lá. E o contrário também." | OAuth, criação com confirmação, sync incremental | Testada | `tests/integrations/google.test.ts` | Conflito de horário avisado antes de gravar | Credenciais reais (BLK-07); push `events.watch` não feito |
-| Reuniões do Meet com ata | A2/A2b/A2c — /como-usar: "Sofi, entra nessa reunião: meet.google.com/…" | Não existe | Pendente | — | — | AG-03: só com transcrição/áudio enviado pelo usuário; nunca entrar em reunião sem consentimento |
+| Reuniões do Meet com ata | A2/A2b/A2c — /como-usar: "Sofi, entra nessa reunião: meet.google.com/…" | Ata/transcrição colada pelo titular vira decisões e tarefas (prévia, escolha, sem duplicar) em `/app/tarefas/reuniao` | Testada | `tests/unit/meeting-minutes.test.ts`, `tests/db/meeting-tasks.test.ts` | Nunca entra em reunião nem grava ninguém; nada é criado sem confirmação | Resumo livre e áudio dependem do Gemini (BLK-04); não integra com o Meet |
 | Agenda pública de agendamento | A3 — /agenda: "A pessoa escolhe entre os horários livres e marca com você" | `/agendar/[endereço]`: só horários livres, reserva concorrente não duplica, cancelamento por link | Testada | `tests/unit/booking-slots.test.ts`, `tests/db/booking.test.ts`, E2E | Não expõe detalhes da agenda; flag liga/desliga no Super Admin | — |
 | Recados a contatos pelo WhatsApp | A4 — /agenda: "A Sofi cuida da mensagem pelo WhatsApp" | Não existe por política | Pendente | — | Não envia a terceiros sem opt-in | Template aprovado + opt-in (BLK-10) |
 | Link do Meet e convites | A5 — /agenda: "deixe o link do Meet junto do compromisso" | Convidados com confirmação | Implementada | `tests/ai/assistant.test.ts` | — | Não gera `conferenceData` do Meet |
@@ -105,7 +105,7 @@ Colunas: **Diferencial** = o que o GEMA faz além do observado publicamente; **L
 | Conta comercial verificada pela Meta | C1b — /seguranca: "conta comercial verificada pela Meta" | Adaptador Cloud API | Bloqueada externamente | `tests/integrations/whatsapp.test.ts` | — | Verificação Business (BLK-10) |
 | Cada participante no próprio WhatsApp | C1c — /financas: "Cada uma conversa pelo próprio WhatsApp" | Número verificado por usuário | Testada | `tests/integrations/whatsapp-linking.test.ts` | — | — |
 | Painel web | C2/C2b — home: "O painel abre no navegador" | Todas as telas `/app/*`, tema claro/escuro/sistema | Testada | `tests/e2e/public.spec.ts` (páginas públicas) | Demo pública sem banco nem IA | E2E autenticado depende do BLK-01 |
-| App móvel | C3/C4 — Google Play: "este app é o seu painel completo" | PWA instalável com barra mobile | Testada | `tests/e2e/public.spec.ts` (Pixel 7) | — | App nas lojas (APP-01, BLK-12) |
+| App móvel | C3/C4 — Google Play: "este app é o seu painel completo" | PWA instalável com barra mobile; wrapper Capacitor configurado (`docs/MOBILE_APPS.md`) | Testada | `tests/e2e/public.spec.ts` (Pixel 7), `tests/unit/mobile-config.test.ts` | — | Builds e lojas: BLK-12 |
 
 ## Planos e preços
 

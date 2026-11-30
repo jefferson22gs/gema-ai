@@ -2,6 +2,13 @@
 
 ## [Não lançado]
 
+### Ata de reunião e app nativo
+- Ata de reunião → tarefas (`/app/tarefas/reuniao`): cole a ata ou transcrição, confira decisões e itens de ação
+  (responsável e prazo como "até sexta" ou "15/12") e escolha o que vira tarefa. Tarefas privadas, decisões nas
+  notas, reenviar a mesma ata não duplica. O GEMA não entra em reuniões nem grava ninguém.
+- App nativo preparado: configuração Capacitor segura (só HTTPS, sem depuração) e checklist das lojas em
+  `docs/MOBILE_APPS.md`. Nenhum build gerado nem publicado (BLK-12).
+
 ### Verificação adicional — documentos do canal
 - Extrato CSV/OFX enviado pelo WhatsApp é guardado em Documentos e a resposta traz o link para a prévia de importação
   no painel; nada é lançado sem a sua confirmação. Arquivos em Latin-1 (bancos brasileiros) são lidos corretamente.

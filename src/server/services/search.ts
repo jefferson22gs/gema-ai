@@ -32,6 +32,7 @@ export const COMMANDS: { title: string; href: string; keywords: string }[] = [
   { title: "Agenda", href: "/app/agenda", keywords: "compromisso reunião calendário" },
   { title: "Agenda pública", href: "/app/agenda/publica", keywords: "agendamento link horários" },
   { title: "Tarefas", href: "/app/tarefas", keywords: "afazer kanban checklist" },
+  { title: "Ata de reunião → tarefas", href: "/app/tarefas/reuniao", keywords: "reuniao transcricao decisoes encaminhamentos acoes" },
   { title: "Hábitos", href: "/app/habitos", keywords: "rotina sequência streak" },
   { title: "Compras", href: "/app/compras", keywords: "lista mercado" },
   { title: "Família: despesas divididas", href: "/app/familia", keywords: "dividir acerto quem deve" },

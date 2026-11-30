@@ -1,11 +1,12 @@
 {
   "summary": {
-    "generatedAt": "2026-11-30T02:12:01.582Z",
+    "generatedAt": "2026-11-30T02:40:36.539Z",
     "total": 88,
     "byStatus": {
-      "Testada": 63,
+      "Testada": 64,
       "Implementada": 10,
-      "Pendente": 13,
+      "Pendente": 11,
+      "Em implementação": 1,
       "Bloqueada externamente": 2
     },
     "executableNow": [
@@ -24,7 +25,6 @@
       "MAIL-01",
       "DRV-01",
       "PAY-01",
-      "FIS-01",
       "RES-01",
       "SAAS-02",
       "UX-01",
@@ -304,8 +304,8 @@
         "DOC-02"
       ],
       "acceptance": "Documento recebido vira `documents` do titular",
-      "status": "Pendente",
-      "evidence": null,
+      "status": "Em implementação",
+      "evidence": "Parcial: tests/integrations/whatsapp-documents.test.ts (6) e evolution.test.ts passam; PDF/TXT entram no cofre privado pelo Evolution, reconhecimento de document em Meta/Whaileys, idempotência sequencial, arquivo inválido recusado, aviso sem storage. Regressão: recusa outro workspace antes do Storage e limpa objeto após falha de gravação. Pendências: planilhas, extração revisável integrada, isolamento entre membros e concorrência. Homologação real: BLK-03/04.",
       "commit": null,
       "blocker": "BLK-04",
       "executable": true,
@@ -1002,11 +1002,11 @@
         "BIZ-01"
       ],
       "acceptance": "Rascunho validado; emissão bloqueada sem provedor",
-      "status": "Pendente",
-      "evidence": null,
+      "status": "Testada",
+      "evidence": "tests/unit/nfse-draft.test.ts (5): validação local de CPF/CNPJ, base/ISS em centavos e retenção, campos inválidos, provedor não configurado recusa emissão. Ferramenta nfse_draft somente calcula rascunho; sem persistência ou tela própria. Regras fiscais limitadas ao cenário implementado, não validam enquadramentos especiais nem município. Emissão real bloqueada: BLK-08.",
       "commit": null,
       "blocker": "BLK-08",
-      "executable": true,
+      "executable": false,
       "needsCredentialForHomologation": true
     },
     {

@@ -16,9 +16,13 @@ entrada em `BLOCKERS.md`, e o trabalho segue.
 9. Demais P1/P2 conforme backlog.
 
 ## Próxima tarefa executável
-**SEC-02** (exportação LGPD completa, expurgo por retenção, consentimentos, exclusão de colaborador sem apagar dados
-compartilhados) → **SEC-03** (rate limit/anti-replay restantes, testes de route handlers) → **OPS-01** → **HML-02**
-(auditoria independente) → adaptadores das tarefas com BLK (WA-06, MAIL-01, PAY-01, FIS-01, AG-03, AI-08, F1-07) → APP-01.
+**WA-06**: concluir segurança e integridade do upload pelo canal (RLS antes do Storage, limpeza de órfãos,
+concorrência, isolamento), depois planilhas e extração revisável. Permissão anterior ao upload e limpeza em
+falha já têm regressão dirigida. **HML-02**: execução independente encerrada sem relatório utilizável
+(entrega bloqueada pela ferramenta); auditoria ainda pendente, sem aprovação.
+Em seguida: pendências de **SEC-03**, **OPS-01** e adaptadores **MAIL-01**, **DRV-01**, **PAY-01/SAAS-02**,
+**AG-03**, **AI-08**, **F1-07**, **RES-01**, **APP-01**. FIS-01 tem validação local de rascunho testada,
+sem emissão real; WA-06 ainda não está completo.
 Fila real: `TASK_QUEUE.json` (gerada de `IMPLEMENTATION_STATUS.md` por `scripts/build-task-queue.mjs`).
 Concluídas em 30/11/2026: permissões individuais, F1-08, UX-02, AI-05, AI-07, SAAS-03, ADM-01, UX-05, UX-06, OF-05,
 AI-06, BIZ-01, BIZ-02, DOC-02, TRV-01, AUT-02, AUT-03, INS-01, FIN-14, SEC-01, F0-04 (docs).

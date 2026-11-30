@@ -8,6 +8,7 @@ import { consumeLinkCode, extractLinkCode, type InboundLinkResult } from "./veri
 import { enqueue } from "../jobs/queue";
 import { isEntitled } from "../billing/plans";
 import type { InboundMessage, MessagingProvider } from "./types";
+import { storeChannelDocument, type PutObject } from "../services/documents";
 
 export interface IngestDeps {
   db: Database;
@@ -16,6 +17,9 @@ export interface IngestDeps {
   modelFactory?: (name: string) => AiModel;
   google: GoogleGateway | null;
   now?: () => Date;
+  /** Storage para documentos recebidos (WA-06). Sem ele, o documento é recusado com aviso (nada é perdido em silêncio). */
+  putObject?: PutObject;
+  removeObject?: (path: string) => Promise<void>;
 }
 
 export interface IngestOutcome {
@@ -174,6 +178,22 @@ async function handleInbound(deps: IngestDeps, event: InboundMessage): Promise<R
         confirm: results.some((r) => r.status === "awaiting_confirmation"),
       };
     }
+  }
+
+  // WA-06: PDF/TXT enviado vira documento privado do titular no cofre (imagem continua indo à IA: foto de recibo).
+  if (event.type === "document") {
+    if (!deps.putObject || !deps.removeObject || !deps.provider.downloadMedia) return { text: "Recebi o arquivo, mas o armazenamento de documentos não está configurado. Envie pelo painel em Documentos." };
+    const m = await deps.provider.downloadMedia(event);
+    if (!m) return { text: "Não consegui baixar o arquivo enviado. Pode tentar novamente?" };
+    const stored = await storeChannelDocument(
+      deps.db, { userId: ctx.userId, workspaceId: ctx.workspaceId },
+      { fileName: event.fileName ?? "documento", declaredMime: m.mimeType.split(";")[0], bytes: new Uint8Array(Buffer.from(m.base64, "base64")), sourceMessageId: event.providerMessageId, source: "whatsapp" },
+      deps.putObject,
+      deps.removeObject,
+    );
+    if (stored.status === "rejected") return { text: `Não guardei o arquivo: ${stored.reason}` };
+    if (stored.status === "duplicate") return null; // reentrega do provedor: já respondido
+    return { text: `📄 Guardei "${stored.fileName}" em Documentos (privado). Para achar depois: "procura ${stored.fileName.replace(/.[a-z0-9]+$/i, "")}".` };
   }
 
   let media: { mimeType: string; base64: string } | undefined;

@@ -20,6 +20,7 @@ import { localDateString } from "@/lib/time";
 import { RELATIVE_DAYS, WEEKDAYS, resolveInstant, resolveLocalDate } from "./dates";
 import * as crm from "../services/crm";
 import * as accounts from "../services/accounts";
+import { buildNfseDraft } from "../fiscal/nfse";
 import * as biz from "../services/business-finance";
 
 /**
@@ -787,6 +788,37 @@ const toolList = [
       }
       const r = await accounts.transferBetweenAccounts(rt, { fromId: from.id, toId: to.id, amountCents: cents(a.amount), occurredOn: resolveLocalDate(rt.ctx, a), idempotencyKey: rt.idempotencyKey });
       return { summary: `${r.created ? "Transferência registrada" : "Transferência já registrada"}: ${formatCents(cents(a.amount))} de ${from.name} para ${to.name}. Não conta como despesa. Nada foi movimentado no banco.`, data: r };
+    },
+  }),
+  defineTool({
+    name: "nfse_draft",
+    description: "Monta e VALIDA um rascunho de NFS-e (CNPJ/CPF, código de serviço, ISS calculado pelo sistema). NÃO emite nota: a emissão não está disponível.",
+    schema: z.object({
+      provider_name: z.string().min(1).max(160), provider_tax_id: z.string().min(11).max(20),
+      customer_name: z.string().min(1).max(160), customer_tax_id: z.string().min(11).max(20),
+      service_code: z.string().max(6).describe("Item da lista LC 116, ex.: 01.07"),
+      description: z.string().min(1).max(2000),
+      amount,
+      iss_rate_pct: z.number().min(0).max(10).describe("Alíquota do ISS em %, ex.: 2.5"),
+      iss_withheld: z.boolean().optional(),
+    }),
+    risk: 1,
+    agent: "fiscal",
+    requiresConfirmation: () => false,
+    describe: () => "Validar rascunho de NFS-e",
+    async execute(a, rt) {
+      const { draft, issues } = buildNfseDraft({
+        provider: { name: a.provider_name, taxId: a.provider_tax_id },
+        customer: { name: a.customer_name, taxId: a.customer_tax_id },
+        serviceCode: a.service_code, description: a.description, amountCents: cents(a.amount),
+        issRateBp: Math.round(a.iss_rate_pct * 100), issWithheld: a.iss_withheld,
+        competenceDate: localDateString(rt.ctx.now, rt.ctx.timezone),
+      });
+      if (!draft) return { summary: `Rascunho com pendências: ${issues.map((i) => i.message).join(" ")}`, data: { issues } };
+      return {
+        summary: `Rascunho válido: serviço ${formatCents(draft.amountCents)}, base ${formatCents(draft.baseCents)}, ISS ${formatCents(draft.issCents)}${draft.issWithheld ? " (retido pelo tomador)" : ""}, líquido ${formatCents(draft.netCents)}. NENHUMA nota foi emitida: a emissão depende de provedor fiscal e certificado. Confirme alíquota e código com o contador.`,
+        data: { draft, emitted: false },
+      };
     },
   }),
   // ---------------------------------------------------------------- Empresa (BIZ-01/BIZ-02)

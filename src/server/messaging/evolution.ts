@@ -93,7 +93,8 @@ export class EvolutionProvider implements MessagingProvider {
       const m = d.message ?? {};
       const image = m.imageMessage as { mimetype?: string; caption?: string } | undefined;
       const audio = m.audioMessage as { mimetype?: string } | undefined;
-      const document = m.documentMessage as { mimetype?: string; caption?: string } | undefined;
+      const document = (m.documentMessage ?? (m.documentWithCaptionMessage as { message?: { documentMessage?: unknown } } | undefined)?.message?.documentMessage) as
+        { mimetype?: string; caption?: string; fileName?: string } | undefined;
       const text =
         (m.conversation as string | undefined) ??
         ((m.extendedTextMessage as { text?: string } | undefined)?.text) ??
@@ -101,17 +102,18 @@ export class EvolutionProvider implements MessagingProvider {
         ((m.listResponseMessage as { singleSelectReply?: { selectedRowId?: string } } | undefined)?.singleSelectReply?.selectedRowId) ??
         image?.caption ??
         document?.caption;
-      const mediaMime = (audio ?? image)?.mimetype?.split(";")[0];
+      const mediaMime = (audio ?? image ?? document)?.mimetype?.split(";")[0];
       events.push({
         provider: "evolution",
         providerMessageId: id,
         from,
         fromMe: Boolean(d.key?.fromMe),
-        type: audio ? "audio" : image ? "image" : text ? "text" : "other",
+        type: audio ? "audio" : image ? "image" : document ? "document" : text ? "text" : "other",
         text,
-        mediaRef: audio || image ? { id, mimeType: mediaMime } : undefined,
+        fileName: document?.fileName,
+        mediaRef: audio || image || document ? { id, mimeType: mediaMime } : undefined,
         // Com webhookBase64 a mídia já vem no evento; sem ela, downloadMedia busca na API.
-        inlineMedia: (audio || image) && typeof m.base64 === "string" && mediaMime ? { mimeType: mediaMime, base64: m.base64 } : undefined,
+        inlineMedia: (audio || image || document) && typeof m.base64 === "string" && mediaMime ? { mimeType: mediaMime, base64: m.base64 } : undefined,
         timestamp: d.messageTimestamp ? new Date(Number(d.messageTimestamp) * 1000) : new Date(),
       });
     }

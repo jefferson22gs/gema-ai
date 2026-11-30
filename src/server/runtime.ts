@@ -9,6 +9,8 @@ import { MetaCloudProvider } from "./messaging/meta";
 import type { MessagingProvider } from "./messaging/types";
 import { WhaileysProvider } from "./messaging/whaileys";
 import { PluggyProvider } from "./open-finance/pluggy";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import type { PutObject } from "./services/documents";
 
 /** Composição das dependências reais de produção (cada uma null quando não configurada). */
 export function googleConfig(): GoogleOAuthConfig | null {
@@ -72,4 +74,17 @@ export function aiModel() {
 
 export function aiModelFactory() {
   return getModelFactory();
+}
+
+/** Gravação no bucket privado `documents` (service role). undefined sem Supabase configurado. */
+export function documentStorage(): { put: PutObject; remove: (path: string) => Promise<void> } | undefined {
+  const admin = createSupabaseAdminClient();
+  if (!admin) return undefined;
+  return {
+    put: async (path, bytes, contentType) => !(await admin.storage.from("documents").upload(path, bytes, { contentType, upsert: false })).error,
+    remove: async (path) => {
+      const result = await admin.storage.from("documents").remove([path]);
+      if (result.error) throw new Error("Falha ao limpar arquivo não vinculado.");
+    },
+  };
 }

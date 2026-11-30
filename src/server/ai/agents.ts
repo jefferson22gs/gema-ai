@@ -82,8 +82,9 @@ export const AGENTS: AgentDefinition[] = [
   {
     key: "fiscal", name: "Fisco", title: "Agente fiscal",
     description: "Organização de notas fiscais e exportação para o contador. Emissão depende de provedor homologado.",
-    capabilities: ["Rascunho de NFS-e (planejado)"], instructions: "Nunca declare nota autorizada sem retorno do provedor.",
-    keywords: ["nota fiscal", "nfs", "nfe", "imposto", "contador", "xml"], status: "planned",
+    capabilities: ["Rascunho de NFS-e validado (sem emissão)", "Cálculo do ISS pelo sistema"],
+    instructions: "Nunca declare nota emitida ou autorizada: hoje só existe rascunho validado; a emissão depende de provedor fiscal e certificado. Alíquota e código de serviço devem ser confirmados com o contador.",
+    keywords: ["nota fiscal", "nfs", "nfe", "imposto", "contador", "xml", "iss"], status: "partial",
   },
   {
     key: "wealth", name: "Patrimônio", title: "Agente patrimonial",

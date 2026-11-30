@@ -29,7 +29,7 @@ Colunas: **Diferencial** = o que o GEMA faz além do observado publicamente; **L
 | Relatório PDF e Excel | F13 — /financas: "PDF para ler. Planilha para continuar o trabalho." · F14 — /como-usar: "manda um excel dos gastos por categoria" | PDF, XLSX e CSV gerados sem dependências externas, sob RLS e permissão `reports.export`, auditados | Testada | `tests/unit/report-formats.test.ts`, `tests/db/monthly-report.test.ts` | Proteção contra CSV/fórmula injection | Envio do arquivo pelo WhatsApp depende de mídia (WA-06) |
 | Lançamento por texto e áudio | F15 — /financas: "Mande o almoço por mensagem, o abastecimento por áudio" | Chat e WhatsApp com várias despesas por mensagem, sem duplicar em reenvio; valores BR ("1.200", "85,90") | Testada | `tests/ai/assistant.test.ts`, `tests/unit/time-money.test.ts`, `tests/integrations/whatsapp.test.ts` | Plano multi-etapa com rastreio por ação (AI-05) | Gemini real não homologado (BLK-04) |
 | Lançamento por foto | F15 — /financas: "Mande o almoço por mensagem, o abastecimento por áudio" | Extração com revisão (`/api/documents/[id]/extract`) | Implementada | `tests/integrations/evolution.test.ts` (só recebimento) | Extração nunca grava sem revisão | Conversão "um clique" em lançamento e teste da extração pendentes |
-| Entrada por PDF e planilha pelo WhatsApp | F16 — home: "Texto / Áudio / Foto / PDF / Planilha" | Upload pelo painel; mídia recebida no WhatsApp ainda não vira documento | Pendente | — | — | WA-06 (depende de DOC-02) |
+| Entrada por PDF e planilha pelo WhatsApp | F16 — home: "Texto / Áudio / Foto / PDF / Planilha" | PDF/TXT enviado no WhatsApp vai para Documentos (privado), tipo pelo conteúdo, sem duplicar | Testada | `tests/integrations/whatsapp-documents.test.ts` | Confirmação na conversa; respeita plano e permissões | Planilha (XLSX/CSV) ainda não é aceita; homologação real depende do BLK-03 |
 | Contas recorrentes | F17 — /financas: "Contas recorrentes e vencimentos organizados." | Detecção de recorrências (`recurring_candidates`) exibida no fluxo | Testada | `tests/unit/finance-engine.test.ts` | Sugere, não cria sozinho | Lançamento automático da recorrência não existe |
 | Valores a receber | F18 — /financas: "Valores a receber acompanhados até a baixa." | Receitas pendentes; no workspace empresa, títulos a receber com baixa parcial e estorno | Testada | `tests/db/business-finance.test.ts` | Baixa idempotente, saldo mantido pelo banco | — |
 | Transferência entre contas | F19 — /como-usar: "transferi 500 da Nubank pra Caixa" | `/app/financas/contas` e ferramenta `transfer_between_accounts`: duas pernas neutras, só entre contas próprias; não é despesa nem receita | Testada | `tests/db/accounts-transfer.test.ts` | Idempotente; recusa conta conectada (o extrato já traz) | Não movimenta dinheiro no banco (por política) |
@@ -69,7 +69,7 @@ Colunas: **Diferencial** = o que o GEMA faz além do observado publicamente; **L
 |---|---|---|---|---|---|---|
 | CRM (clientes, pipeline, propostas) | — (o concorrente não mostra CRM) | `/app/crm`: leads/clientes, pipeline configurável, propostas numeradas com total recalculado no banco; ferramentas de IA de pipeline e cadastro | Testada | `tests/db/crm.test.ts`, `tests/unit/proposal.test.ts`, `tests/ai/business-tools.test.ts` | Diferencial | PDF/envio da proposta não existe |
 | Contas a pagar/receber e DRE | — | `/app/empresa/financeiro`: títulos, baixa parcial, estorno, centros de custo, DRE por competência e caixa | Testada | `tests/db/business-finance.test.ts`, `tests/unit/dre.test.ts` | Separado do financeiro pessoal dos membros | Gerencial; não substitui contabilidade |
-| Emissão de NFS-e | N1 — ajuda/16733392: "emite notas fiscais de serviço eletrônicas (NFS-e) direto do painel" | Não existe | Bloqueada externamente | — | Nunca declara nota autorizada sem retorno do provedor | Provedor fiscal + certificado A1 (BLK-08) |
+| Emissão de NFS-e | N1 — ajuda/16733392: "emite notas fiscais de serviço eletrônicas (NFS-e) direto do painel" | Rascunho validado (CPF/CNPJ, código de serviço, ISS em centavos) pela conversa (ferramenta `nfse_draft`); sem tela própria; emissão recusada pelo provedor padrão | Testada | `tests/unit/nfse-draft.test.ts` | Nunca declara nota autorizada sem número e protocolo do provedor | Provedor fiscal + certificado A1 (BLK-08) |
 | Perfil fiscal, PDF/XML, envio, rejeição | N2 — /notas-fiscais: "Envie os dados da empresa, o cartão CNPJ ou o contrato social." · N3 — /notas-fiscais: "disponível em PDF e XML" · N4/N4b — /operacao: "Manda a nota de R$ 1.280 do Rafael para a Ana do financeiro." · N5/N6/N7 — /notas-fiscais: "Se houver uma rejeição, explica o motivo" | Não existe | Pendente | — | — | Depende do FIS-01/BLK-08 |
 
 ## Pesquisa
@@ -118,7 +118,7 @@ Colunas: **Diferencial** = o que o GEMA faz além do observado publicamente; **L
 ## Lacunas abertas (fila, ordem de prioridade)
 
 Itens sem dependência externa que entram na fila de execução (`TASK_QUEUE.json`):
-1. **WA-06**: foto/PDF/planilha recebidos no WhatsApp viram documento do cofre (depende de credencial para homologar).
+1. **Planilha pelo WhatsApp** (XLSX/CSV → importação de extrato).
 2. **Avisar participantes ao remarcar** (A6): opção explícita de `sendUpdates=all`, com confirmação.
 3. **Linha do tempo de atividades do usuário** (O6).
 4. **Categorias próprias pela IA** (F8) e **gráficos salvos** (F10).

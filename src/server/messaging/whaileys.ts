@@ -107,15 +107,19 @@ export class WhaileysProvider implements MessagingProvider {
     const mime = p.media?.mimetype;
     const hasAudio = "audioMessage" in msg;
     const hasImage = "imageMessage" in msg;
-    const inlineMedia = p.media?.data && mime && (hasAudio || hasImage) ? { mimeType: mime.split(";")[0], base64: p.media.data } : undefined;
+    const doc = (msg.documentMessage ?? (msg.documentWithCaptionMessage as { message?: { documentMessage?: unknown } } | undefined)?.message?.documentMessage) as
+      { fileName?: string; caption?: string } | undefined;
+    const hasDocument = Boolean(doc);
+    const inlineMedia = p.media?.data && mime && (hasAudio || hasImage || hasDocument) ? { mimeType: mime.split(";")[0], base64: p.media.data } : undefined;
 
     const event: InboundMessage = {
       provider: this.name,
       providerMessageId: id,
       from,
       fromMe: Boolean(p.key?.fromMe),
-      type: interactive ? "interactive_reply" : hasAudio ? "audio" : hasImage ? "image" : text ? "text" : "other",
-      text,
+      type: interactive ? "interactive_reply" : hasAudio ? "audio" : hasImage ? "image" : hasDocument ? "document" : text ? "text" : "other",
+      text: text ?? doc?.caption,
+      fileName: doc?.fileName,
       inlineMedia,
       timestamp: new Date(this.now()),
     };

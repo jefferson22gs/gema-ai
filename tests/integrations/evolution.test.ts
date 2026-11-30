@@ -56,7 +56,8 @@ describe("webhook Evolution (x-evo-secret)", () => {
     expect(await p.downloadMedia(audio.events[0])).toEqual({ mimeType: "audio/ogg", base64: "QVVE" });
 
     const doc = await p.receive(upsert(msg("P", { documentMessage: { mimetype: "application/pdf", caption: "contrato" } })), h());
-    expect(doc.events[0]).toMatchObject({ type: "text", text: "contrato" });
+    // WA-06: documento é "document" (vai ao cofre), com a legenda como texto e referência para baixar.
+    expect(doc.events[0]).toMatchObject({ type: "document", text: "contrato", mediaRef: { id: "P", mimeType: "application/pdf" } });
   });
 
   it("remetente @lid usa remoteJidAlt/senderPn; sem alternativa é descartado", async () => {

@@ -11,7 +11,9 @@ export interface InboundMessage {
   from: string;
   /** Mensagem enviada pela própria conta/bot (nunca deve ser processada — evita loop). */
   fromMe: boolean;
-  type: "text" | "audio" | "image" | "interactive_reply" | "other";
+  type: "text" | "audio" | "image" | "document" | "interactive_reply" | "other";
+  /** Nome do arquivo enviado (documentos: PDF, TXT). */
+  fileName?: string;
   text?: string;
   /** Referência de mídia específica do provedor (baixada somente se necessário). */
   mediaRef?: { id: string; mimeType?: string };

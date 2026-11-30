@@ -54,6 +54,7 @@ Agentes com status `planned` não assumem pedidos até terem ferramentas reais.
 | `add_shopping_items` | não | Risco 1; cria a lista se não existir; item pendente igual não duplica (soma quantidade) |
 | `add_checklist_item` | não | Item no checklist de uma tarefa; concluir exige checklist completo e dependência concluída |
 | `transfer_between_accounts` | se ≥ R$ 5.000 | Risco 2; **registra** transferência já feita entre contas próprias cadastradas (não movimenta banco); neutra no resultado; idempotente |
+| `nfse_draft` | não | Risco 1 (agente Fisco); valida rascunho e calcula ISS em `src/server/fiscal/nfse.ts`; **nunca emite** |
 | `crm_pipeline_summary`, `crm_find_account`, `biz_list_overdue`, `biz_dre` | não | Risco 1 (agente Negócio), só em workspace empresa/profissional e com permissão `crm.read`/`finance.read`; valores e DRE calculados pelo sistema |
 | `crm_create_lead` | não | Risco 2; cria lead e, opcionalmente, oportunidade com valor |
 | `biz_create_title` | se ≥ R$ 5.000 | Risco 2; conta a pagar/receber, idempotente. Baixa, cancelamento e envio de proposta só pelo painel |

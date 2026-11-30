@@ -153,6 +153,10 @@
   callbacks de login limitados; redirecionamento pós-login aceita só caminhos internos bem formados.
 - Super Admin: jobs mortos da fila visíveis (sem o conteúdo, que pode ter dados pessoais) com botão de reprocessar
   auditado; tela de erro própria do painel.
+- Documentos pelo WhatsApp: PDF ou TXT enviado ao GEMA vai para Documentos (privado), com confirmação na conversa.
+  O tipo é conferido pelo conteúdo, valem o limite do plano e as permissões; reenvio do provedor não duplica.
+- Rascunho de NFS-e validado pelo sistema (CPF/CNPJ, código de serviço, ISS em centavos, retenção), também pela
+  conversa. **Nenhuma nota é emitida**: a emissão depende de provedor fiscal e certificado digital (BLK-08).
 - Documentação: ERD, rotas, API, modelo de ameaças, LGPD (a revisar por jurídico), custos, integrações e manuais.
 
 ### 20/11/2026

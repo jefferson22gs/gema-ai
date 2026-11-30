@@ -3,7 +3,23 @@
 Ambiente: Windows, Node 26.13, sem credenciais de provedores. Integrações externas testadas por
 **mocks de contrato apenas nos testes**. Banco: Postgres real (PGlite/WASM) aplicando as migrations do repositório.
 
-## Resultados
+## Verificação mais recente — WA-06 parcial e FIS-01
+
+Pipeline local concluído: **581 testes unitários/integração e 50 E2E aprovados**; lint, typecheck e build
+com código de saída 0. Evidência local: `.pipeline-out.txt` (arquivo temporário, não versionado).
+Os resultados abaixo são históricos, não a contagem atual.
+
+- WA-06: cinco testes novos em `tests/integrations/whatsapp-documents.test.ts`; teste de documento Evolution
+  atualizado para o novo tipo `document`. Storage e provedores simulados somente nos testes.
+- FIS-01: cinco testes em `tests/unit/nfse-draft.test.ts`; rascunho local, sem emissão ou homologação fiscal.
+- Pendências WA-06: planilhas, extração integrada, isolamento específico e limpeza de uploads órfãos.
+- HML-02: a execução independente terminou sem relatório utilizável; a ferramenta bloqueou a entrega.
+  Não houve parecer final nem aprovação. A auditoria permanece pendente.
+- O pipeline inclui checagem de permissão antes do upload e limpeza do objeto após falha.
+  Verificação dirigida anterior: 13 testes de WhatsApp/Evolution aprovados e typecheck sem erros.
+- Nenhuma integração promovida a Sandbox ou Homologada por esses testes locais.
+
+## Resultados históricos
 
 | Etapa | Comando | Resultado |
 |---|---|---|

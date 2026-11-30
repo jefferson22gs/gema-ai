@@ -56,6 +56,7 @@ export class MetaCloudProvider implements MessagingProvider {
           const msg = m as {
             id: string; from: string; timestamp?: string; type: string;
             text?: { body?: string }; audio?: { id: string; mime_type?: string }; image?: { id: string; mime_type?: string; caption?: string };
+            document?: { id: string; mime_type?: string; caption?: string; filename?: string };
             interactive?: { button_reply?: { id: string; title: string }; list_reply?: { id: string; title: string } };
             button?: { text?: string };
           };
@@ -65,9 +66,10 @@ export class MetaCloudProvider implements MessagingProvider {
             providerMessageId: msg.id,
             from: `+${msg.from.replace(/\D/g, "")}`,
             fromMe: false,
-            type: msg.type === "text" ? "text" : msg.type === "audio" ? "audio" : msg.type === "image" ? "image" : interactive || msg.button ? "interactive_reply" : "other",
-            text: msg.text?.body ?? interactive?.title ?? msg.button?.text ?? msg.image?.caption,
-            mediaRef: msg.audio ? { id: msg.audio.id, mimeType: msg.audio.mime_type } : msg.image ? { id: msg.image.id, mimeType: msg.image.mime_type } : undefined,
+            type: msg.type === "text" ? "text" : msg.type === "audio" ? "audio" : msg.type === "image" ? "image" : msg.type === "document" ? "document" : interactive || msg.button ? "interactive_reply" : "other",
+            text: msg.text?.body ?? interactive?.title ?? msg.button?.text ?? msg.image?.caption ?? msg.document?.caption,
+            fileName: msg.document?.filename,
+            mediaRef: msg.audio ? { id: msg.audio.id, mimeType: msg.audio.mime_type } : msg.image ? { id: msg.image.id, mimeType: msg.image.mime_type } : msg.document ? { id: msg.document.id, mimeType: msg.document.mime_type } : undefined,
             timestamp: msg.timestamp ? new Date(Number(msg.timestamp) * 1000) : new Date(),
           });
         }

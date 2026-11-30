@@ -5,7 +5,7 @@ import { DEFAULT_TIMEZONE } from "@/lib/time";
 import { refreshRecurringCandidates } from "../services/planning";
 import { takeSnapshot } from "../services/patrimony";
 import { syncConnection } from "../open-finance/sync";
-import { aiModel, aiModelFactory, bankProvider, evolutionProvider, googleGateway, metaProvider, whaileysProvider } from "../runtime";
+import { aiModel, aiModelFactory, bankProvider, documentStorage, evolutionProvider, googleGateway, metaProvider, whaileysProvider } from "../runtime";
 import { enqueue } from "./queue";
 import { processInboundEvent } from "../messaging/ingest";
 import { DOCUMENT_JOB_HANDLERS } from "./document-handlers";
@@ -29,7 +29,8 @@ export const JOB_HANDLERS: Record<string, JobHandler> = {
     const provider = providerByName(payload.provider);
     if (!provider) throw new Error(`canal ${String(payload.provider)} não configurado`);
     const raw = payload.event as InboundMessage & { timestamp: string };
-    await processInboundEvent({ db, provider, model: aiModel(), modelFactory: aiModelFactory(), google: googleGateway() }, { ...raw, timestamp: new Date(raw.timestamp) });
+    const storage = documentStorage();
+    await processInboundEvent({ db, provider, model: aiModel(), modelFactory: aiModelFactory(), google: googleGateway(), putObject: storage?.put, removeObject: storage?.remove }, { ...raw, timestamp: new Date(raw.timestamp) });
   },
   /** Sincronização de uma conexão Open Finance (inicial, webhook, manual ou agendada). */
   "open_finance.sync": async (payload) => {

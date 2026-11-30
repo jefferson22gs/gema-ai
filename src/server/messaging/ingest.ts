@@ -13,6 +13,7 @@ export interface IngestDeps {
   db: Database;
   provider: MessagingProvider;
   model: AiModel | null;
+  modelFactory?: (name: string) => AiModel;
   google: GoogleGateway | null;
   now?: () => Date;
 }
@@ -185,7 +186,7 @@ async function handleInbound(deps: IngestDeps, event: InboundMessage): Promise<R
 
   try {
     const result = await handleUserMessage(
-      { db: deps.db, ctx, model: deps.model, google: deps.google, assistantName: owner.assistant_name },
+      { db: deps.db, ctx, model: deps.model, modelFactory: deps.modelFactory, google: deps.google, assistantName: owner.assistant_name },
       { text: text || undefined, media, provider: channelProvider(deps.provider.name), providerMessageId: event.providerMessageId },
     );
     if (result.duplicate) return null; // já respondido anteriormente

@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import { cancelExecution, confirmExecution } from "@/server/ai/executor";
 import { MAX_TEXT_CHARS, handleUserMessage } from "@/server/ai/orchestrator";
 import { clientIp, errorResponse, json, rateLimit, sameOrigin } from "@/server/http";
-import { aiModel, googleGateway } from "@/server/runtime";
+import { aiModel, aiModelFactory, googleGateway } from "@/server/runtime";
 import { actorContext, getSession } from "@/server/session";
 
 const body = z.discriminatedUnion("action", [
@@ -36,7 +36,7 @@ export async function POST(req: Request) {
     if (input.action === "cancel") return json({ cancelled: await cancelExecution({ db, ctx, google }, input.executionId) });
     if (!input.text?.trim() && !input.media) return json({ error: "Mensagem vazia." }, 400);
     const result = await handleUserMessage(
-      { db, ctx, model: aiModel(), google, assistantName: session.profile.assistant_name },
+      { db, ctx, model: aiModel(), modelFactory: aiModelFactory(), google, assistantName: session.profile.assistant_name },
       { text: input.text, media: input.media, provider: "dashboard", providerMessageId: `${session.userId}:${input.clientMessageId}`, conversationId: input.conversationId },
     );
     return json(result);

@@ -103,6 +103,26 @@ export async function billingEvents() {
   );
 }
 
+/** AI-07: custo e volume por agente/modelo (30 dias), a partir de ai_usage. */
+export async function aiCostByAgent() {
+  return db.asService((q) =>
+    q.query<{ agent: string; model: string; calls: number; failures: number; input_tokens: number; output_tokens: number; cost_usd: number; avg_latency_ms: number | null }>(
+      `select coalesce(agent, 'não identificado') as agent, model, count(*)::int as calls, count(*) filter (where not succeeded)::int as failures,
+         sum(input_tokens)::bigint as input_tokens, sum(output_tokens)::bigint as output_tokens,
+         round(sum(estimated_cost_usd)::numeric, 4)::float8 as cost_usd, round(avg(latency_ms))::int as avg_latency_ms
+       from ai_usage where created_at > now() - interval '30 days' group by 1, 2 order by cost_usd desc`,
+    ),
+  );
+}
+
+export async function aiModelRoutes() {
+  return db.asService((q) =>
+    q.query<{ id: number; agent: string; task_kind: string; model: string; input_price_per_mtok: number | null; output_price_per_mtok: number | null; active: boolean }>(
+      "select id, agent, task_kind, model, input_price_per_mtok::float8, output_price_per_mtok::float8, active from ai_model_routes order by agent, task_kind",
+    ),
+  );
+}
+
 export async function featureFlags() {
   return db.asService((q) => q.query<{ key: string; description: string; enabled: boolean }>("select key, description, enabled from feature_flags order by key"));
 }

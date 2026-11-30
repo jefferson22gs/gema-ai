@@ -73,15 +73,14 @@ export class GeminiModel implements AiModel {
   }
 }
 
-/** Custo estimado em USD com preços configuráveis por milhão de tokens (ver docs/AI_TOOLS.md). */
-export function estimateCostUsd(usage: ModelOutput["usage"]): number {
-  const inPrice = Number(process.env.GEMINI_PRICE_INPUT_PER_MTOK ?? "0.30");
-  const outPrice = Number(process.env.GEMINI_PRICE_OUTPUT_PER_MTOK ?? "2.50");
-  return (usage.inputTokens * inPrice + usage.outputTokens * outPrice) / 1_000_000;
-}
-
 export function getDefaultModel(): AiModel | null {
   const key = process.env.GEMINI_API_KEY?.trim();
   if (!key) return null;
   return new GeminiModel(key, process.env.GEMINI_MODEL?.trim() || "gemini-flash-latest");
+}
+
+/** Fábrica para roteamento por agente (AI-07): mesmo provedor e chave, outro modelo. */
+export function getModelFactory(): ((name: string) => AiModel) | undefined {
+  const key = process.env.GEMINI_API_KEY?.trim();
+  return key ? (name: string) => new GeminiModel(key, name) : undefined;
 }

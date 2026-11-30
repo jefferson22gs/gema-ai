@@ -1,7 +1,7 @@
 import "server-only";
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
-import { getDefaultModel } from "./ai/model";
+import { getDefaultModel, getModelFactory } from "./ai/model";
 import { GoogleApiGateway } from "./integrations/google/gateway";
 import type { GoogleOAuthConfig } from "./integrations/google/oauth";
 import { EvolutionProvider } from "./messaging/evolution";
@@ -68,4 +68,8 @@ export function primaryWhatsApp(): MessagingProvider | null {
 
 export function aiModel() {
   return getDefaultModel();
+}
+
+export function aiModelFactory() {
+  return getModelFactory();
 }

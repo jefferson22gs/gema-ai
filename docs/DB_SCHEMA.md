@@ -17,6 +17,7 @@ Migrations em `supabase/migrations/` (ordem lexical):
 | `20261129000002_shared_expenses.sql` | `shared_expenses`, `shared_expense_shares`, `settlements`; leitura só por quem pagou/participa; `register_shared_expense()` (só quem pagou, membros válidos, soma exata, idempotente, notifica participantes); acerto: só o pagador cria e só quem recebe confirma (trigger notifica) |
 | `20261129000003_habits.sql` | `habits` (diário ou semanal com meta 1–7) e `habit_logs` (um por dia; só o dono registra, sem data futura) |
 | `20261129000004_member_permissions.sql` | módulos `shared_expenses`/`shopping` na matriz; Familiar sem `finance.write`; `set_member_permissions()` (validada, auditada, sem autoedição, gestão só pelo proprietário) e `member_effective_permissions()`; cliente não grava mais `workspace_members.permissions` diretamente |
+| `20261130000001_ai_plans_routing.sql` | `ai_usage.agent/task_kind/plan_id`; `ai_model_routes` (só service role); `execution_plans` e `execution_plan_steps` (leitura só do titular; escrita só pelo servidor); `cancel_execution_plan()` |
 | `20261127000005_saas_plans.sql` | `plan_features` (catálogo de entitlements; `core` nunca bloqueia), colunas de plano (anual, teste, ativo, destaque, tipos de workspace), plano `business`, `coupons` (só service role), `plan_addons`/`subscription_addons`, `app.entitled()`, `app.plan_limit()` (plano + add-ons), trigger que sincroniza `workspaces.plan_id` com a assinatura, `create_workspace`/novo usuário com trial do plano |
 
 ## Convenções

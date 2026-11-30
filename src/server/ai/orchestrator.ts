@@ -4,7 +4,9 @@ import type { ActorContext } from "../context";
 import type { GoogleGateway } from "../integrations/google/types";
 import { routeAgent, toolsForAgent, type AgentDefinition } from "./agents";
 import { executeToolCalls, type ExecutionOutcome } from "./executor";
-import { estimateCostUsd, type AiModel } from "./model";
+import type { AiModel } from "./model";
+import { createPlan, finishPlan, planCalls, recordStep, type StepStatus } from "./plans";
+import { costUsd, loadRoutes, newTraceId, pickRoute, resolveModel, type TaskKind } from "./routing";
 import type { AgentKey } from "./tools";
 
 export const MAX_TEXT_CHARS = 4000;
@@ -40,6 +42,8 @@ export interface OrchestratorDeps {
   model: AiModel | null;
   google: GoogleGateway | null;
   assistantName?: string;
+  /** Cria cliente para outro modelo (roteamento por agente, AI-07). Sem fábrica, usa sempre `model`. */
+  modelFactory?: (name: string) => AiModel;
 }
 
 export function systemInstruction(ctx: ActorContext, assistantName = "Gema", agent?: AgentDefinition): string {
@@ -216,10 +220,15 @@ export async function handleUserMessage(deps: OrchestratorDeps, msg: IncomingUse
   // Roteamento de agente: mídia (áudio/imagem) pode conter vários pedidos ⇒ orquestrador.
   const agent = msg.media ? routeAgent(undefined, msg.agent) : routeAgent(text, msg.agent);
   const allowedTools = agent.key === "orchestrator" ? undefined : toolsForAgent(agent.key);
+  // AI-07: modelo e preço escolhidos por agente/tarefa (rotas editáveis no Super Admin).
+  const taskKind: TaskKind = msg.media ? "multimodal" : "chat";
+  const route = pickRoute(await loadRoutes(db).catch(() => []), agent.key, taskKind);
+  const model = resolveModel(deps.model, route, deps.modelFactory);
+  const traceId = newTraceId();
   const started = Date.now();
   let output;
   try {
-    output = await deps.model.generate({
+    output = await model.generate({
       systemInstruction: systemInstruction(ctx, deps.assistantName, agent),
       history: history.reverse().map((h) => ({ role: h.role === "user" ? "user" as const : "model" as const, text: h.content })),
       text: text ?? "Transcreva o áudio/imagem e execute as ações solicitadas pelo titular.",
@@ -228,8 +237,8 @@ export async function handleUserMessage(deps: OrchestratorDeps, msg: IncomingUse
     });
   } catch {
     await db.asService((q) =>
-      q.query("insert into ai_usage (workspace_id, user_id, model, operation, succeeded, latency_ms) values ($1, $2, $3, 'chat', false, $4)", [
-        ctx.workspaceId, ctx.userId, deps.model!.name, Date.now() - started,
+      q.query("insert into ai_usage (workspace_id, user_id, model, operation, succeeded, latency_ms, agent, task_kind) values ($1, $2, $3, 'chat', false, $4, $5, $6)", [
+        ctx.workspaceId, ctx.userId, model.name, Date.now() - started, agent.key, taskKind,
       ]),
     );
     const reply = "Não consegui falar com o serviço de IA agora. Nenhuma ação foi executada. Tente novamente em instantes.";
@@ -237,21 +246,49 @@ export async function handleUserMessage(deps: OrchestratorDeps, msg: IncomingUse
     return { conversationId: stored.conversationId, reply, outcomes: [], duplicate: false };
   }
 
+  // AI-05: 2+ ações viram plano rastreável (passos, dependências, cancelamento, trace).
+  const calls = planCalls(output.functionCalls.slice(0, 10));
+  const planId = calls.length > 1
+    ? await createPlan(db, ctx, { conversationId: stored.conversationId, messageId: stored.messageId, agent: agent.key, request: text ?? "[mídia]", traceId, steps: calls })
+    : null;
+
   await db.asService((q) =>
     q.query(
-      `insert into ai_usage (workspace_id, user_id, model, operation, input_tokens, output_tokens, estimated_cost_usd, latency_ms)
-       values ($1, $2, $3, $4, $5, $6, $7, $8)`,
-      [ctx.workspaceId, ctx.userId, output.model, `${msg.media ? "multimodal" : "chat"}:${agent.key}`, output.usage.inputTokens, output.usage.outputTokens,
-        estimateCostUsd(output.usage), Date.now() - started],
+      `insert into ai_usage (workspace_id, user_id, model, operation, input_tokens, output_tokens, estimated_cost_usd, latency_ms, agent, task_kind, plan_id)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+      [ctx.workspaceId, ctx.userId, output.model, `${taskKind}:${agent.key}`, output.usage.inputTokens, output.usage.outputTokens,
+        costUsd(output.usage, route), Date.now() - started, agent.key, taskKind, planId],
     ),
   );
 
-  const outcomes = await executeToolCalls(
-    { db, ctx, google: deps.google, conversationId: stored.conversationId, messageId: stored.messageId, allowedTools },
-    output.functionCalls.slice(0, 10),
-    `${msg.provider}:${msg.providerMessageId}`,
-  );
+  const execDeps = { db, ctx, google: deps.google, conversationId: stored.conversationId, messageId: stored.messageId, allowedTools };
+  const baseKey = `${msg.provider}:${msg.providerMessageId}`;
+  let outcomes: ExecutionOutcome[];
+  if (!planId) {
+    outcomes = await executeToolCalls(execDeps, calls, baseKey);
+  } else {
+    outcomes = [];
+    const statuses: StepStatus[] = [];
+    for (const [i, call] of calls.entries()) {
+      const dep = call.dependsOn;
+      if (dep !== undefined && statuses[dep] !== "succeeded") {
+        const skipped: ExecutionOutcome = { executionId: null, tool: call.name, status: "failed", message: `Não executado: depende do passo ${dep + 1}, que não foi concluído.` };
+        outcomes.push(skipped);
+        statuses.push("skipped");
+        await recordStep(db, planId, i, "skipped", skipped);
+        continue;
+      }
+      await recordStep(db, planId, i, "running");
+      // Chave estável por passo: reprocessar a mesma mensagem não repete ações já feitas.
+      const [o] = await executeToolCalls(execDeps, [call], `${baseKey}:plan:${i}`);
+      const st: StepStatus = o.status === "succeeded" ? "succeeded" : o.status === "awaiting_confirmation" ? "awaiting_confirmation" : o.status === "cancelled" ? "cancelled" : "failed";
+      outcomes.push(o);
+      statuses.push(st);
+      await recordStep(db, planId, i, st, o);
+    }
+    await finishPlan(db, planId, statuses);
+  }
   const reply = composeReply(outcomes, output.text);
-  await saveReply(reply, { agent: agent.key, outcomes: outcomes.map((o) => ({ tool: o.tool, status: o.status, executionId: o.executionId })) });
+  await saveReply(reply, { agent: agent.key, trace_id: traceId, plan_id: planId, outcomes: outcomes.map((o) => ({ tool: o.tool, status: o.status, executionId: o.executionId })) });
   return { conversationId: stored.conversationId, reply, outcomes, duplicate: false, agent: { key: agent.key, name: agent.name, title: agent.title } };
 }

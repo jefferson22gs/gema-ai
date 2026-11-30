@@ -8,6 +8,7 @@ import { db } from "@/lib/db";
 import { formatDateTime } from "@/lib/time";
 import { AGENT_BY_KEY } from "@/server/ai/agents";
 import { confirmExecution, rejectExecution } from "@/server/ai/executor";
+import { cancelPlan, listPlans } from "@/server/ai/plans";
 import type { AgentKey } from "@/server/ai/tools";
 import { googleGateway } from "@/server/runtime";
 import { actorContext, requireSession } from "@/server/session";
@@ -39,6 +40,63 @@ async function decide(form: FormData) {
   if (form.get("decision") === "approve") await confirmExecution(deps, id);
   else await rejectExecution(deps, id);
   refresh();
+}
+
+async function cancelPlanAction(form: FormData) {
+  "use server";
+  const s = await requireSession();
+  await cancelPlan(db, actorContext(s), z.string().uuid().parse(form.get("id")));
+  refresh();
+}
+
+const PLAN_STATUS: Record<string, { label: string; tone: "neutral" | "success" | "warning" | "danger" | "gold" }> = {
+  running: { label: "Em execução", tone: "gold" },
+  awaiting_confirmation: { label: "Aguardando aprovação", tone: "warning" },
+  completed: { label: "Concluído", tone: "success" },
+  partial: { label: "Parcial", tone: "warning" },
+  failed: { label: "Falhou", tone: "danger" },
+  cancelled: { label: "Cancelado", tone: "neutral" },
+};
+const STEP_LABEL: Record<string, string> = {
+  pending: "pendente", running: "executando", succeeded: "feito", failed: "falhou", awaiting_confirmation: "aguarda aprovação", skipped: "pulado", cancelled: "cancelado",
+};
+
+async function Plans() {
+  const s = await requireSession();
+  const ctx = actorContext(s);
+  const plans = await listPlans(db, ctx, 15);
+  if (!plans.length) return null;
+  return (
+    <Card>
+      <CardHeader title="Pedidos com várias ações" description="Quando você pede várias coisas de uma vez, a GEMA monta um plano. Um passo que depende de outro que falhou não é executado." />
+      <CardBody>
+        <ul className="space-y-3">
+          {plans.map((p) => (
+            <li key={p.id} className="rounded-lg border border-border p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="min-w-0 text-sm">“{p.request_text.slice(0, 140)}”</p>
+                <Badge tone={PLAN_STATUS[p.status]?.tone ?? "neutral"}>{PLAN_STATUS[p.status]?.label ?? p.status}</Badge>
+              </div>
+              <ol className="mt-2 space-y-1 text-xs text-muted">
+                {p.steps.map((st) => (
+                  <li key={st.position}>
+                    {st.position + 1}. {st.tool_name} — {STEP_LABEL[st.status] ?? st.status}
+                    {st.depends_on !== null ? ` (depende do ${st.depends_on + 1})` : ""}{st.message ? ` · ${st.message}` : ""}
+                  </li>
+                ))}
+              </ol>
+              <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-subtle">
+                <span>{formatDateTime(p.created_at, ctx.timezone)} · rastreio {p.trace_id.slice(0, 8)}</span>
+                {p.status === "running" || p.status === "awaiting_confirmation" ? (
+                  <form action={cancelPlanAction}><input type="hidden" name="id" value={p.id} /><Button size="sm" variant="secondary">Cancelar passos restantes</Button></form>
+                ) : null}
+              </div>
+            </li>
+          ))}
+        </ul>
+      </CardBody>
+    </Card>
+  );
 }
 
 interface Row {
@@ -127,6 +185,7 @@ export default function AprovacoesPage() {
     <>
       <PageHeader title="Central de aprovações" description="Pagamentos, transferências e investimentos nunca são executados pelo assistente." />
       <Suspense fallback={<Skeleton className="h-96" />}><Approvals /></Suspense>
+      <div className="mt-6"><Suspense fallback={null}><Plans /></Suspense></div>
     </>
   );
 }

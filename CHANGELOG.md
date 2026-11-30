@@ -91,6 +91,11 @@
 - Tema "do sistema" (além de escuro e claro), acompanhando o aparelho em tempo real.
 - **Correção**: o botão de tema podia ser clicado antes de o JavaScript carregar e o clique se perdia (teste E2E
   intermitente). Agora fica inerte até a página hidratar.
+- Pedidos com várias ações viram um plano (AI-05): passos com status, dependência entre passos (um passo que depende de
+  outro que falhou não é executado), rastreio por `trace_id`, reenvio sem duplicar e cancelamento dos passos restantes
+  pela Central de Aprovações.
+- Roteamento de modelo por agente e tipo de tarefa (AI-07), configurável no Super Admin (IA e custos), com preço por
+  modelo; uso de IA registra agente e tarefa; painel de custo, falhas e latência por agente nos últimos 30 dias.
 
 ### 20/11/2026
 - Canal Whaileys com botões ✅ Confirmar/Cancelar (`7009035`).

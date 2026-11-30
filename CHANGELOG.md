@@ -147,6 +147,10 @@
 - Expurgo por retenção pronto (conversas além do prazo do workspace, IPs, tentativas de vinculação, corpo de webhooks,
   itens excluídos há 30 dias; respeita retenção legal de documentos). Nasce **desligado**: ligar no Super Admin após
   revisão jurídica dos prazos.
+- **Correção crítica**: "Exportar meus dados" e "Excluir conta" falhariam no banco real (o mesmo parâmetro era usado
+  como id e como texto na auditoria). Encontrado ao testar os handlers de rota de verdade.
+- **Segurança**: webhooks de Open Finance, cobrança e e-mail com limite por IP e bloqueio após 20 falhas de assinatura;
+  callbacks de login limitados; redirecionamento pós-login aceita só caminhos internos bem formados.
 - Documentação: ERD, rotas, API, modelo de ameaças, LGPD (a revisar por jurídico), custos, integrações e manuais.
 
 ### 20/11/2026

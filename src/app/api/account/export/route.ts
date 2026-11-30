@@ -15,8 +15,8 @@ export async function GET() {
   const data = await db.asService(async (q) => {
     const out = await buildAccountExport(q, s.userId);
     await q.query(
-      "insert into audit_logs (workspace_id, actor_id, actor_type, action, resource_type, resource_id, metadata) values ($1, $2, 'user', 'account.exported', 'user', $2, $3)",
-      [s.workspace.id, s.userId, JSON.stringify({ tables: Object.keys(out.counts).length, files: out.files.length })],
+      "insert into audit_logs (workspace_id, actor_id, actor_type, action, resource_type, resource_id, metadata) values ($1, $2, 'user', 'account.exported', 'user', $3, $4)",
+      [s.workspace.id, s.userId, s.userId, JSON.stringify({ tables: Object.keys(out.counts).length, files: out.files.length })],
     );
     return out;
   });

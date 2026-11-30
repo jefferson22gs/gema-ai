@@ -1,7 +1,7 @@
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
 import { applyEmailWebhook } from "@/server/email/service";
-import { json, readRawBody } from "@/server/http";
+import { json, readRawBody, webhookAllowed, webhookFailed } from "@/server/http";
 import { logWebhook, markWebhook } from "@/server/webhooks/log";
 import { verifySharedSecret } from "@/server/webhooks/verify";
 
@@ -19,11 +19,13 @@ const STATUS: Record<string, "delivered" | "bounced" | "failed"> = {
 export async function POST(req: Request) {
   const secret = env.brevoWebhookSecret();
   if (!secret) return json({ error: "Webhook Brevo não configurado." }, 503);
+  if (!(await webhookAllowed(req, "brevo"))) return json({ error: "rate limited" }, 429);
   const raw = await readRawBody(req);
   if (raw === null) return json({ error: "payload muito grande" }, 413);
   const provided = req.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? null;
   const check = verifySharedSecret(provided, secret);
   if (!check.ok) {
+    await webhookFailed(req, "brevo");
     await logWebhook(db, { provider: "brevo", providerEventId: null, signatureValid: false, status: "rejected", reason: check.reason });
     return json({ error: "assinatura inválida" }, 401);
   }

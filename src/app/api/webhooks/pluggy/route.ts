@@ -1,6 +1,6 @@
 import { db } from "@/lib/db";
 import { enqueue } from "@/server/jobs/queue";
-import { json, readRawBody } from "@/server/http";
+import { json, readRawBody, webhookAllowed, webhookFailed } from "@/server/http";
 import { bankProvider } from "@/server/runtime";
 import { logWebhook } from "@/server/webhooks/log";
 
@@ -14,10 +14,12 @@ const SYNC_EVENTS = new Set(["item/updated", "item/error", "item/login_succeeded
 export async function POST(req: Request) {
   const provider = bankProvider();
   if (!provider) return json({ error: "Open Finance não configurado." }, 503);
+  if (!(await webhookAllowed(req, "pluggy"))) return json({ error: "rate limited" }, 429);
   const raw = await readRawBody(req, 200_000);
   if (raw === null) return json({ error: "payload muito grande" }, 413);
   const verified = provider.verifyWebhook(raw, req.headers);
   if (!verified.ok) {
+    await webhookFailed(req, "pluggy");
     await logWebhook(db, { provider: "pluggy", providerEventId: null, signatureValid: false, status: "rejected", reason: verified.reason });
     return json({ error: "assinatura inválida" }, 401);
   }

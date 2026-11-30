@@ -19,7 +19,7 @@ export async function deleteAccountAction(_: ActionState, form: FormData): Promi
 
   const paths = await db.asService(async (q) => {
     const docs = await q.query<{ storage_path: string }>("select storage_path from documents where owner_id = $1", [s.userId]);
-    await q.query("insert into audit_logs (actor_id, actor_type, action, resource_type, resource_id) values ($1, 'user', 'account.deleted', 'user', $1)", [s.userId]);
+    await q.query("insert into audit_logs (actor_id, actor_type, action, resource_type, resource_id) values ($1, 'user', 'account.deleted', 'user', $2)", [s.userId, s.userId]);
     // Workspaces onde o usuário é o único owner são removidos (com todos os dados).
     await q.query(
       `delete from workspaces w where w.created_by = $1 and not exists (

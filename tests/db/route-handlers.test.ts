@@ -1,0 +1,121 @@
+import type { PGlite } from "@electric-sql/pglite";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Database } from "@/lib/db/types";
+import { acceptInvitation, createInvitation } from "@/server/services/members";
+import { asUser, createTestDb, createUser } from "./harness";
+import { pgliteDatabase } from "../support/pglite-db";
+
+/**
+ * Testes dos route handlers reais (SEC-03): autenticação, permissão de módulo, rate limit e respostas de erro.
+ * `@/lib/db` aponta para o PGlite e a sessão é controlada pelo teste; o resto do código roda como em produção.
+ */
+const state = vi.hoisted(() => ({ db: null as Database | null, session: null as unknown }));
+vi.mock("@/lib/db", () => ({
+  db: new Proxy({}, { get: (_t, p) => (state.db as unknown as Record<string | symbol, unknown>)[p] }),
+  isDatabaseConfigured: () => true,
+}));
+vi.mock("@/server/session", async (orig) => ({
+  ...(await orig<typeof import("@/server/session")>()),
+  getSession: async () => state.session,
+}));
+
+let pg: PGlite;
+let dona: { id: string; personalWorkspaceId: string };
+let leitor: { id: string; personalWorkspaceId: string };
+let empresa: string;
+
+const session = (u: { id: string }, ws: string, kind = "business") => ({
+  userId: u.id, email: "x@test", workspace: { id: ws, name: "W", kind, role: "owner", plan_id: "premium" }, workspaces: [], profile: { timezone: "America/Sao_Paulo" },
+});
+
+beforeAll(async () => {
+  pg = await createTestDb();
+  state.db = pgliteDatabase(pg);
+  dona = await createUser(pg, "dona@routes.test");
+  leitor = await createUser(pg, "leitor@routes.test");
+  empresa = await asUser(pg, dona.id, async (tx) => (await tx.query<{ id: string }>("select public.create_workspace('Empresa', 'business') as id")).rows[0].id);
+  // Colaborador sem reports.export (papel "member").
+  const inv = await state.db.asUser(dona.id, (q) => createInvitation(q, { workspaceId: empresa, invitedBy: dona.id, email: "leitor@routes.test", role: "member" }));
+  await state.db.asUser(leitor.id, (q) => acceptInvitation(q, inv.token));
+});
+
+beforeEach(async () => {
+  await pg.exec("delete from rate_limits;");
+});
+
+describe("GET /api/export/transactions", () => {
+  it("401 sem sessão", async () => {
+    state.session = null;
+    const { GET } = await import("@/app/api/export/transactions/route");
+    expect((await GET()).status).toBe(401);
+  });
+
+  it("403 sem permissão reports.export; 200 com CSV para o titular; 429 após o limite", async () => {
+    const { GET } = await import("@/app/api/export/transactions/route");
+    state.session = session(leitor, empresa);
+    const denied = await GET();
+    expect(denied.status).toBe(403);
+    expect((await denied.json()).code).toBe("forbidden");
+
+    state.session = session(dona, dona.personalWorkspaceId, "personal");
+    const ok = await GET();
+    expect(ok.status).toBe(200);
+    expect(ok.headers.get("content-type")).toContain("text/csv");
+    expect(ok.headers.get("x-export-truncated")).toBe("false");
+
+    for (let i = 0; i < 29; i++) await GET();
+    expect((await GET()).status).toBe(429);
+  });
+});
+
+describe("GET /api/account/export", () => {
+  it("401 sem sessão; 200 com dados só do titular; limite de 3 por hora", async () => {
+    const { GET } = await import("@/app/api/account/export/route");
+    state.session = null;
+    expect((await GET()).status).toBe(401);
+    state.session = session(dona, dona.personalWorkspaceId, "personal");
+    const res = await GET();
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.format).toBe("gema-ai-export/v2");
+    expect(body.profile.id).toBe(dona.id);
+    expect(JSON.stringify(body)).not.toContain(leitor.id);
+    await GET();
+    await GET();
+    expect((await GET()).status).toBe(429);
+  });
+});
+
+describe("webhooks: falhas de assinatura repetidas bloqueiam o IP", () => {
+  it("Brevo: 401 sem segredo e 429 depois de 20 falhas do mesmo IP; outro IP segue sendo avaliado", async () => {
+    process.env.BREVO_WEBHOOK_SECRET = "segredo-de-teste-brevo-123";
+    const { POST } = await import("@/app/api/webhooks/brevo/route");
+    const req = (ip: string) => new Request("http://localhost/api/webhooks/brevo", { method: "POST", headers: { "x-real-ip": ip, "content-type": "application/json" }, body: "{}" });
+    for (let i = 0; i < 20; i++) expect((await POST(req("9.9.9.9"))).status).toBe(401);
+    expect((await POST(req("9.9.9.9"))).status).toBe(429);
+    expect((await POST(req("8.8.8.8"))).status).toBe(401);
+  });
+});
+
+describe("GET /auth/callback: redirecionamento só para caminhos internos", () => {
+  it("next externo ou malformado cai em /app", async () => {
+    const { GET } = await import("@/app/auth/callback/route");
+    for (const next of ["//evil.com", "/app//evil.com", "/app\\@evil.com", "https://evil.com", "/apple"]) {
+      const res = await GET(new Request(`http://localhost/auth/callback?next=${encodeURIComponent(next)}`, { headers: { "x-real-ip": "1.1.1.1" } }));
+      const loc = res.headers.get("location") ?? "";
+      expect(new URL(loc).pathname.startsWith("/entrar") || new URL(loc).pathname === "/app", `${next} → ${loc}`).toBe(true);
+      expect(new URL(loc).host).toBe(new URL(process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000").host);
+    }
+  });
+});
+
+describe("SQL de auditoria da exclusão de conta", () => {
+  it("o insert usado pela action roda no Postgres (antes: tipos conflitantes no mesmo parâmetro)", async () => {
+    const src = (await import("node:fs")).readFileSync("src/app/app/configuracoes/account-actions.ts", "utf8");
+    const sql = src.match(/"(insert into audit_logs[^"]+account\.deleted[^"]+)"/)?.[1];
+    expect(sql).toBeTruthy();
+    await pg.query(sql!, [dona.id, dona.id]);
+    const [{ n }] = (await pg.query<{ n: number }>("select count(*)::int as n from audit_logs where action = 'account.deleted' and actor_id = $1", [dona.id])).rows;
+    expect(n).toBe(1);
+  });
+});

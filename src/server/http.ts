@@ -49,3 +49,32 @@ export async function readRawBody(req: Request, maxBytes = 1_000_000): Promise<s
   const text = await req.text();
   return Buffer.byteLength(text) > maxBytes ? null : text;
 }
+
+/**
+ * Proteção de webhooks públicos (SEC-03): teto de volume por IP e, separado, de FALHAS de assinatura por IP.
+ * Provedor legítimo nunca chega perto dos limites; quem tenta adivinhar assinatura/segredo é cortado cedo.
+ */
+export async function webhookAllowed(req: Request, provider: string): Promise<boolean> {
+  const ip = clientIp(req);
+  if (!(await rateLimit(`wh:${provider}:${ip}`, 600))) return false;
+  // Cheque leve (sem incrementar): só bloqueia se este IP já acumulou falhas recentes.
+  return rateLimitPeek(`wh-fail:${provider}:${ip}`, 20, 600);
+}
+
+/** Registra uma falha de assinatura do IP (contador de 10 min). */
+export async function webhookFailed(req: Request, provider: string): Promise<void> {
+  await rateLimit(`wh-fail:${provider}:${clientIp(req)}`, 1_000_000, 600);
+}
+
+/** Consulta o contador sem incrementar. */
+async function rateLimitPeek(bucket: string, max: number, windowSeconds: number): Promise<boolean> {
+  try {
+    const rows = await db.asService((q) => q.query<{ count: number }>(
+      "select count from rate_limits where bucket = $1 and window_start = to_timestamp(floor(extract(epoch from now()) / $2) * $2)",
+      [bucket, windowSeconds],
+    ));
+    return (rows[0]?.count ?? 0) < max;
+  } catch {
+    return true;
+  }
+}

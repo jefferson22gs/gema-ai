@@ -2,6 +2,13 @@
 
 ## [Não lançado]
 
+### Segurança da conta
+- Verificação em duas etapas (`/app/configuracoes/seguranca`): ative com o aplicativo autenticador (QR ou chave),
+  o código passa a ser pedido a cada novo login; remover exige ter digitado o código nesta sessão. Sem o 2º fator,
+  nenhuma tela, ação ou API responde, mesmo com a senha certa.
+- Encerrar sessões em outros aparelhos (perdeu o celular? sai de todos de uma vez).
+- **Segurança**: o redirecionamento após o login aceitava `/app//dominio-externo`; agora só caminhos internos bem formados.
+
 ### Ata de reunião e app nativo
 - Ata de reunião → tarefas (`/app/tarefas/reuniao`): cole a ata ou transcrição, confira decisões e itens de ação
   (responsável e prazo como "até sexta" ou "15/12") e escolha o que vira tarefa. Tarefas privadas, decisões nas

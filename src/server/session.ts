@@ -7,6 +7,7 @@ import { db, isDatabaseConfigured } from "@/lib/db";
 import { createSupabaseServerClient, isSupabaseAuthConfigured } from "@/lib/supabase/server";
 import { DEFAULT_TIMEZONE } from "@/lib/time";
 import type { ActorContext } from "./context";
+import { mfaGate, type MfaGate } from "./auth/mfa";
 import { getProfile, listMyWorkspaces, type ProfileRow, type WorkspaceSummary } from "./services/workspaces";
 
 export const WORKSPACE_COOKIE = "gema_ws";
@@ -33,12 +34,24 @@ export const getAuthUser = cache(async () => {
   return data.user;
 });
 
+/**
+ * F1-07: quem ativou o 2º fator só tem sessão depois de digitar o código (aal2). Sem isso, getSession devolve null
+ * em TODO lugar (telas, server actions e rotas de API respondem como não autenticado). Erro ao consultar ⇒ exige código.
+ */
+export const getMfaGate = cache(async (): Promise<MfaGate> => {
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return "ok";
+  const { data, error } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+  return mfaGate(error ? null : data);
+});
+
 export const getSession = cache(async (): Promise<Session | null> => {
   // Sessão é sempre dado de request: nunca pode ser pré-renderizada (nem quando falta configuração).
   await connection();
   if (!isPlatformReady()) return null;
   const user = await getAuthUser();
   if (!user) return null;
+  if ((await getMfaGate()) === "needs_code") return null;
   const { profile, workspaces } = await db.asUser(user.id, async (q) => ({
     profile: await getProfile(q, user.id),
     workspaces: await listMyWorkspaces(q, user.id),
@@ -56,7 +69,7 @@ export async function requireSession(): Promise<Session> {
     throw new Error("DATABASE_URL não configurado.");
   }
   const s = await getSession();
-  if (!s) redirect("/entrar");
+  if (!s) redirect((await getAuthUser()) && (await getMfaGate()) === "needs_code" ? "/entrar/codigo" : "/entrar");
   return s;
 }
 

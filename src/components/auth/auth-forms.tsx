@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
-import { requestPasswordReset, signIn, signInWithGoogle, signUp, updatePassword, type AuthFormState } from "@/app/(auth)/actions";
+import { requestPasswordReset, signIn, signInWithGoogle, signUp, updatePassword, verifyMfaCode, type AuthFormState } from "@/app/(auth)/actions";
 import { Alert, Button, Field, Input } from "@/components/ui/primitives";
 
 function Feedback({ state }: { state: AuthFormState }) {
@@ -85,6 +85,21 @@ export function NewPasswordForm() {
       <Field label="Nova senha" htmlFor="password" hint="Mínimo de 10 caracteres."><Input id="password" name="password" type="password" autoComplete="new-password" required minLength={10} /></Field>
       <Feedback state={state} />
       <Button type="submit" className="w-full" disabled={pending}>Salvar nova senha</Button>
+    </form>
+  );
+}
+
+/** F1-07: segundo passo do login (código de 6 dígitos do aplicativo autenticador). */
+export function MfaCodeForm({ next }: { next?: string }) {
+  const [state, action, pending] = useActionState(verifyMfaCode, {});
+  return (
+    <form action={action} className="space-y-4">
+      <input type="hidden" name="next" value={next ?? "/app"} />
+      <Field label="Código do aplicativo autenticador" htmlFor="code">
+        <Input id="code" name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9 ]{6,7}" maxLength={7} required autoFocus placeholder="123456" />
+      </Field>
+      <Feedback state={state} />
+      <Button type="submit" className="w-full" disabled={pending}>{pending ? "Verificando…" : "Confirmar"}</Button>
     </form>
   );
 }

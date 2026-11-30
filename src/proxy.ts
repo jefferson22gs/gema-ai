@@ -25,11 +25,24 @@ export async function proxy(request: NextRequest) {
   });
   const { data } = await supabase.auth.getUser();
   const path = request.nextUrl.pathname;
-  if (!data.user && (path.startsWith("/app") || path.startsWith("/super-admin"))) {
+  const protectedArea = path.startsWith("/app") || path.startsWith("/super-admin");
+  if (!data.user && protectedArea) {
     const login = request.nextUrl.clone();
     login.pathname = "/entrar";
     login.searchParams.set("next", path);
     return NextResponse.redirect(login);
+  }
+  // F1-07: com 2º fator ativo e sessão só com senha (aal1), pede o código antes de abrir o app.
+  // Checagem otimista; a barreira real é getSession (devolve null sem aal2).
+  if (data.user && protectedArea) {
+    const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (!aal || (aal.nextLevel === "aal2" && aal.currentLevel !== "aal2")) {
+      const code = request.nextUrl.clone();
+      code.pathname = "/entrar/codigo";
+      code.search = "";
+      code.searchParams.set("next", path);
+      return NextResponse.redirect(code);
+    }
   }
   return response;
 }

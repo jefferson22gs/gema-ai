@@ -7,6 +7,8 @@ import { env } from "@/lib/env";
 import { db } from "@/lib/db";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { isEnabled } from "@/server/admin/control";
+import { listTotpFactors, verifyTotp, type MfaClient } from "@/server/auth/mfa";
+import { DomainError } from "@/server/context";
 import { rateLimit } from "@/server/http";
 
 export interface AuthFormState {
@@ -22,7 +24,39 @@ async function ipKey() {
 function safeNext(next: FormDataEntryValue | null): string {
   const v = typeof next === "string" ? next : "";
   // Somente caminhos internos conhecidos (evita open redirect).
-  return /^\/(app|super-admin|convite)(\/|$)/.test(v) && !v.startsWith("//") ? v : "/app";
+  // "//" em qualquer posição e barra invertida são recusados ("/app//evil.com", "/app\evil.com").
+  return /^\/(app|super-admin|convite)(\/[\w\-/?=&%.]*)?$/.test(v) && !v.includes("//") ? v : "/app";
+}
+
+/** F1-07: segundo passo do login — código do aplicativo autenticador (promove a sessão para aal2). */
+export async function verifyMfaCode(_: AuthFormState, form: FormData): Promise<AuthFormState> {
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return { error: "Autenticação não configurada nesta instalação." };
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) redirect("/entrar");
+  // Mesmo limite do login por conta: 6 dígitos não podem ser testados à exaustão.
+  if (!(await rateLimit(`mfa:${auth.user.id}`, 8, 600))) return { error: "Muitas tentativas. Aguarde alguns minutos e tente novamente." };
+  const mfa = supabase.auth.mfa as unknown as MfaClient;
+  let failure: string | null = null;
+  try {
+    const factors = (await listTotpFactors(mfa)).filter((f) => f.status === "verified");
+    // Aceita o código de qualquer autenticador verificado do titular (ex.: celular novo e antigo).
+    for (const [i, f] of factors.entries()) {
+      try {
+        await verifyTotp(mfa, f.id, String(form.get("code") ?? ""));
+        failure = null;
+        break;
+      } catch (e) {
+        failure = e instanceof DomainError ? e.message : "Não foi possível validar o código.";
+        if (i === factors.length - 1) break;
+      }
+    }
+  } catch (e) {
+    failure = e instanceof DomainError ? e.message : "Não foi possível validar o código.";
+  }
+  if (failure) return { error: failure };
+  // redirect() fora do try: ele lança a navegação do Next, que não pode ser capturada.
+  redirect(safeNext(form.get("next")));
 }
 
 const signInSchema = z.object({ email: z.email(), password: z.string().min(8).max(128) });

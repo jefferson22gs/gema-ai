@@ -101,6 +101,13 @@ test.describe("estados não configurados", () => {
     await expect(page.getByRole("button", { name: "Entrar", exact: true })).toBeDisabled();
   });
 
+  test("segundo passo do login (código do autenticador) acessível, não indexado e sem sessão não abre o app", async ({ page }) => {
+    await page.goto("/entrar/codigo?next=/app//evil.com");
+    await expect(page.getByRole("heading", { name: "Verificação em duas etapas" })).toBeVisible();
+    await expect(page.getByLabel("Código do aplicativo autenticador")).toBeVisible();
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+  });
+
   test("painel mostra instrução de configuração em vez de dados falsos", async ({ page }) => {
     await page.goto("/app");
     await expect(page.getByRole("heading", { name: "Painel indisponível nesta instalação" })).toBeVisible();

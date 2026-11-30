@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { Download } from "lucide-react";
 import { ActionForm } from "@/components/app/action-form";
@@ -107,7 +108,8 @@ async function Settings() {
 export default function ConfiguracoesPage() {
   return (
     <>
-      <PageHeader title="Configurações" />
+      <PageHeader title="Configurações"
+        actions={<Link href="/app/configuracoes/seguranca" className={buttonVariants({ variant: "secondary", size: "sm" })}>Segurança da conta</Link>} />
       <Suspense fallback={<Skeleton className="h-96" />}><Settings /></Suspense>
     </>
   );

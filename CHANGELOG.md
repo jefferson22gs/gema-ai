@@ -77,6 +77,8 @@
 - Família (`/app/familia`): despesas compartilhadas divididas igualmente, por valores ou por percentuais (motor
   determinístico em centavos, soma sempre exata), saldos "quem deve a quem" só nas relações em que você participa,
   acertos registrados por quem pagou e confirmados por quem recebeu. Cada pessoa só lança o que ela mesma pagou.
+- Hábitos (`/app/habitos`): diários ou semanais com meta, sequência atual e recorde (o dia de hoje em aberto não
+  quebra a sequência), mapa dos últimos 14 dias clicável, constância de 30 dias. Ferramenta de IA `log_habit`.
 
 ### 20/11/2026
 - Canal Whaileys com botões ✅ Confirmar/Cancelar (`7009035`).

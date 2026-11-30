@@ -7,6 +7,7 @@ export const APP_NAV = [
   { href: "/app/financas", label: "Finanças", icon: "wallet" },
   { href: "/app/tarefas", label: "Tarefas", icon: "check" },
   { href: "/app/projetos", label: "Projetos", icon: "folder" },
+  { href: "/app/habitos", label: "Hábitos", icon: "repeat" },
   { href: "/app/compras", label: "Compras", icon: "cart" },
   { href: "/app/familia", label: "Família", icon: "users" },
   { href: "/app/contatos", label: "Contatos", icon: "users" },

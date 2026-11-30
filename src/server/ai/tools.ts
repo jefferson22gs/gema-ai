@@ -13,6 +13,7 @@ import * as cards from "../services/cards";
 import * as planning from "../services/planning";
 import * as patrimony from "../services/patrimony";
 import * as shopping from "../services/shopping";
+import * as habits from "../services/habits";
 import { canAfford } from "../finance/engine";
 import { AUTOMATION_TEMPLATES, createRule } from "../automations/engine";
 import { localDateString } from "@/lib/time";
@@ -370,6 +371,24 @@ const toolList = [
         summary: `${created ? "Tarefa criada" : "Tarefa já existia"}: ${task.title}${task.due_at ? ` (prazo ${formatDateTime(task.due_at, rt.ctx.timezone)})` : ""}.`,
         data: { id: task.id },
       };
+    },
+  }),
+  defineTool({
+    name: "log_habit",
+    description: "Registra que o usuário cumpriu um hábito hoje (pelo nome aproximado) e informa a sequência.",
+    schema: z.object({ name: z.string().min(1).max(80) }),
+    risk: 1,
+    agent: "productivity",
+    requiresConfirmation: () => false,
+    describe: (a) => `Registrar hábito "${a.name}" hoje`,
+    async execute(a, rt) {
+      const norm = (s: string) => s.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase();
+      const mine = (await habits.listHabits(rt)).filter((h) => h.owner_id === rt.ctx.userId && norm(h.name).includes(norm(a.name.trim())));
+      if (!mine.length) throw new DomainError("not_found", `Não encontrei o hábito "${a.name}". Crie em Hábitos.`);
+      if (mine.length > 1) throw new DomainError("invalid", `Encontrei ${mine.length} hábitos: ${mine.map((h) => h.name).join("; ")}. Qual deles?`);
+      await habits.setHabitDone(rt, mine[0].id, true);
+      const [after] = (await habits.listHabits(rt)).filter((h) => h.id === mine[0].id);
+      return { summary: `"${after.name}" registrado hoje. Sequência: ${after.stats.current} (recorde ${after.stats.best}).`, data: { id: after.id } };
     },
   }),
   defineTool({

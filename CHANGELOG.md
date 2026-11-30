@@ -3,6 +3,11 @@
 ## [Não lançado]
 
 ### Segurança da conta
+- Anti-replay: mensagem de WhatsApp com data de mais de 24 h (ou no futuro) não é processada, mesmo com assinatura
+  válida — um corpo antigo capturado não vira ação depois que a proteção contra duplicidade expira.
+- Feature flags com efeito real: desligar um canal de WhatsApp, o Open Finance, o áudio, a extração de documentos ou
+  o push no Super Admin passa a desligar de fato; flags sem adaptador aparecem como "sem efeito".
+- `RATE_LIMIT_FAIL_CLOSED=true` faz o limitador recusar em vez de liberar se o banco cair.
 - Verificação em duas etapas (`/app/configuracoes/seguranca`): ative com o aplicativo autenticador (QR ou chave),
   o código passa a ser pedido a cada novo login; remover exige ter digitado o código nesta sessão. Sem o 2º fator,
   nenhuma tela, ação ou API responde, mesmo com a senha certa.

@@ -119,3 +119,25 @@ describe("SQL de auditoria da exclusão de conta", () => {
     expect(n).toBe(1);
   });
 });
+
+describe("flags de integração com efeito real (SEC-03)", () => {
+  it("integration.meta_cloud desligada: webhook da Meta responde 503 sem enfileirar; religada volta a verificar assinatura", async () => {
+    const { resetControlCache } = await import("@/server/admin/control");
+    process.env.META_APP_SECRET = "teste-fake-meta-flag";
+    process.env.META_WABA_PHONE_NUMBER_ID = "PN";
+    process.env.META_WHATSAPP_ACCESS_TOKEN = "teste-fake-token-meta";
+    process.env.META_WEBHOOK_VERIFY_TOKEN = "teste-fake-verify";
+    const { POST } = await import("@/app/api/webhooks/meta/route");
+    const req = () => new Request("http://localhost/api/webhooks/meta", { method: "POST", headers: { "x-real-ip": "7.7.7.7", "x-hub-signature-256": "sha256=00" }, body: "{}" });
+    await pg.query("update feature_flags set enabled = false where key = 'integration.meta_cloud'");
+    resetControlCache();
+    const off = await POST(req());
+    expect(off.status).toBe(503);
+    expect((await off.json()).error).toMatch(/desativado pela administração/);
+    await pg.query("update feature_flags set enabled = true where key = 'integration.meta_cloud'");
+    resetControlCache();
+    expect((await POST(req())).status).toBe(401); // ativa: volta a exigir assinatura válida
+    const [{ n }] = (await pg.query<{ n: number }>("select count(*)::int as n from system_jobs where kind = 'whatsapp.inbound'")).rows;
+    expect(n).toBe(0);
+  });
+});

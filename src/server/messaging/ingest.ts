@@ -76,12 +76,22 @@ export async function ingestWebhook(deps: IngestDeps, rawBody: string, headers: 
  * (`whatsapp.inbound`, dedupe por provider+id). O webhook responde 2xx em milissegundos; o worker
  * processa com retry/backoff/dead-letter.
  */
+/** Mensagens mais antigas que isso (pela data informada pelo provedor) não são processadas. */
+export const MAX_EVENT_AGE_MS = 24 * 3600_000;
+const MAX_CLOCK_SKEW_MS = 5 * 60_000;
+
 export async function acceptWebhook(deps: Pick<IngestDeps, "db" | "provider">, rawBody: string, headers: Headers): Promise<{ status: "rejected" | "ignored" | "duplicate" | "queued"; queued: number }> {
   const accepted = await verifyAndLog(deps, rawBody, headers);
   if (accepted.status !== "accepted") return { status: accepted.status, queued: 0 };
   let queued = 0;
+  const now = Date.now();
   for (const event of accepted.events) {
     if (event.fromMe) continue;
+    // Anti-replay (SEC-03): Meta e Evolution não assinam um timestamp do envio do webhook. A dedupe por id da
+    // mensagem barra o reenvio imediato; uma mensagem com data de mais de 24 h (ou no futuro) não é processada,
+    // para que um corpo antigo capturado não vire ação depois que a dedupe expirar.
+    const age = now - event.timestamp.getTime();
+    if (!Number.isFinite(age) || age > MAX_EVENT_AGE_MS || age < -MAX_CLOCK_SKEW_MS) continue;
     const r = await deps.db.asService((q) =>
       enqueue(q, "whatsapp.inbound", { provider: deps.provider.name, event: { ...event, timestamp: event.timestamp.toISOString() } }, {
         dedupeKey: `wa:${deps.provider.name}:${event.providerMessageId}`,
@@ -220,7 +230,7 @@ async function handleInbound(deps: IngestDeps, event: InboundMessage): Promise<R
     if (result.suppressed) return null; // atendimento humano, pausado ou sugestão de copiloto: nada é enviado
     return { text: result.reply, confirm: result.outcomes.some((o) => o.status === "awaiting_confirmation") };
   } catch (e) {
-    return { text: e instanceof Error && /mídia|grande|vazia/.test(e.message) ? e.message : "Não consegui processar sua mensagem agora." };
+    return { text: e instanceof Error && /mídia|grande|vazia|áudio estão desativadas/.test(e.message) ? e.message : "Não consegui processar sua mensagem agora." };
   }
 }
 

@@ -3,6 +3,7 @@ import { enqueue } from "@/server/jobs/queue";
 import { json, readRawBody, webhookAllowed, webhookFailed } from "@/server/http";
 import { bankProvider } from "@/server/runtime";
 import { logWebhook } from "@/server/webhooks/log";
+import { isEnabled } from "@/server/admin/control";
 
 /**
  * Webhook Pluggy: assinatura `X-Pluggy-Signature` (HMAC do corpo cru, janela 5 min), dedupe por eventId.
@@ -14,6 +15,7 @@ const SYNC_EVENTS = new Set(["item/updated", "item/error", "item/login_succeeded
 export async function POST(req: Request) {
   const provider = bankProvider();
   if (!provider) return json({ error: "Open Finance não configurado." }, 503);
+  if (!(await isEnabled(db, "integration.pluggy"))) return json({ error: "Open Finance desativado pela administração." }, 503);
   if (!(await webhookAllowed(req, "pluggy"))) return json({ error: "rate limited" }, 429);
   const raw = await readRawBody(req, 200_000);
   if (raw === null) return json({ error: "payload muito grande" }, 413);

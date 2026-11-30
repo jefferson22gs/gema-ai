@@ -27,7 +27,9 @@ export async function rateLimit(bucket: string, max: number, windowSeconds = 60)
     const [row] = await db.asService((q) => q.query<{ ok: boolean }>("select public.rate_limit_hit($1, $2, $3) as ok", [bucket, windowSeconds, max]));
     return row.ok;
   } catch {
-    return true; // falha do limitador não derruba a requisição
+    // Banco indisponível: por padrão a requisição segue (não derruba login/webhooks num incidente).
+    // RATE_LIMIT_FAIL_CLOSED=true recusa em vez de liberar — escolha do operador durante ataque de força bruta.
+    return process.env.RATE_LIMIT_FAIL_CLOSED?.trim() !== "true";
   }
 }
 

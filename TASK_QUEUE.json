@@ -1,10 +1,10 @@
 {
   "summary": {
-    "generatedAt": "2026-11-30T08:29:45.828Z",
+    "generatedAt": "2026-11-30T08:37:55.631Z",
     "total": 88,
     "byStatus": {
-      "Testada": 66,
-      "Implementada": 12,
+      "Testada": 67,
+      "Implementada": 11,
       "Pendente": 8,
       "Bloqueada externamente": 2
     },
@@ -26,7 +26,6 @@
       "SAAS-02",
       "UX-01",
       "APP-01",
-      "SEC-03",
       "OPS-01",
       "HML-02"
     ],
@@ -1301,11 +1300,11 @@
         "F0-04"
       ],
       "acceptance": "Testes",
-      "status": "Implementada",
-      "evidence": "tests/db/route-handlers.test.ts (6, handlers reais: export CSV 401/403/200/429, exportação de conta 401/200/429 só com dados do titular, webhook Brevo 401 e bloqueio do IP após 20 falhas de assinatura, /auth/callback recusa next externo/malformado, SQL de auditoria da exclusão de conta). Rate limit por IP + falhas de assinatura em pluggy/billing/brevo/resend; callbacks OAuth limitados. Corrigido: exportação de conta e exclusão de conta falhavam no Postgres (mesmo parâmetro em uuid e text). Falta: anti-replay Meta/Evolution/Brevo, fail-closed configurável, flags sem efeito",
+      "status": "Testada",
+      "evidence": "tests/db/route-handlers.test.ts (7: export CSV 401/403/200/429, exportação de conta, bloqueio de IP após 20 falhas de assinatura, redirect seguro, SQL da exclusão de conta, webhook da Meta 503 com integration.meta_cloud desligada e 401 religada sem enfileirar), tests/integrations/webhook-replay.test.ts (anti-replay: mensagem com mais de 24 h ou no futuro não é processada), tests/unit/rate-limit-fail-mode.test.ts (RATE_LIMIT_FAIL_CLOSED), tests/unit/flags-coverage.test.ts (toda flag tem efeito ou aparece como 'sem efeito'). Flags com efeito: canais WhatsApp, Pluggy (webhook e conexão), áudio, extração, push. Brevo sem timestamp assinado: protegido por segredo + dedupe + bloqueio de IP",
       "commit": null,
       "blocker": null,
-      "executable": true,
+      "executable": false,
       "needsCredentialForHomologation": false
     },
     {

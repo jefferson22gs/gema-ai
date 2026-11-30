@@ -2,6 +2,7 @@ import { db } from "@/lib/db";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getExtractor } from "@/server/ai/extraction";
 import { checkAiLimits, recordAiUsage } from "@/server/ai/orchestrator";
+import { isEnabled } from "@/server/admin/control";
 import { json, rateLimit, sameOrigin } from "@/server/http";
 import { getDocument } from "@/server/services/documents";
 import { actorContext, getSession } from "@/server/session";
@@ -12,6 +13,7 @@ export async function POST(req: Request, ctx: RouteContext<"/api/documents/[id]/
   const { id } = await ctx.params;
   const s = await getSession();
   if (!s) return json({ error: "Não autenticado." }, 401);
+  if (!(await isEnabled(db, "feature.document_extraction"))) return json({ error: "Extração de documentos desativada pela administração." }, 503);
   const extractor = getExtractor();
   if (!extractor) return json({ error: "Extração indisponível: Gemini não configurado." }, 503);
   const storage = createSupabaseAdminClient();

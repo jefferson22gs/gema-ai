@@ -8,6 +8,12 @@ import { AGENTS } from "@/server/ai/agents";
 import { requirePlatformAdmin } from "@/server/session";
 import { activateVersionAction, toggleFlagAction } from "./actions";
 
+/**
+ * Flags cadastradas que ainda não controlam nada no código (não há adaptador para desligar). Mostradas como
+ * "sem efeito" para o administrador não achar que desligou algo. Ao ligar o controle no código, remover daqui.
+ */
+const FLAGS_WITHOUT_EFFECT = new Set(["integration.google", "integration.agendafacil365", "integration.belvo"]);
+
 export default async function Configuracoes() {
   const s = await requirePlatformAdmin();
   await auditAdminView(s.userId, "configuracoes");
@@ -22,12 +28,16 @@ export default async function Configuracoes() {
             headers={["Chave", "Descrição", "Estado", ""]}
             rows={flags.map((f) => [
               <code key="k" className="text-xs">{f.key}</code>, f.description,
-              <Badge key="st" tone={f.enabled ? "success" : "neutral"}>{f.enabled ? "ligada" : "desligada"}</Badge>,
-              <form key="f" action={toggleFlagAction}>
-                <input type="hidden" name="key" value={f.key} />
-                <input type="hidden" name="enabled" value={String(!f.enabled)} />
-                <Button size="sm" variant="secondary">{f.enabled ? "Desligar" : "Ligar"}</Button>
-              </form>,
+              FLAGS_WITHOUT_EFFECT.has(f.key)
+                ? <Badge key="st" tone="neutral">sem efeito (sem adaptador)</Badge>
+                : <Badge key="st" tone={f.enabled ? "success" : "neutral"}>{f.enabled ? "ligada" : "desligada"}</Badge>,
+              FLAGS_WITHOUT_EFFECT.has(f.key) ? <span key="f" className="text-xs text-subtle">—</span> : (
+                <form key="f" action={toggleFlagAction}>
+                  <input type="hidden" name="key" value={f.key} />
+                  <input type="hidden" name="enabled" value={String(!f.enabled)} />
+                  <Button size="sm" variant="secondary">{f.enabled ? "Desligar" : "Ligar"}</Button>
+                </form>
+              ),
             ])}
           />
         </CardBody>

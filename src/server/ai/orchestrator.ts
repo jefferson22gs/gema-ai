@@ -134,6 +134,9 @@ export async function handleUserMessage(deps: OrchestratorDeps, msg: IncomingUse
   if (msg.media) {
     if (!ALLOWED_MEDIA.includes(msg.media.mimeType.split(";")[0])) throw new Error("Formato de mídia não suportado.");
     if (Buffer.byteLength(msg.media.base64, "base64") > MAX_MEDIA_BYTES) throw new Error("Arquivo muito grande (máx. 8 MB).");
+    if (msg.media.mimeType.startsWith("audio/") && !(await isEnabled(db, "feature.audio"))) {
+      throw new Error("Mensagens de áudio estão desativadas no momento. Pode escrever o pedido?");
+    }
   }
 
   // 1) Conversa + mensagem do usuário com dedupe por (provider, provider_message_id).

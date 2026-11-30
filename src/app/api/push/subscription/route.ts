@@ -4,6 +4,7 @@ import { errorResponse, json, rateLimit, sameOrigin } from "@/server/http";
 import { listDevices, removeSubscription, saveSubscription } from "@/server/notifications/push-subscriptions";
 import { recordConsentChange } from "@/server/services/consent";
 import { getSession } from "@/server/session";
+import { isEnabled } from "@/server/admin/control";
 
 /** POST: grava a inscrição Web Push deste navegador. DELETE: remove. Só mesma origem e usuário autenticado. */
 export async function POST(req: Request) {
@@ -11,6 +12,7 @@ export async function POST(req: Request) {
   const s = await getSession();
   if (!s) return json({ error: "Não autenticado." }, 401);
   if (!env.vapidPublicKey() || !env.vapidPrivateKey()) return json({ error: "Notificações push não configuradas nesta instalação." }, 503);
+  if (!(await isEnabled(db, "feature.push"))) return json({ error: "Notificações push desativadas pela administração." }, 503);
   if (!(await rateLimit(`push:sub:${s.userId}`, 20, 3600))) return json({ error: "Muitas tentativas." }, 429);
   try {
     await saveSubscription(db, s.userId, await req.json().catch(() => null), req.headers.get("user-agent"));

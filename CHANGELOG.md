@@ -151,6 +151,8 @@
   como id e como texto na auditoria). Encontrado ao testar os handlers de rota de verdade.
 - **Segurança**: webhooks de Open Finance, cobrança e e-mail com limite por IP e bloqueio após 20 falhas de assinatura;
   callbacks de login limitados; redirecionamento pós-login aceita só caminhos internos bem formados.
+- Super Admin: jobs mortos da fila visíveis (sem o conteúdo, que pode ter dados pessoais) com botão de reprocessar
+  auditado; tela de erro própria do painel.
 - Documentação: ERD, rotas, API, modelo de ameaças, LGPD (a revisar por jurídico), custos, integrações e manuais.
 
 ### 20/11/2026

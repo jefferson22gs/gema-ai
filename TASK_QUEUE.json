@@ -1,11 +1,11 @@
 {
   "summary": {
-    "generatedAt": "2026-11-30T02:07:03.359Z",
+    "generatedAt": "2026-11-30T02:12:01.582Z",
     "total": 88,
     "byStatus": {
       "Testada": 63,
-      "Implementada": 9,
-      "Pendente": 14,
+      "Implementada": 10,
+      "Pendente": 13,
       "Bloqueada externamente": 2
     },
     "executableNow": [
@@ -1320,8 +1320,8 @@
         "ADM-01"
       ],
       "acceptance": "Testes",
-      "status": "Pendente",
-      "evidence": null,
+      "status": "Implementada",
+      "evidence": "Dead-letter no Super Admin → Monitoramento (lista sem payload, reprocessar auditado) — tests/db/admin-control.test.ts (dead-letter); src/app/super-admin/error.tsx. Falta: chamados com revogação de acesso pelo titular e filtros/paginação na auditoria",
       "commit": null,
       "blocker": null,
       "executable": true,

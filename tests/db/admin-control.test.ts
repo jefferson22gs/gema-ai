@@ -70,3 +70,20 @@ describe("health real", () => {
     expect((await systemHealth(db)).find((h) => h.key === "jobs")).toMatchObject({ status: "degraded", detail: expect.stringContaining("1 travados") });
   });
 });
+
+describe("dead-letter (OPS-01)", () => {
+  it("lista jobs mortos sem payload e reprocessa uma vez, com auditoria", async () => {
+    const { listDeadJobs, requeueDeadJob } = await import("@/server/admin/control");
+    const [{ id }] = (await pg.query<{ id: string }>(
+      "insert into system_jobs (kind, payload, status, attempts, last_error) values ('x.teste', '{\"cpf\":\"segredo-pessoal-zz1\"}', 'dead', 5, 'boom') returning id",
+    )).rows;
+    const dead = await listDeadJobs(db);
+    expect(dead.find((j) => j.id === id)).toMatchObject({ kind: "x.teste", attempts: 5, last_error: "boom" });
+    expect(JSON.stringify(dead)).not.toContain("segredo-pessoal-zz1");
+    expect(await requeueDeadJob(db, admin.id, id)).toBe(true);
+    expect(await requeueDeadJob(db, admin.id, id)).toBe(false); // já não está morto
+    expect((await pg.query("select status, attempts from system_jobs where id = $1", [id])).rows).toEqual([{ status: "pending", attempts: 0 }]);
+    const [{ n }] = (await pg.query<{ n: number }>("select count(*)::int as n from audit_logs where action = 'job.requeued' and resource_id = $1", [id])).rows;
+    expect(n).toBe(1);
+  });
+});

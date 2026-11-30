@@ -1,4 +1,6 @@
 import type { Database } from "@/lib/db/types";
+import { auditAsService } from "../context";
+import { requeueDead } from "../jobs/queue";
 
 /**
  * ADM-01: feature flags com efeito real, orientação de agentes versionada e health dos componentes.
@@ -133,4 +135,26 @@ export async function systemHealth(db: Database): Promise<HealthCheck[]> {
     out.push({ key: "database", label: "Banco de dados", status: "down", detail: "sem resposta" });
   }
   return out;
+}
+
+// ---------------------------------------------------------------- Dead-letter (OPS-01)
+
+export interface DeadJob { id: string; kind: string; attempts: number; last_error: string | null; updated_at: Date }
+
+/** Jobs que esgotaram as tentativas. Payload NÃO é exibido (pode conter dados pessoais); só tipo, erro e tentativas. */
+export async function listDeadJobs(db: Database, limit = 50): Promise<DeadJob[]> {
+  return db.asService((q) => q.query<DeadJob>(
+    "select id, kind, attempts, left(coalesce(last_error, ''), 300) as last_error, updated_at from system_jobs where status = 'dead' order by updated_at desc limit $1",
+    [Math.min(limit, 200)],
+  ));
+}
+
+/** Recoloca um job morto na fila (zera tentativas). Auditado com o administrador. */
+export async function requeueDeadJob(db: Database, adminId: string, jobId: string): Promise<boolean> {
+  return db.asService(async (q) => {
+    const [job] = await q.query<{ kind: string }>("select kind from system_jobs where id = $1 and status = 'dead'", [jobId]);
+    if (!job || !(await requeueDead(q, jobId))) return false;
+    await auditAsService(q, { workspaceId: null, actorId: adminId, actorType: "admin", action: "job.requeued", resourceType: "system_job", resourceId: jobId, metadata: { kind: job.kind } });
+    return true;
+  });
 }

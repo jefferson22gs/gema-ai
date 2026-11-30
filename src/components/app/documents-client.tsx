@@ -1,5 +1,7 @@
 "use client";
 
+import { DOCUMENT_KINDS, DOCUMENT_KIND_LABEL } from "@/lib/document-kinds";
+
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { FileUp, Loader2, ScanText, Trash2 } from "lucide-react";
@@ -37,11 +39,7 @@ export function UploadDocument() {
       </label>
       <label htmlFor="kind" className="sr-only">Tipo</label>
       <Select id="kind" name="kind" defaultValue="receipt">
-        <option value="receipt">Comprovante</option>
-        <option value="invoice">Boleto / fatura</option>
-        <option value="contract">Contrato</option>
-        <option value="id">Documento pessoal</option>
-        <option value="other">Outro</option>
+        {DOCUMENT_KINDS.map((k) => <option key={k} value={k}>{DOCUMENT_KIND_LABEL[k]}</option>)}
       </Select>
       {msg ? <Alert tone={msg.tone}>{msg.text}</Alert> : null}
       <Button type="submit" disabled={busy} className="w-full">{busy ? <Loader2 className="animate-spin" /> : null} Enviar</Button>

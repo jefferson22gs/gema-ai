@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getExtractor } from "@/server/ai/extraction";
+import { checkAiLimits, recordAiUsage } from "@/server/ai/orchestrator";
 import { json, rateLimit, sameOrigin } from "@/server/http";
 import { getDocument } from "@/server/services/documents";
 import { actorContext, getSession } from "@/server/session";
@@ -18,6 +19,9 @@ export async function POST(req: Request, ctx: RouteContext<"/api/documents/[id]/
   if (!(await rateLimit(`extract:${s.userId}`, 10, 600))) return json({ error: "Muitas extrações. Aguarde." }, 429);
 
   const actor = actorContext(s);
+  // Extração também consome IA: respeita limite do plano e teto global, e entra no custo (ai_usage).
+  const limit = await checkAiLimits(db, actor.workspaceId);
+  if (limit) return json({ error: limit }, 429);
   const doc = await db.asUser(s.userId, (q) => getDocument({ q, ctx: actor }, id));
   if (!doc) return json({ error: "Documento não encontrado." }, 404);
   if (doc.mime_type === "text/plain") return json({ error: "Extração disponível para PDF e imagens." }, 422);
@@ -27,8 +31,10 @@ export async function POST(req: Request, ctx: RouteContext<"/api/documents/[id]/
   const base64 = Buffer.from(await file.data.arrayBuffer()).toString("base64");
 
   await db.asService((q) => q.query("update documents set status = 'extracting' where id = $1", [id]));
+  const started = Date.now();
   try {
-    const result = await extractor.extract({ mimeType: doc.mime_type, base64 });
+    const { usage, ...result } = await extractor.extract({ mimeType: doc.mime_type, base64 });
+    await recordAiUsage(db, actor, { model: extractor.model, operation: "extraction", usage, latencyMs: Date.now() - started, succeeded: true });
     await db.asService(async (q) => {
       await q.query(
         "insert into document_extractions (document_id, workspace_id, owner_id, model, extracted, confidence) values ($1, $2, $3, $4, $5, $6)",
@@ -38,6 +44,7 @@ export async function POST(req: Request, ctx: RouteContext<"/api/documents/[id]/
     });
     return json({ extraction: result, review: "pending_review" });
   } catch {
+    await recordAiUsage(db, actor, { model: extractor.model, operation: "extraction", latencyMs: Date.now() - started, succeeded: false }).catch((e) => console.error("[extract] falha ao registrar uso", e instanceof Error ? e.message : e));
     await db.asService((q) => q.query("update documents set status = 'failed' where id = $1", [id]));
     return json({ error: "Não foi possível extrair dados deste documento." }, 502);
   }

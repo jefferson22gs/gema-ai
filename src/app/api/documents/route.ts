@@ -5,6 +5,7 @@ import { errorResponse, json, rateLimit, sameOrigin } from "@/server/http";
 import { idempotentJson, readIdempotencyKey, requestHash, withIdempotency, type StoredResponse } from "@/server/idempotency";
 import { storagePathFor, validateUpload } from "@/server/services/documents";
 import { getSession } from "@/server/session";
+import { isDocumentKind } from "@/server/services/document-library";
 
 /**
  * Upload autenticado: valida tamanho, MIME declarado e assinatura do conteúdo; grava no bucket
@@ -23,7 +24,7 @@ export async function POST(req: Request) {
   const form = await req.formData().catch(() => null);
   const file = form?.get("file");
   if (!(file instanceof File)) return json({ error: "Arquivo ausente." }, 400);
-  const kind = ["receipt", "invoice", "contract", "id", "other"].includes(String(form?.get("kind"))) ? String(form?.get("kind")) : "other";
+  const kind = isDocumentKind(form?.get("kind")) ? String(form?.get("kind")) : "other";
 
   try {
     const bytes = new Uint8Array(await file.arrayBuffer());

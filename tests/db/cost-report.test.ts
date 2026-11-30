@@ -42,6 +42,17 @@ describe("relatório de custos (SAAS-03)", () => {
     expect(flagged?.alerts.map((a) => a.code)).toEqual(expect.arrayContaining(["ai_dominant"]));
   });
 
+  it("conta mensagens de WhatsApp de todos os provedores gravados (Evolution, Meta Cloud, Whaileys), não do painel", async () => {
+    const [{ id: conv }] = (await pg.query<{ id: string }>(
+      "insert into conversations (workspace_id, owner_id, channel) values ($1, $2, 'whatsapp') returning id", [trial.personalWorkspaceId, trial.id],
+    )).rows;
+    for (const provider of ["evolution", "meta_cloud", "baileys_whaileys", "dashboard"]) {
+      await pg.query("insert into messages (conversation_id, workspace_id, owner_id, role, content, provider) values ($1, $2, $3, 'user', 'oi', $4)", [conv, trial.personalWorkspaceId, trial.id, provider]);
+    }
+    const usage = await monthlyUsage(db);
+    expect(usage.find((u) => u.workspaceId === trial.personalWorkspaceId)?.whatsappMessages).toBe(3);
+  });
+
   it("configuração de custos é inacessível ao cliente", async () => {
     await expect(asUser(pg, pago.id, (tx) => tx.query("select * from provider_cost_rates"))).rejects.toThrow(/permission denied/);
   });

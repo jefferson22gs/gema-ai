@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
-  ArrowRight, Bot, Briefcase, CalendarClock, CheckSquare, FileText, FolderKanban, Repeat, Search, ShoppingCart, User, Wallet, Zap,
+  ArrowRight, Bot, Briefcase, CalendarClock, CheckSquare, FileText, FolderKanban, Plane, Repeat, Search, ShoppingCart, User, Wallet, Zap,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -17,7 +17,7 @@ interface Hit {
 
 const ICON: Record<string, typeof Search> = {
   page: ArrowRight, transaction: Wallet, task: CheckSquare, project: FolderKanban, event: CalendarClock, contact: User,
-  document: FileText, conversation: Bot, automation: Zap, shopping: ShoppingCart, habit: Repeat, crm: Briefcase,
+  document: FileText, conversation: Bot, automation: Zap, shopping: ShoppingCart, habit: Repeat, crm: Briefcase, trip: Plane,
 };
 
 /**

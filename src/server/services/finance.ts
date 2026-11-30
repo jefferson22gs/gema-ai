@@ -2,6 +2,7 @@ import { monthRange, addDaysToDateString, localDateString } from "@/lib/time";
 import { DomainError, type ServiceDeps } from "../context";
 import { categorize } from "../finance/statement-import";
 import { toCsv } from "../reports/formats";
+import type { LedgerKind, LedgerStatus } from "../finance/engine";
 import { loadRules } from "./statement-import";
 
 export type TxKind = "expense" | "income";
@@ -26,12 +27,13 @@ export interface TransactionInput {
 
 export interface TransactionRow {
   id: string;
-  kind: TxKind;
+  /** Lançamentos criados aqui são despesa/receita; importados e transferências podem ter os demais tipos. */
+  kind: LedgerKind;
   description: string;
   amount_cents: number;
   occurred_on: string;
   due_on: string | null;
-  status: "paid" | "pending";
+  status: LedgerStatus;
   category_id: string | null;
   category_name: string | null;
   category_slug: string | null;

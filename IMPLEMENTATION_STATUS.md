@@ -3,7 +3,7 @@
 | F0-01 | Repo | Verificar push dos commits pendentes | P0 | — | `origin/main` = HEAD local | Testada | `git status -sb` sem ahead; `a6bb4d6` no remoto | a6bb4d6 | — |
 | F0-02 | Continuidade | CLAUDE.md, BLOCKERS, IMPLEMENTATION_STATUS, EXECUTION_PLAN, CHANGELOG | P0 | — | Arquivos existem e são lidos no início da sessão | Implementada | arquivos na raiz | (este commit) | — |
 | F0-03 | Benchmark | Análise pública do Meu Assessor + matriz | P0 | — | `docs/COMPETITOR_ANALYSIS.md` e `docs/FEATURE_MATRIX.md` com evidência por item | Implementada | `docs/COMPETITOR_ANALYSIS.md` (30 URLs, 80 recursos com evidência), `docs/FEATURE_MATRIX.md` | — | — |
-| F0-04 | Docs | ERD, ROUTES, API, THREAT_MODEL, LGPD, COSTS, manuais, INTEGRATIONS | P1 | F0-03 | Docs refletem o código real | Pendente | — | — | — |
+| F0-04 | Docs | ERD, ROUTES, API, THREAT_MODEL, LGPD, COSTS, manuais, INTEGRATIONS | P1 | F0-03 | Docs refletem o código real | Implementada | docs/ERD.md, ROUTES.md, API.md, THREAT_MODEL.md, LGPD.md, COSTS.md, INTEGRATIONS.md, MANUAL_USUARIO.md, MANUAL_ADMIN.md (extraídos do código e das migrations; LGPD a revisar por jurídico — BLK-11). Lacunas encontradas viraram SEC-01/02/03 e OPS-01 | — | — |
 
 ## Fase 1 — Fundação (multi-tenant, permissões, filas)
 | ID | Módulo | Descrição | Pri | Dep | Critério | Status | Evidência / Teste | Commit | Bloqueio |
@@ -58,6 +58,7 @@
 | FIN-11 | Importação | Importar CSV/OFX com deduplicação | P1 | FIN-04 | OFX/CSV reimportado não duplica; teste | Testada | tests/unit/statement-import.test.ts (28: OFX SGML/XML, CSV BR, débito/crédito, ids estáveis), tests/db/statement-import.test.ts (prévia, idempotência, sobreposição, isolamento); /app/financas/importar | — | — |
 | FIN-12 | Dashboard | Dashboard financeiro avançado com gráficos, filtros e modo privacidade | P0 | FIN-03 | Gráficos com dados reais; ocultar valores | Implementada | Telas `/app/financas/cartoes`, `/fluxo` (gráfico de saldo projetado + saúde + recorrências), `/planejamento` (metas e dívidas). E2E autenticado pendente (BLK-01) | — | — |
 | FIN-13 | Relatórios | PDF/XLSX + proteção CSV injection | P1 | — | Exportação sem fórmula executável; teste | Testada | tests/unit/report-formats.test.ts (CSV injection, XLSX sem <f>, PDF xref/paginação/WinAnsi), tests/db/monthly-report.test.ts (regras de soma, RLS, permissão reports.export); XLSX validado com openpyxl e PDF renderizado com PyMuPDF; /app/financas/relatorios | — | — |
+| FIN-14 | Contas | Contas manuais com saldo inicial + transferência entre contas próprias (benchmark F2/F19) | P1 | FIN-02 | Transferência não é despesa/receita nem altera patrimônio; testes | Testada | tests/db/accounts-transfer.test.ts (4: saldo inicial inclusive negativo, nome duplicado recusado, transferência move saldo sem alterar resultado/saldo total/patrimônio, idempotente, só entre contas próprias e não conectadas, conta de outro membro recusada, IA 'transferi 500 da Nubank pra Caixa' sem duplicar e pede ajuda se a conta não existe); /app/financas/contas; lançamentos mostram transferência e pagamento de fatura sem sinal | — | — |
 | PAT-01 | Patrimônio | Ativos, passivos, snapshots, patrimônio líquido | P1 | — | Cálculo testado | Testada | tests/unit/net-worth.test.ts (7), tests/db/patrimony.test.ts (6: sem dupla contagem banco×lançamentos e fatura, isolamento, fotografias); /app/financas/patrimonio; ferramentas net_worth/register_asset; fotografia mensal na fila | — | — |
 
 ## Fase 5 — Open Finance
@@ -79,7 +80,7 @@
 | TSK-02 | Hábitos | Hábitos e registros | P2 | — | Streak calculado; teste | Testada | tests/unit/habits.test.ts (5: sequência diária/semanal com meta, hoje aberto não quebra, recorde, duplicatas, futuro ignorado, taxa 30 dias), tests/db/habits.test.ts (4: registro idempotente, validações, privacidade/arquivo, ferramenta IA); /app/habitos; ferramenta log_habit | — | — |
 | SHOP-01 | Compras | Listas de compras compartilhadas | P1 | — | CRUD + compartilhamento família; testes | Testada | tests/db/shopping.test.ts (12: parser de quantidade, lista compartilhada família, itens sem duplicar com soma, comprado reabre, visualizador só lê, privada só do dono, arquivamento dono/admin, ferramenta IA, nomes de membros sem expor perfil); /app/compras; ferramenta add_shopping_items | — | — |
 | DOC-01 | Documentos | Upload privado, URL assinada, extração com revisão | P0 | — | Testes | Testada | `rls.test.ts`, `config-billing.test.ts` | d27854d | BLK-01 |
-| DOC-02 | Documentos | Pastas, vencimentos com alerta, busca textual/semântica | P1 | — | Vencimento gera alerta; busca sob RLS | Pendente | — | — | BLK-04 (semântica) |
+| DOC-02 | Documentos | Pastas, vencimentos com alerta, busca textual/semântica | P1 | — | Vencimento gera alerta; busca sob RLS | Testada | tests/db/document-library.test.ts (20: pastas com hierarquia sem ciclo e sem compartilhada dentro de privada, isolamento por membro/workspace/visualizador, alerta de vencimento uma vez por janela no dia local do dono, nova data gera novo aviso, busca sem acento com radical PT e termo literal); /app/documentos (pastas, tipos, vencimento, busca); job documents.expiry_alerts no cron diário. Busca semântica 'não configurada' (BLK-04) | — | BLK-04 (semântica) |
 | MAIL-01 | Gmail | OAuth Gmail (escopo mínimo) e detecção de boletos | P2 | — | Contrato testado | Pendente | — | — | BLK-07 |
 | DRV-01 | Drive | Importar arquivo do Google Drive | P2 | — | Contrato testado | Pendente | — | — | BLK-07 |
 
@@ -92,15 +93,15 @@
 | PAY-01 | Cobranças | `PaymentProvider` + Asaas (cobrança PIX/boleto, webhook) + régua de cobrança | P1 | BIZ-01 | Testes de contrato | Pendente | — | — | BLK-06 |
 | FIS-01 | Fiscal | `FiscalProvider` + rascunho/validação de NFS-e (sem emissão real) | P2 | BIZ-01 | Rascunho validado; emissão bloqueada sem provedor | Pendente | — | — | BLK-08 |
 | RES-01 | Pesquisa | Agente de pesquisa com grounding e fontes obrigatórias | P1 | AI-04 | Resposta sem fonte é recusada; teste | Pendente | — | — | BLK-04/13 |
-| TRV-01 | Viagens | Planejamento de viagem (roteiro, orçamento, checklist) | P2 | — | CRUD; testes | Pendente | — | — | — |
+| TRV-01 | Viagens | Planejamento de viagem (roteiro, orçamento, checklist) | P2 | — | CRUD; testes | Testada | tests/db/trips.test.ts (12: CRUD de viagem, roteiro, checklist, participantes, vínculo de gasto real sem duplicar nem apagar lançamentos, viagem privada só para dono e participantes, isolamento), tests/unit/trip-budget.test.ts (20: orçamento × real em centavos com estorno); /app/viagens. Sem reserva nem compra | — | — |
 
 ## Fase 8 — Proatividade
 | ID | Módulo | Descrição | Pri | Dep | Critério | Status | Evidência / Teste | Commit | Bloqueio |
 |---|---|---|---|---|---|---|---|---|---|
 | AUT-01 | Automações | 5 modelos por ocorrência + outbox + quiet hours | P0 | — | Testes | Testada | `automations.test.ts` | 74610c2 | — |
-| AUT-02 | Construtor | Gatilho→condições→ações genérico (JSON validado), simulação, versionamento, limites anti-loop | P1 | F1-05 | Regra criada por formulário executa; modo simulação não altera dados; testes | Pendente | — | — | — |
-| AUT-03 | Novos gatilhos | Saldo baixo, gasto acima do padrão, fatura 80% do limite, documento vencendo, meta atingida | P1 | FIN-03, DOC-02 | Gatilhos testados | Pendente | — | — | — |
-| INS-01 | Insights | Feed de insights persistido (origem, cálculo, confiança, dispensar/criar tarefa) | P1 | FIN-08 | Insight com origem rastreável; testes | Pendente | — | — | — |
+| AUT-02 | Construtor | Gatilho→condições→ações genérico (JSON validado), simulação, versionamento, limites anti-loop | P1 | F1-05 | Regra criada por formulário executa; modo simulação não altera dados; testes | Testada | tests/unit/automation-dsl.test.ts (8: DSL Zod, AND/OR, variáveis inexistentes recusadas), tests/db/automation-rules-v2.test.ts (8: versões imutáveis, simulação sem alterar dados, idempotência por evento, anti-loop por artefato/profundidade/limite por hora e dia, limite do plano); /app/automacoes/regras; job automations.flows.run no cron. Ações só notificar/criar tarefa/lembrete | — | — |
+| AUT-03 | Novos gatilhos | Saldo baixo, gasto acima do padrão, fatura 80% do limite, documento vencendo, meta atingida | P1 | FIN-03, DOC-02 | Gatilhos testados | Testada | tests/db/automation-rules-v2.test.ts: gatilhos saldo baixo (não dispara sem dados), gasto acima da média de 3 meses, cartão perto do limite, meta atingida, documento vencendo, tarefa vencida — uma execução por chave | — | — |
+| INS-01 | Insights | Feed de insights persistido (origem, cálculo, confiança, dispensar/criar tarefa) | P1 | FIN-08 | Insight com origem rastreável; testes | Testada | tests/unit/insight-generators.test.ts (6), tests/db/insights.test.ts (12: dedupe por período, origem/fórmula/entradas guardadas, confiança por base de dados, dispensar e criar tarefa, só o titular vê, cliente só altera status); /app/insights; job insights.schedule diário | — | — |
 
 ## Fase 9 — Comercial
 | ID | Módulo | Descrição | Pri | Dep | Critério | Status | Evidência / Teste | Commit | Bloqueio |
@@ -124,6 +125,10 @@
 ## Fase 11/12 — Homologação e comercial
 | ID | Módulo | Descrição | Pri | Dep | Critério | Status | Evidência / Teste | Commit | Bloqueio |
 |---|---|---|---|---|---|---|---|---|---|
+| SEC-01 | Segurança | Correções das lacunas do F0-04: export CSV com `reports.export` + rate limit, compras pelo módulo `shopping`, custo de WhatsApp por provedor real, IA do copiloto/extração no limite e no `ai_usage` | P0 | F0-04 | Testes de regressão | Testada | /api/export/transactions exige reports.export, rate limit e avisa corte (x-export-truncated); compras usa o módulo shopping como a RLS; custo conta meta_cloud/baileys_whaileys/evolution (tests/db/cost-report.test.ts); copiloto e extração passam por checkAiLimits e gravam ai_usage (tests/integrations/inbox.test.ts) | — | — |
+| SEC-02 | LGPD | Exportação de conta completa (todas as tabelas pessoais + Storage), expurgo por retenção, consentimentos `ai_memory`/`push` gravados, exclusão de colaborador sem apagar dados do workspace | P0 | F0-04 | Testes por tabela | Pendente | — | — | BLK-11 (revisão jurídica) |
+| SEC-03 | Segurança | Rate limit nos webhooks/OAuth/exports restantes, fail-closed configurável, janela anti-replay (Meta/Evolution/Brevo), teste do Brevo, flags sem efeito removidas ou ligadas, testes de route handlers (401/403/429) | P1 | F0-04 | Testes | Pendente | — | — | — |
+| OPS-01 | Operação | Reprocessar dead-letter pela UI, chamados com revogação de acesso pelo titular, `error.tsx` e filtros no Super Admin | P1 | ADM-01 | Testes | Pendente | — | — | — |
 | HML-01 | Fluxos A–P | Homologação ponta a ponta em staging | P0 | BLK-01..10 | Evidências por fluxo | Bloqueada externamente | — | — | BLK-01..10 |
 | HML-02 | Segurança | Revisão independente (agente auditor) + correções | P0 | — | Achados resolvidos ou registrados | Pendente | — | — | — |
 | HML-03 | Carga | Teste de carga em staging | P2 | HML-01 | Resultados documentados | Bloqueada externamente | — | — | BLK-01 |

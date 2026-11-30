@@ -10,6 +10,7 @@ import { primaryWhatsApp } from "@/server/runtime";
 import { dispatchDueReminders } from "@/server/services/reminders";
 import { JOB_HANDLERS } from "@/server/jobs/handlers";
 import { enqueue, runJobs } from "@/server/jobs/queue";
+import { DOCUMENT_EXPIRY_JOB } from "@/server/jobs/document-handlers";
 import { purgeExpiredIdempotencyKeys } from "@/server/idempotency";
 
 /**
@@ -29,6 +30,11 @@ async function handle(req: Request) {
   await db.asService((q) => enqueue(q, "open_finance.schedule", {}, { dedupeKey: `of:schedule:${now.toISOString().slice(0, 10)}` }));
   // Fotografia mensal do patrimônio (idempotente por mês).
   if (now.getUTCDate() === 1) await db.asService((q) => enqueue(q, "patrimony.snapshot", {}, { dedupeKey: `nw:${now.toISOString().slice(0, 7)}` }));
+  // Vencimentos de documentos (DOC-02): varredura diária idempotente; aviso só ao dono, uma vez por janela.
+  await db.asService((q) => enqueue(q, DOCUMENT_EXPIRY_JOB, {}, { dedupeKey: `doc-expiry:${now.toISOString().slice(0, 10)}` }));
+  // Regras personalizadas (AUT-02/03): a cada 10 min no máximo; insights (INS-01): uma vez por dia.
+  await db.asService((q) => enqueue(q, "automations.flows.run", {}, { dedupeKey: `flows:${now.toISOString().slice(0, 15)}` }));
+  await db.asService((q) => enqueue(q, "insights.schedule", {}, { dedupeKey: `ins:schedule:${now.toISOString().slice(0, 10)}` }));
   const jobs = await runJobs(db, JOB_HANDLERS, now);
   const outbox = await dispatchOutbox({ db, now, sendEmail: sendTransactionalEmail, whatsapp: primaryWhatsApp(), sendPush: sendWebPush() });
   const idempotencyPurged = await purgeExpiredIdempotencyKeys(db);

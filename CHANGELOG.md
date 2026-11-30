@@ -119,6 +119,23 @@
 - **Correção**: valores com ponto de milhar sem centavos ("3.000", "1.200") eram lidos como R$ 3,00 / R$ 1,20 em
   lançamentos pela IA e formulários. Agora seguem o formato brasileiro.
 - Matriz comparativa revisada (`docs/FEATURE_MATRIX.md`) com teste, diferencial e limitação por item.
+- Documentos: pastas (com subpastas), novos tipos (CNH, garantia, seguro, passaporte, veículo, impostos, saúde), vencimento
+  com aviso antecipado e de vencido (uma vez por janela, só ao dono) e busca por nome, título e conteúdo sem acento.
+- Viagens (`/app/viagens`): roteiro, orçamento por categoria × gasto real (lançamentos vinculados, sem duplicar), checklist
+  e participantes. O GEMA não reserva nem compra nada.
+- Regras personalizadas (`/app/automacoes/regras`): quando → condições → ações, com simulação que não altera dados,
+  versões, limite por hora/dia e proteção contra laço entre regras. Gatilhos: saldo baixo, gasto acima da média, cartão
+  perto do limite, meta atingida, documento vencendo e tarefa vencida.
+- Insights (`/app/insights`): achados com origem, fórmula e confiança; dispensar ou virar tarefa.
+- Contas e transferências (`/app/financas/contas`): carteira, conta corrente e poupança com saldo inicial; transferência
+  entre contas próprias (também pela IA: "transferi 500 da Nubank pra Caixa") não conta como despesa nem receita.
+- **Correção**: a lista de lançamentos e a consulta da IA somavam transferências e pagamentos de fatura como receita.
+- **Segurança**: exportação CSV de lançamentos não checava a permissão de exportar relatórios nem tinha limite de
+  requisições; agora checa, limita e avisa quando corta em 500 linhas.
+- **Correção**: a tela de Compras decidia quem edita pela permissão de tarefas; agora usa a de compras, como o banco.
+- **Correção**: o custo por cliente ignorava mensagens de WhatsApp do Meta Cloud e do Whaileys.
+- **Correção**: sugestões do copiloto e extração de documentos usavam IA sem respeitar o limite do plano nem entrar no custo.
+- Documentação: ERD, rotas, API, modelo de ameaças, LGPD (a revisar por jurídico), custos, integrações e manuais.
 
 ### 20/11/2026
 - Canal Whaileys com botões ✅ Confirmar/Cancelar (`7009035`).

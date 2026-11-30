@@ -17,8 +17,12 @@ export const APP_NAV = [
 
   { href: "/app/empresa/financeiro", label: "Financeiro empresa", icon: "chart" },
   { href: "/app/documentos", label: "Documentos", icon: "file" },
+
+  { href: "/app/viagens", label: "Viagens", icon: "plane" },
   { href: "/app/briefings", label: "Briefings", icon: "sunrise" },
   { href: "/app/automacoes", label: "Automações", icon: "zap" },
+
+  { href: "/app/insights", label: "Insights", icon: "lightbulb" },
   { href: "/app/integracoes", label: "Integrações", icon: "plug" },
   { href: "/app/notificacoes", label: "Notificações", icon: "bell" },
 ] as const;

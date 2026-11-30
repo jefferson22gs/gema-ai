@@ -34,7 +34,7 @@ export async function monthlyUsage(db: Database): Promise<WorkspaceUsage[]> {
          else 0 end::bigint as revenue,
          coalesce((select sum(estimated_cost_usd) from ai_usage a where a.workspace_id = w.id and a.created_at >= date_trunc('month', now())), 0)::float8 as ai,
          (select count(*) from email_messages e where e.workspace_id = w.id and e.created_at >= date_trunc('month', now()))::int as emails,
-         (select count(*) from messages m where m.workspace_id = w.id and m.provider in ('whatsapp', 'evolution', 'whaileys', 'meta')
+         (select count(*) from messages m where m.workspace_id = w.id and m.provider in ('evolution', 'meta_cloud', 'baileys_whaileys')
             and m.created_at >= date_trunc('month', now()))::int as wa,
          (select count(*) from bank_connections b where b.workspace_id = w.id and b.revoked_at is null)::int as banks,
          coalesce((select sum(size_bytes) from documents d where d.workspace_id = w.id and d.deleted_at is null), 0)::float8 / 1048576 as storage_mb

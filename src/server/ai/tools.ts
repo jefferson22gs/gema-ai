@@ -14,11 +14,12 @@ import * as planning from "../services/planning";
 import * as patrimony from "../services/patrimony";
 import * as shopping from "../services/shopping";
 import * as habits from "../services/habits";
-import { canAfford } from "../finance/engine";
+import { canAfford, resultEffect } from "../finance/engine";
 import { AUTOMATION_TEMPLATES, createRule } from "../automations/engine";
 import { localDateString } from "@/lib/time";
 import { RELATIVE_DAYS, WEEKDAYS, resolveInstant, resolveLocalDate } from "./dates";
 import * as crm from "../services/crm";
+import * as accounts from "../services/accounts";
 import * as biz from "../services/business-finance";
 
 /**
@@ -342,7 +343,8 @@ const toolList = [
     describe: () => "Listar lançamentos",
     async execute(a, rt) {
       const rows = await finance.listTransactions(rt, { kind: a.kind, from: a.from, to: a.to, search: a.search, limit: 20 });
-      const total = rows.reduce((s, r) => s + (r.kind === "expense" ? -r.amount_cents : r.amount_cents), 0);
+      // Resultado pelo motor: transferência própria e pagamento de fatura são neutros; cancelado/estornado não conta.
+      const total = rows.reduce((s, r) => s + resultEffect({ kind: r.kind, status: r.status, amountCents: Number(r.amount_cents), date: r.occurred_on }), 0);
       return {
         summary: rows.length ? `${rows.length} lançamento(s); saldo do recorte ${formatCents(total)}. ${rows.slice(0, 8).map((r) => `${r.occurred_on} ${r.description} ${formatCents(r.amount_cents)}`).join("; ")}` : "Nenhum lançamento encontrado.",
         data: rows.map((r) => ({ id: r.id, description: r.description, amount_cents: r.amount_cents, kind: r.kind, occurred_on: r.occurred_on })),
@@ -765,6 +767,26 @@ const toolList = [
         channels: ["dashboard", ...(a.channels ?? [])], config: a.time ? { time: a.time } : undefined,
       });
       return { summary: `Automação ativada: ${AUTOMATION_TEMPLATES[a.template].name}.`, data: { id } };
+    },
+  }),
+  defineTool({
+    name: "transfer_between_accounts",
+    description: "REGISTRA (não executa no banco) uma transferência já feita entre duas contas do próprio usuário cadastradas no GEMA, ex.: 'transferi 500 da Nubank pra Caixa'. Não é despesa nem receita.",
+    schema: z.object({ from_account: z.string().min(1).max(80), to_account: z.string().min(1).max(80), amount, ...dateRef }),
+    risk: 2,
+    agent: "finance",
+    requiresConfirmation: (a) => cents(a.amount) >= 500_000,
+    describe: (a) => `Registrar transferência de ${formatCents(cents(a.amount))}: ${a.from_account} → ${a.to_account}`,
+    async execute(a, rt) {
+      const mine = (await accounts.listAccounts(rt)).filter((x) => x.owner_id === rt.ctx.userId);
+      const from = accounts.matchAccount(mine, a.from_account);
+      const to = accounts.matchAccount(mine, a.to_account);
+      if (!from || !to) {
+        const names = mine.map((x) => x.name).join(", ") || "nenhuma";
+        return { summary: `Não encontrei "${!from ? a.from_account : a.to_account}" entre suas contas (${names}). Cadastre em Finanças → Contas.`, data: { needs_user_input: true } };
+      }
+      const r = await accounts.transferBetweenAccounts(rt, { fromId: from.id, toId: to.id, amountCents: cents(a.amount), occurredOn: resolveLocalDate(rt.ctx, a), idempotencyKey: rt.idempotencyKey });
+      return { summary: `${r.created ? "Transferência registrada" : "Transferência já registrada"}: ${formatCents(cents(a.amount))} de ${from.name} para ${to.name}. Não conta como despesa. Nada foi movimentado no banco.`, data: r };
     },
   }),
   // ---------------------------------------------------------------- Empresa (BIZ-01/BIZ-02)

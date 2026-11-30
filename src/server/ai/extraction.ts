@@ -20,7 +20,7 @@ export type ReceiptExtraction = z.infer<typeof receiptSchema>;
 
 export interface Extractor {
   readonly model: string;
-  extract(input: { mimeType: string; base64: string }): Promise<ReceiptExtraction>;
+  extract(input: { mimeType: string; base64: string }): Promise<ReceiptExtraction & { usage?: { inputTokens: number; outputTokens: number } }>;
 }
 
 export class GeminiReceiptExtractor implements Extractor {
@@ -29,7 +29,7 @@ export class GeminiReceiptExtractor implements Extractor {
     this.client = new GoogleGenAI({ apiKey });
   }
 
-  async extract(input: { mimeType: string; base64: string }): Promise<ReceiptExtraction> {
+  async extract(input: { mimeType: string; base64: string }): Promise<ReceiptExtraction & { usage: { inputTokens: number; outputTokens: number } }> {
     const res = await this.client.models.generateContent({
       model: this.model,
       contents: [{
@@ -46,7 +46,8 @@ export class GeminiReceiptExtractor implements Extractor {
         httpOptions: { timeout: 30_000 },
       },
     });
-    return receiptSchema.parse(JSON.parse(res.text ?? "{}"));
+    const parsed = receiptSchema.parse(JSON.parse(res.text ?? "{}"));
+    return { ...parsed, usage: { inputTokens: res.usageMetadata?.promptTokenCount ?? 0, outputTokens: res.usageMetadata?.candidatesTokenCount ?? 0 } };
   }
 }
 

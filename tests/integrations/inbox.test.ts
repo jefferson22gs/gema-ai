@@ -93,6 +93,9 @@ describe("Central de Conversas (atendimento humano — teste 59)", () => {
     expect(sent).toEqual([]);
     const s = (await pg.query<{ role: string; content: string }>("select role, content from messages where conversation_id = $1 order by created_at desc limit 1", [convId])).rows[0];
     expect(s).toEqual({ role: "system", content: "Sugestão: atendemos das 9h às 18h." });
+    // Copiloto também consome IA: entra no ai_usage (limite do plano e custo), não escapa do teto.
+    const [{ n }] = (await pg.query<{ n: number }>("select count(*)::int as n from ai_usage where workspace_id = $1 and operation = 'copilot'", [user.personalWorkspaceId])).rows;
+    expect(n).toBe(1);
   });
 
   it("pausado: nada é respondido; volta para IA e ela responde de novo", async () => {

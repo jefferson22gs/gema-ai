@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import { toCents } from "@/lib/money";
 import { localDateString } from "@/lib/time";
 import { DomainError } from "@/server/context";
+import * as accounts from "@/server/services/accounts";
 import * as cards from "@/server/services/cards";
 import * as patrimony from "@/server/services/patrimony";
 import * as planning from "@/server/services/planning";
@@ -157,4 +158,43 @@ export async function setRecurringStatusAction(form: FormData): Promise<void> {
   const status = z.enum(["confirmed", "dismissed", "cancel_requested"]).parse(form.get("status"));
   await withDeps((d) => planning.setRecurringStatus(d, id, status));
   refresh();
+}
+
+// ---------------------------------------------------------------- Contas e transferências (F2/F19)
+
+export async function createAccountAction(_: ActionState, form: FormData): Promise<ActionState> {
+  const name = str(form, "name");
+  const kind = z.enum(accounts.ACCOUNT_KINDS).safeParse(form.get("kind"));
+  const raw = str(form, "opening") ?? "0";
+  const negative = raw.startsWith("-");
+  const abs = raw.replace(/^-/, "");
+  const opening = abs === "0" || abs === "0,00" ? 0 : toCents(abs);
+  if (!name || !kind.success || opening === null) return { error: "Informe nome, tipo e saldo inicial (use - para saldo negativo)." };
+  return act(async () => {
+    await withDeps((d) => accounts.createAccount(d, {
+      name, kind: kind.data, openingBalanceCents: negative ? -opening : opening,
+      visibility: form.get("shared") === "on" ? "workspace" : "private",
+    }));
+    return "Conta cadastrada.";
+  });
+}
+
+export async function archiveAccountAction(form: FormData): Promise<void> {
+  const id = z.string().uuid().parse(form.get("id"));
+  await withDeps((d) => accounts.archiveAccount(d, id));
+  refresh();
+}
+
+export async function transferAction(_: ActionState, form: FormData): Promise<ActionState> {
+  const ids = z.object({ fromId: z.string().uuid(), toId: z.string().uuid() }).safeParse({ fromId: form.get("fromId"), toId: form.get("toId") });
+  const amount = toCents(str(form, "amount") ?? "");
+  const date = str(form, "date");
+  if (!ids.success || amount === null) return { error: "Escolha as contas e informe o valor." };
+  if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) return { error: "Data inválida." };
+  return act(async () => {
+    const r = await withDeps((d) => accounts.transferBetweenAccounts(d, {
+      ...ids.data, amountCents: amount, occurredOn: date, description: str(form, "description"), idempotencyKey: str(form, "idempotencyKey"),
+    }));
+    return r.created ? "Transferência registrada (não conta como despesa nem receita)." : "Essa transferência já estava registrada.";
+  });
 }

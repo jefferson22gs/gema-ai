@@ -1,11 +1,11 @@
 {
   "summary": {
-    "generatedAt": "2026-11-30T01:38:32.769Z",
-    "total": 83,
+    "generatedAt": "2026-11-30T01:51:26.617Z",
+    "total": 88,
     "byStatus": {
-      "Testada": 55,
-      "Implementada": 7,
-      "Pendente": 19,
+      "Testada": 62,
+      "Implementada": 8,
+      "Pendente": 16,
       "Bloqueada externamente": 2
     },
     "executableNow": [
@@ -21,19 +21,17 @@
       "FIN-12",
       "OF-04",
       "AG-03",
-      "DOC-02",
       "MAIL-01",
       "DRV-01",
       "PAY-01",
       "FIS-01",
       "RES-01",
-      "TRV-01",
-      "AUT-02",
-      "AUT-03",
-      "INS-01",
       "SAAS-02",
       "UX-01",
       "APP-01",
+      "SEC-02",
+      "SEC-03",
+      "OPS-01",
       "HML-02"
     ],
     "blockedExternally": [
@@ -99,8 +97,8 @@
         "F0-03"
       ],
       "acceptance": "Docs refletem o código real",
-      "status": "Pendente",
-      "evidence": null,
+      "status": "Implementada",
+      "evidence": "docs/ERD.md, ROUTES.md, API.md, THREAT_MODEL.md, LGPD.md, COSTS.md, INTEGRATIONS.md, MANUAL_USUARIO.md, MANUAL_ADMIN.md (extraídos do código e das migrations; LGPD a revisar por jurídico — BLK-11). Lacunas encontradas viraram SEC-01/02/03 e OPS-01",
       "commit": null,
       "blocker": null,
       "executable": true,
@@ -681,6 +679,22 @@
       "needsCredentialForHomologation": false
     },
     {
+      "id": "FIN-14",
+      "module": "Contas",
+      "description": "Contas manuais com saldo inicial + transferência entre contas próprias (benchmark F2/F19)",
+      "priority": "P1",
+      "dependsOn": [
+        "FIN-02"
+      ],
+      "acceptance": "Transferência não é despesa/receita nem altera patrimônio; testes",
+      "status": "Testada",
+      "evidence": "tests/db/accounts-transfer.test.ts (4: saldo inicial inclusive negativo, nome duplicado recusado, transferência move saldo sem alterar resultado/saldo total/patrimônio, idempotente, só entre contas próprias e não conectadas, conta de outro membro recusada, IA 'transferi 500 da Nubank pra Caixa' sem duplicar e pede ajuda se a conta não existe); /app/financas/contas; lançamentos mostram transferência e pagamento de fatura sem sinal",
+      "commit": null,
+      "blocker": null,
+      "executable": false,
+      "needsCredentialForHomologation": false
+    },
+    {
       "id": "PAT-01",
       "module": "Patrimônio",
       "description": "Ativos, passivos, snapshots, patrimônio líquido",
@@ -881,11 +895,11 @@
       "priority": "P1",
       "dependsOn": [],
       "acceptance": "Vencimento gera alerta; busca sob RLS",
-      "status": "Pendente",
-      "evidence": null,
+      "status": "Testada",
+      "evidence": "tests/db/document-library.test.ts (20: pastas com hierarquia sem ciclo e sem compartilhada dentro de privada, isolamento por membro/workspace/visualizador, alerta de vencimento uma vez por janela no dia local do dono, nova data gera novo aviso, busca sem acento com radical PT e termo literal); /app/documentos (pastas, tipos, vencimento, busca); job documents.expiry_alerts no cron diário. Busca semântica 'não configurada' (BLK-04)",
       "commit": null,
       "blocker": "BLK-04 (semântica)",
-      "executable": true,
+      "executable": false,
       "needsCredentialForHomologation": true
     },
     {
@@ -1019,11 +1033,11 @@
       "priority": "P2",
       "dependsOn": [],
       "acceptance": "CRUD; testes",
-      "status": "Pendente",
-      "evidence": null,
+      "status": "Testada",
+      "evidence": "tests/db/trips.test.ts (12: CRUD de viagem, roteiro, checklist, participantes, vínculo de gasto real sem duplicar nem apagar lançamentos, viagem privada só para dono e participantes, isolamento), tests/unit/trip-budget.test.ts (20: orçamento × real em centavos com estorno); /app/viagens. Sem reserva nem compra",
       "commit": null,
       "blocker": null,
-      "executable": true,
+      "executable": false,
       "needsCredentialForHomologation": false
     },
     {
@@ -1049,11 +1063,11 @@
         "F1-05"
       ],
       "acceptance": "Regra criada por formulário executa; modo simulação não altera dados; testes",
-      "status": "Pendente",
-      "evidence": null,
+      "status": "Testada",
+      "evidence": "tests/unit/automation-dsl.test.ts (8: DSL Zod, AND/OR, variáveis inexistentes recusadas), tests/db/automation-rules-v2.test.ts (8: versões imutáveis, simulação sem alterar dados, idempotência por evento, anti-loop por artefato/profundidade/limite por hora e dia, limite do plano); /app/automacoes/regras; job automations.flows.run no cron. Ações só notificar/criar tarefa/lembrete",
       "commit": null,
       "blocker": null,
-      "executable": true,
+      "executable": false,
       "needsCredentialForHomologation": false
     },
     {
@@ -1066,11 +1080,11 @@
         "DOC-02"
       ],
       "acceptance": "Gatilhos testados",
-      "status": "Pendente",
-      "evidence": null,
+      "status": "Testada",
+      "evidence": "tests/db/automation-rules-v2.test.ts: gatilhos saldo baixo (não dispara sem dados), gasto acima da média de 3 meses, cartão perto do limite, meta atingida, documento vencendo, tarefa vencida — uma execução por chave",
       "commit": null,
       "blocker": null,
-      "executable": true,
+      "executable": false,
       "needsCredentialForHomologation": false
     },
     {
@@ -1082,11 +1096,11 @@
         "FIN-08"
       ],
       "acceptance": "Insight com origem rastreável; testes",
-      "status": "Pendente",
-      "evidence": null,
+      "status": "Testada",
+      "evidence": "tests/unit/insight-generators.test.ts (6), tests/db/insights.test.ts (12: dedupe por período, origem/fórmula/entradas guardadas, confiança por base de dados, dispensar e criar tarefa, só o titular vê, cliente só altera status); /app/insights; job insights.schedule diário",
       "commit": null,
       "blocker": null,
-      "executable": true,
+      "executable": false,
       "needsCredentialForHomologation": false
     },
     {
@@ -1249,6 +1263,70 @@
       "blocker": "BLK-12",
       "executable": true,
       "needsCredentialForHomologation": true
+    },
+    {
+      "id": "SEC-01",
+      "module": "Segurança",
+      "description": "Correções das lacunas do F0-04: export CSV com `reports.export` + rate limit, compras pelo módulo `shopping`, custo de WhatsApp por provedor real, IA do copiloto/extração no limite e no `ai_usage`",
+      "priority": "P0",
+      "dependsOn": [
+        "F0-04"
+      ],
+      "acceptance": "Testes de regressão",
+      "status": "Testada",
+      "evidence": "/api/export/transactions exige reports.export, rate limit e avisa corte (x-export-truncated); compras usa o módulo shopping como a RLS; custo conta meta_cloud/baileys_whaileys/evolution (tests/db/cost-report.test.ts); copiloto e extração passam por checkAiLimits e gravam ai_usage (tests/integrations/inbox.test.ts)",
+      "commit": null,
+      "blocker": null,
+      "executable": false,
+      "needsCredentialForHomologation": false
+    },
+    {
+      "id": "SEC-02",
+      "module": "LGPD",
+      "description": "Exportação de conta completa (todas as tabelas pessoais + Storage), expurgo por retenção, consentimentos `ai_memory`/`push` gravados, exclusão de colaborador sem apagar dados do workspace",
+      "priority": "P0",
+      "dependsOn": [
+        "F0-04"
+      ],
+      "acceptance": "Testes por tabela",
+      "status": "Pendente",
+      "evidence": null,
+      "commit": null,
+      "blocker": "BLK-11 (revisão jurídica)",
+      "executable": true,
+      "needsCredentialForHomologation": true
+    },
+    {
+      "id": "SEC-03",
+      "module": "Segurança",
+      "description": "Rate limit nos webhooks/OAuth/exports restantes, fail-closed configurável, janela anti-replay (Meta/Evolution/Brevo), teste do Brevo, flags sem efeito removidas ou ligadas, testes de route handlers (401/403/429)",
+      "priority": "P1",
+      "dependsOn": [
+        "F0-04"
+      ],
+      "acceptance": "Testes",
+      "status": "Pendente",
+      "evidence": null,
+      "commit": null,
+      "blocker": null,
+      "executable": true,
+      "needsCredentialForHomologation": false
+    },
+    {
+      "id": "OPS-01",
+      "module": "Operação",
+      "description": "Reprocessar dead-letter pela UI, chamados com revogação de acesso pelo titular, `error.tsx` e filtros no Super Admin",
+      "priority": "P1",
+      "dependsOn": [
+        "ADM-01"
+      ],
+      "acceptance": "Testes",
+      "status": "Pendente",
+      "evidence": null,
+      "commit": null,
+      "blocker": null,
+      "executable": true,
+      "needsCredentialForHomologation": false
     },
     {
       "id": "HML-01",

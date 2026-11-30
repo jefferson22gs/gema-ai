@@ -12,6 +12,10 @@ import { deleteTransactionAction, markPaidAction } from "../../actions";
 
 export const metadata: Metadata = { title: "Lançamentos" };
 
+/** Transferência própria e pagamento de fatura não são receita nem despesa (exibidos sem sinal). */
+const SIGN: Record<string, string> = { expense: "-", income: "+", refund: "+", transfer: "", card_payment: "" };
+const NEUTRAL_LABEL: Record<string, string> = { transfer: "transferência", card_payment: "pagamento de fatura" };
+
 const SOURCE_LABEL: Record<string, string> = { whatsapp: "WhatsApp", ai: "IA", import: "Importado", recurring: "Recorrente", document: "Documento" };
 
 async function List({ searchParams }: { searchParams: PageProps<"/app/financas/transacoes">["searchParams"] }) {
@@ -62,9 +66,9 @@ async function List({ searchParams }: { searchParams: PageProps<"/app/financas/t
                         ? <Recategorize id={t.id} description={t.description} value={t.category_id} options={byKind(t.kind)} />
                         : t.category_name ?? "—"}
                     </td>
-                    <td className={`px-3 py-3 text-right tabular-nums ${t.kind === "expense" ? "text-fg" : "text-success"}`}>{t.kind === "expense" ? "-" : "+"}{formatCents(t.amount_cents)}</td>
+                    <td className={`px-3 py-3 text-right tabular-nums ${SIGN[t.kind] === "+" ? "text-success" : SIGN[t.kind] === "" ? "text-muted" : "text-fg"}`}>{SIGN[t.kind]}{formatCents(t.amount_cents)}{SIGN[t.kind] === "" ? <span className="block text-[11px] text-subtle">{NEUTRAL_LABEL[t.kind]}</span> : null}</td>
                     <td className="px-3 py-3">
-                      {t.status === "paid" ? <Badge tone="success">Pago</Badge> : (
+                      {t.status === "paid" || t.status === "reconciled" ? <Badge tone="success">Pago</Badge> : t.status === "cancelled" || t.status === "reversed" ? <Badge>{t.status === "cancelled" ? "Cancelado" : "Estornado"}</Badge> : t.status === "projected" ? <Badge>Previsto</Badge> : (
                         <form action={markPaidAction} className="inline">
                           <input type="hidden" name="id" value={t.id} />
                           <button className="rounded-full bg-warning-soft px-2 py-0.5 text-[11px] text-warning hover:underline" title="Marcar como pago">Pendente {t.due_on ? `· ${t.due_on}` : ""}</button>

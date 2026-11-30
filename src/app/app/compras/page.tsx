@@ -21,7 +21,8 @@ async function Content({ searchParams }: { searchParams: PageProps<"/app/compras
   const { lists, perms } = await db.asUser(s.userId, async (q) => ({ lists: await listShoppingLists({ q, ctx }), perms: await myPermissions(q, ctx.workspaceId) }));
   const current = lists.find((l) => l.id === sp.lista) ?? lists[0];
   const items = current ? await db.asUser(s.userId, (q) => listShoppingItems({ q, ctx }, current.id)) : [];
-  const canWriteModule = perms.tasks?.includes("write") ?? false;
+  // Mesmo módulo que a RLS usa (app.shopping_list_access → módulo shopping).
+  const canWriteModule = perms.shopping?.includes("write") ?? false;
   const isAdmin = perms.members?.includes("manage") ?? false;
 
   return (

@@ -87,9 +87,27 @@ function prefix(o: ExecutionOutcome): string {
   }
 }
 
-/** Limites de uso: plano do workspace + teto global (circuit breaker de custo). */
-async function checkLimits(deps: OrchestratorDeps): Promise<string | null> {
-  const [row] = await deps.db.asService((q) =>
+/**
+ * Limites de uso: plano do workspace + teto global (circuit breaker de custo). Vale para TODA chamada ao modelo
+ * (chat, copiloto, extração de documentos) — nenhum uso de IA escapa do teto nem do relatório de custos.
+ */
+/** Registra uso de IA fora do fluxo principal do chat (copiloto, extração). Custo pelo preço padrão do modelo. */
+export async function recordAiUsage(
+  db: Database,
+  ctx: Pick<ActorContext, "workspaceId" | "userId">,
+  e: { model: string; operation: string; usage?: { inputTokens: number; outputTokens: number }; latencyMs: number; succeeded: boolean },
+): Promise<void> {
+  await db.asService((q) =>
+    q.query(
+      `insert into ai_usage (workspace_id, user_id, model, operation, input_tokens, output_tokens, estimated_cost_usd, latency_ms, succeeded, task_kind)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $4)`,
+      [ctx.workspaceId, ctx.userId, e.model, e.operation, e.usage?.inputTokens ?? 0, e.usage?.outputTokens ?? 0, e.usage ? costUsd(e.usage, null) : 0, e.latencyMs, e.succeeded],
+    ),
+  );
+}
+
+export async function checkAiLimits(db: Database, workspaceId: string): Promise<string | null> {
+  const [row] = await db.asService((q) =>
     q.query<{ messages: number; tokens: number; limit_messages: number | null; limit_tokens: number | null; global_cost: number }>(
       `select
          (select count(*) from ai_usage u where u.workspace_id = $1 and u.created_at >= date_trunc('month', now()))::bigint as messages,
@@ -98,7 +116,7 @@ async function checkLimits(deps: OrchestratorDeps): Promise<string | null> {
          (p.limits ->> 'ai_tokens_month')::int as limit_tokens,
          (select coalesce(sum(estimated_cost_usd), 0) from ai_usage where created_at >= date_trunc('month', now()))::float8 as global_cost
        from workspaces w join plans p on p.id = w.plan_id where w.id = $1`,
-      [deps.ctx.workspaceId],
+      [workspaceId],
     ),
   );
   if (!row) return "Workspace não encontrado.";
@@ -181,7 +199,10 @@ export async function handleUserMessage(deps: OrchestratorDeps, msg: IncomingUse
   if (mode === "copilot") {
     // Copiloto: sugere resposta sem executar ferramentas nem enviar ao canal.
     let suggestion = "Sem sugestão (assistente de IA não configurado).";
-    if (deps.model) {
+    const copilotLimit = deps.model ? await checkAiLimits(db, ctx.workspaceId) : null;
+    if (copilotLimit) suggestion = `Sem sugestão: ${copilotLimit}`;
+    else if (deps.model) {
+      const started = Date.now();
       try {
         const out = await deps.model.generate({
           systemInstruction: `${systemInstruction(ctx, deps.assistantName)}\nMODO COPILOTO: escreva apenas uma sugestão de resposta curta para o atendente humano revisar. Não chame ferramentas.`,
@@ -190,8 +211,10 @@ export async function handleUserMessage(deps: OrchestratorDeps, msg: IncomingUse
           tools: new Set(),
         });
         suggestion = out.text.trim() || suggestion;
+        await recordAiUsage(db, ctx, { model: out.model, operation: "copilot", usage: out.usage, latencyMs: Date.now() - started, succeeded: true });
       } catch {
         suggestion = "Não foi possível gerar sugestão agora.";
+        await recordAiUsage(db, ctx, { model: "unknown", operation: "copilot", latencyMs: Date.now() - started, succeeded: false });
       }
     }
     await saveReply(suggestion, { copilot_suggestion: true, sent: false });
@@ -204,7 +227,7 @@ export async function handleUserMessage(deps: OrchestratorDeps, msg: IncomingUse
     return { conversationId: stored.conversationId, reply, outcomes: [], duplicate: false };
   }
 
-  const limit = await checkLimits(deps);
+  const limit = await checkAiLimits(db, ctx.workspaceId);
   if (limit) {
     await saveReply(limit, { limited: true });
     return { conversationId: stored.conversationId, reply: limit, outcomes: [], duplicate: false };

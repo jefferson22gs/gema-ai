@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { Zap } from "lucide-react";
 import { ActionForm } from "@/components/app/action-form";
-import { Badge, Card, CardBody, CardHeader, EmptyState, Field, Input, PageHeader, Select, Skeleton } from "@/components/ui/primitives";
+import { Badge, Card, CardBody, CardHeader, EmptyState, Field, Input, PageHeader, Select, Skeleton, buttonVariants } from "@/components/ui/primitives";
 import { db } from "@/lib/db";
 import { formatDateTime, localDateString } from "@/lib/time";
 import { AUTOMATION_TEMPLATES } from "@/server/automations/engine";
@@ -120,7 +121,8 @@ async function Automations() {
 export default function AutomacoesPage() {
   return (
     <>
-      <PageHeader title="Automações" description="Quiet hours e opt-out por canal são respeitados em todas as entregas." />
+      <PageHeader title="Automações" description="Quiet hours e opt-out por canal são respeitados em todas as entregas."
+        actions={<Link href="/app/automacoes/regras" className={buttonVariants({ variant: "secondary", size: "sm" })}>Regras personalizadas</Link>} />
       <Suspense fallback={<Skeleton className="h-96" />}><Automations /></Suspense>
     </>
   );

@@ -5,7 +5,7 @@ import type { ServiceDeps } from "../context";
  * já poderia ver na própria tela. Termo é tratado como texto literal (ILIKE com escape), limitado e com no máximo
  * N resultados por tipo.
  */
-export type SearchKind = "page" | "transaction" | "task" | "project" | "event" | "contact" | "document" | "conversation" | "automation" | "shopping" | "habit" | "crm";
+export type SearchKind = "page" | "transaction" | "task" | "project" | "event" | "contact" | "document" | "conversation" | "automation" | "shopping" | "habit" | "crm" | "trip";
 
 export interface SearchHit {
   kind: SearchKind;
@@ -21,6 +21,7 @@ export const COMMANDS: { title: string; href: string; keywords: string }[] = [
   { title: "Conversar com a GEMA", href: "/app/assistente", keywords: "assistente chat ia perguntar" },
   { title: "Novo lançamento / Finanças", href: "/app/financas", keywords: "despesa receita gasto dinheiro" },
   { title: "Lançamentos", href: "/app/financas/transacoes", keywords: "extrato transações" },
+  { title: "Contas e transferências", href: "/app/financas/contas", keywords: "carteira poupança conta corrente transferir saldo" },
   { title: "Importar extrato (OFX/CSV)", href: "/app/financas/importar", keywords: "ofx csv banco arquivo" },
   { title: "Cartões e faturas", href: "/app/financas/cartoes", keywords: "cartão fatura limite parcelado" },
   { title: "Fluxo de caixa", href: "/app/financas/fluxo", keywords: "projeção saldo futuro recorrência" },
@@ -35,7 +36,10 @@ export const COMMANDS: { title: string; href: string; keywords: string }[] = [
   { title: "Compras", href: "/app/compras", keywords: "lista mercado" },
   { title: "Família: despesas divididas", href: "/app/familia", keywords: "dividir acerto quem deve" },
   { title: "Documentos", href: "/app/documentos", keywords: "cofre arquivo comprovante" },
+  { title: "Viagens", href: "/app/viagens", keywords: "viagem roteiro ferias orcamento checklist mala" },
   { title: "Automações", href: "/app/automacoes", keywords: "rotina alerta automático" },
+  { title: "Regras personalizadas", href: "/app/automacoes/regras", keywords: "quando entao gatilho condicao saldo baixo fatura limite" },
+  { title: "Insights", href: "/app/insights", keywords: "padrao gasto acima analise sugestao" },
   { title: "Aprovações", href: "/app/aprovacoes", keywords: "pendente confirmar risco" },
   { title: "Conversas (inbox)", href: "/app/conversas", keywords: "whatsapp atendimento humano" },
   { title: "Membros e permissões", href: "/app/membros", keywords: "convidar família equipe papel" },
@@ -64,8 +68,8 @@ export async function globalSearch({ q, ctx }: ServiceDeps, rawTerm: string, per
   const like = `%${term.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
   const ws = ctx.workspaceId;
   const n = Math.min(perKind, 10);
-  const run = <T>(sql: string) => q.query<T>(sql, [ws, like, n]);
-  const [tx, tasks, projects, events, contacts, docs, convs, autos, lists, habits, accounts] = await Promise.all([
+  const run = <T>(sql: string, extra: unknown[] = []) => q.query<T>(sql, [ws, like, n, ...extra]);
+  const [tx, tasks, projects, events, contacts, docs, convs, autos, lists, habits, accounts, trips] = await Promise.all([
     run<{ id: string; description: string; occurred_on: string; kind: string }>(
       `select id, description, to_char(occurred_on, 'DD/MM/YYYY') as occurred_on, kind from transactions
        where workspace_id = $1 and deleted_at is null and description ilike $2 escape '\\' order by occurred_on desc limit $3`),
@@ -76,8 +80,11 @@ export async function globalSearch({ q, ctx }: ServiceDeps, rawTerm: string, per
       "select id, title, starts_at from calendar_events where workspace_id = $1 and status <> 'cancelled' and title ilike $2 escape '\\' order by abs(extract(epoch from starts_at - now())) limit $3"),
     run<{ id: string; name: string; company: string | null }>(
       "select id, name, company from contacts where workspace_id = $1 and deleted_at is null and (name ilike $2 escape '\\' or company ilike $2 escape '\\' or email ilike $2 escape '\\') order by name limit $3"),
-    run<{ id: string; file_name: string; kind: string }>(
-      "select id, file_name, kind from documents where workspace_id = $1 and deleted_at is null and file_name ilike $2 escape '\\' order by created_at desc limit $3"),
+    // Documentos: nome, título e conteúdo indexado (full-text em português, sem acento — DOC-02).
+    run<{ id: string; file_name: string; title: string | null; kind: string }>(
+      `select id, file_name, title, kind from documents where workspace_id = $1 and deleted_at is null
+       and (file_name ilike $2 escape '\\' or title ilike $2 escape '\\' or search_vector @@ plainto_tsquery('portuguese', app.fold_pt($4)))
+       order by created_at desc limit $3`, [term]),
     run<{ id: string; title: string | null }>(
       `select c.id, coalesce(c.title, 'Conversa') as title from conversations c where c.workspace_id = $1
        and exists (select 1 from messages m where m.conversation_id = c.id and m.content ilike $2 escape '\\') order by c.updated_at desc limit $3`),
@@ -87,6 +94,8 @@ export async function globalSearch({ q, ctx }: ServiceDeps, rawTerm: string, per
     // CRM: a RLS já restringe a quem tem crm.read; sem permissão volta vazio.
     run<{ id: string; name: string; company: string | null; kind: string }>(
       "select id, name, company, kind from crm_accounts where workspace_id = $1 and archived_at is null and (name ilike $2 escape '\\' or company ilike $2 escape '\\') order by name limit $3"),
+    run<{ id: string; name: string; destination: string }>(
+      "select id, name, destination from trips where workspace_id = $1 and (name ilike $2 escape '\\' or destination ilike $2 escape '\\') order by created_at desc limit $3"),
   ]);
   return [
     ...searchCommands(term, 3),
@@ -95,11 +104,12 @@ export async function globalSearch({ q, ctx }: ServiceDeps, rawTerm: string, per
     ...projects.map((p) => ({ kind: "project" as const, id: p.id, title: p.name, subtitle: "Projeto", href: "/app/projetos" })),
     ...events.map((e) => ({ kind: "event" as const, id: e.id, title: e.title, subtitle: `Compromisso · ${new Date(e.starts_at).toLocaleDateString("pt-BR", { timeZone: ctx.timezone })}`, href: `/app/agenda?data=${new Date(e.starts_at).toLocaleDateString("sv-SE", { timeZone: ctx.timezone })}` })),
     ...contacts.map((c) => ({ kind: "contact" as const, id: c.id, title: c.name, subtitle: c.company ? `Contato · ${c.company}` : "Contato", href: "/app/contatos" })),
-    ...docs.map((d) => ({ kind: "document" as const, id: d.id, title: d.file_name, subtitle: "Documento", href: "/app/documentos" })),
+    ...docs.map((d) => ({ kind: "document" as const, id: d.id, title: d.title ?? d.file_name, subtitle: d.title ? `Documento · ${d.file_name}` : "Documento", href: `/app/documentos?q=${encodeURIComponent(term)}` })),
     ...convs.map((c) => ({ kind: "conversation" as const, id: c.id, title: c.title ?? "Conversa", subtitle: "Conversa", href: `/app/assistente?c=${c.id}` })),
     ...autos.map((a) => ({ kind: "automation" as const, id: a.id, title: a.name, subtitle: "Automação", href: "/app/automacoes" })),
     ...lists.map((l) => ({ kind: "shopping" as const, id: l.id, title: l.name, subtitle: "Lista de compras", href: `/app/compras?lista=${l.id}` })),
     ...habits.map((h) => ({ kind: "habit" as const, id: h.id, title: h.name, subtitle: "Hábito", href: "/app/habitos" })),
     ...accounts.map((a) => ({ kind: "crm" as const, id: a.id, title: a.name, subtitle: `${a.kind === "customer" ? "Cliente" : "Lead"}${a.company ? ` · ${a.company}` : ""}`, href: `/app/crm/clientes/${a.id}` })),
+    ...trips.map((t) => ({ kind: "trip" as const, id: t.id, title: t.name, subtitle: `Viagem · ${t.destination}`, href: `/app/viagens/${t.id}` })),
   ];
 }

@@ -2,6 +2,11 @@
 
 ## [Não lançado]
 
+### Verificação adicional — documentos do canal
+- Duas entregas concorrentes da mesma mensagem deixam apenas um documento e um objeto no Storage.
+- Gestor do mesmo workspace não lê nem altera o documento privado de outro titular.
+- Evidência: `tests/db/channel-documents.test.ts` (2 testes); pipeline completo aprovado com 583 testes unitários/integração e 50 E2E, lint, tipos e build sem erros.
+
 ### 26/11/2026 — Prompt mestre V3.0
 - Push de `7009035` (Whaileys) e `a6bb4d6` (Evolution 2.3.7) para `origin/main`.
 - Sistema de continuidade: `CLAUDE.md`, `IMPLEMENTATION_STATUS.md` (backlog com IDs), `EXECUTION_PLAN.md`, `BLOCKERS.md`.

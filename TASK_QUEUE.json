@@ -1,6 +1,6 @@
 {
   "summary": {
-    "generatedAt": "2026-11-30T02:40:36.539Z",
+    "generatedAt": "2026-11-30T02:46:18.482Z",
     "total": 88,
     "byStatus": {
       "Testada": 64,
@@ -305,7 +305,7 @@
       ],
       "acceptance": "Documento recebido vira `documents` do titular",
       "status": "Em implementação",
-      "evidence": "Parcial: tests/integrations/whatsapp-documents.test.ts (6) e evolution.test.ts passam; PDF/TXT entram no cofre privado pelo Evolution, reconhecimento de document em Meta/Whaileys, idempotência sequencial, arquivo inválido recusado, aviso sem storage. Regressão: recusa outro workspace antes do Storage e limpa objeto após falha de gravação. Pendências: planilhas, extração revisável integrada, isolamento entre membros e concorrência. Homologação real: BLK-03/04.",
+      "evidence": "Parcial: tests/integrations/whatsapp-documents.test.ts (6) e evolution.test.ts passam; PDF/TXT entram no cofre privado pelo Evolution, reconhecimento de document em Meta/Whaileys, idempotência sequencial, arquivo inválido recusado, aviso sem storage. Regressão: recusa outro workspace antes do Storage e limpa objeto após falha de gravação. tests/db/channel-documents.test.ts (2): concorrência preserva um documento e um objeto; gestor não acessa documento privado de outro membro. Pipeline: 583 testes e 50 E2E aprovados. Pendências: planilhas e extração revisável integrada. Homologação real: BLK-03/04.",
       "commit": null,
       "blocker": "BLK-04",
       "executable": true,

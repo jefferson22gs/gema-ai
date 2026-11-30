@@ -16,9 +16,9 @@ entrada em `BLOCKERS.md`, e o trabalho segue.
 9. Demais P1/P2 conforme backlog.
 
 ## Próxima tarefa executável
-**WA-06**: concluir segurança e integridade do upload pelo canal (RLS antes do Storage, limpeza de órfãos,
-concorrência, isolamento), depois planilhas e extração revisável. Permissão anterior ao upload e limpeza em
-falha já têm regressão dirigida. **HML-02**: execução independente encerrada sem relatório utilizável
+**WA-06**: planilhas e extração revisável. RLS antes do Storage, limpeza em falha, concorrência e isolamento
+entre membros já têm regressões dirigidas. Último incremento: `tests/db/channel-documents.test.ts`
+(2 testes aprovados), incluído no pipeline completo aprovado: 583 testes unitários/integração e 50 E2E. **HML-02**: execução independente encerrada sem relatório utilizável
 (entrega bloqueada pela ferramenta); auditoria ainda pendente, sem aprovação.
 Em seguida: pendências de **SEC-03**, **OPS-01** e adaptadores **MAIL-01**, **DRV-01**, **PAY-01/SAAS-02**,
 **AG-03**, **AI-08**, **F1-07**, **RES-01**, **APP-01**. FIS-01 tem validação local de rascunho testada,

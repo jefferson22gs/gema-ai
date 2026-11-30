@@ -20,6 +20,7 @@ Migrations em `supabase/migrations/` (ordem lexical):
 | `20261130000001_ai_plans_routing.sql` | `ai_usage.agent/task_kind/plan_id`; `ai_model_routes` (só service role); `execution_plans` e `execution_plan_steps` (leitura só do titular; escrita só pelo servidor); `cancel_execution_plan()` |
 | `20261130000002_provider_costs.sql` | `provider_cost_rates` (versões das taxas de custo; só service role) |
 | `20261130000003_admin_flags_prompts.sql` | `feature_flags.updated_by/updated_at` + flags `ai.plans`, `ai.model_routing`, `public.booking`, `signup.open`; `agent_prompt_versions` (uma ativa por agente; só service role) |
+| `20261130000004_ai_memories.sql` | `ai_memories` (só o titular, por workspace; índice full-text em português) |
 | `20261127000005_saas_plans.sql` | `plan_features` (catálogo de entitlements; `core` nunca bloqueia), colunas de plano (anual, teste, ativo, destaque, tipos de workspace), plano `business`, `coupons` (só service role), `plan_addons`/`subscription_addons`, `app.entitled()`, `app.plan_limit()` (plano + add-ons), trigger que sincroniza `workspaces.plan_id` com a assinatura, `create_workspace`/novo usuário com trial do plano |
 
 ## Convenções

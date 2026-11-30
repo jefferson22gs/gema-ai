@@ -1,11 +1,11 @@
 {
   "summary": {
-    "generatedAt": "2026-11-30T01:16:20.466Z",
+    "generatedAt": "2026-11-30T01:19:59.718Z",
     "total": 83,
     "byStatus": {
       "Testada": 53,
-      "Implementada": 6,
-      "Pendente": 22,
+      "Implementada": 7,
+      "Pendente": 21,
       "Bloqueada externamente": 2
     },
     "executableNow": [
@@ -449,8 +449,8 @@
       "priority": "P1",
       "dependsOn": [],
       "acceptance": "Memória só do titular+workspace; teste de contaminação",
-      "status": "Pendente",
-      "evidence": null,
+      "status": "Implementada",
+      "evidence": "tests/db/memories.test.ts (5: CRUD sem duplicar, recusa senha/cartão/CPF, sem contaminação entre membros (inclusive admin) e workspaces, recuperação por fixadas+full-text com marca de uso, só entra no contexto com memória ativada, esquecer tudo); /app/memoria + exportação JSON. Falta só busca vetorial (pgvector/embeddings) — BLK-04",
       "commit": null,
       "blocker": "BLK-04 (embeddings)",
       "executable": true,

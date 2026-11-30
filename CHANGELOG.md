@@ -107,6 +107,9 @@
 - "O que posso pedir ao GEMA?" (`/app/ajuda/pedidos`): exemplos por agente, cada um ligado a uma ação real; tocar leva
   a frase ao assistente para revisar antes de enviar. Inclui o que a IA não faz.
 - Adaptador Belvo apenas como interface (não implementado, sem dados simulados).
+- GEMA Memory (`/app/memoria`): o titular ensina, corrige, fixa, exporta e apaga o que a GEMA lembra. Memória é só do
+  titular e do workspace (nem administradores veem), recusa senhas/cartões/CPF, entra na conversa apenas com memória
+  ativada e mostra quando cada item foi usado. Busca vetorial aguarda provedor de embeddings (BLK-04).
 
 ### 20/11/2026
 - Canal Whaileys com botões ✅ Confirmar/Cancelar (`7009035`).

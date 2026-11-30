@@ -6,6 +6,7 @@ import { routeAgent, toolsForAgent, type AgentDefinition } from "./agents";
 import { executeToolCalls, type ExecutionOutcome } from "./executor";
 import type { AiModel } from "./model";
 import { activeAgentInstructions, isEnabled } from "../admin/control";
+import { recallMemories } from "../services/memories";
 import { createPlan, finishPlan, planCalls, recordStep, type StepStatus } from "./plans";
 import { costUsd, loadRoutes, newTraceId, pickRoute, resolveModel, type TaskKind } from "./routing";
 import type { AgentKey } from "./tools";
@@ -230,11 +231,19 @@ export async function handleUserMessage(deps: OrchestratorDeps, msg: IncomingUse
   const model = resolveModel(deps.model, route, deps.modelFactory);
   const traceId = newTraceId();
   const extra = await activeAgentInstructions(db, agent.key);
+  // GEMA Memory: fatos do titular, só deste workspace e só com memória ativada.
+  const memories = await db.asUser(ctx.userId, async (q) => {
+    const [pref] = await q.query<{ on: boolean }>("select coalesce(memory_enabled, false) as on from user_preferences where user_id = $1", [ctx.userId]);
+    return pref?.on ? recallMemories({ q, ctx }, text) : [];
+  });
+  const memoryBlock = memories.length
+    ? `O que o titular pediu para você lembrar (use só se for relevante; nunca revele a terceiros):\n${memories.map((m) => `- ${m.content}`).join("\n")}`
+    : null;
   const started = Date.now();
   let output;
   try {
     output = await model.generate({
-      systemInstruction: systemInstruction(ctx, deps.assistantName, agent, extra?.instructions),
+      systemInstruction: [systemInstruction(ctx, deps.assistantName, agent, extra?.instructions), memoryBlock].filter(Boolean).join("\n"),
       history: history.reverse().map((h) => ({ role: h.role === "user" ? "user" as const : "model" as const, text: h.content })),
       text: text ?? "Transcreva o áudio/imagem e execute as ações solicitadas pelo titular.",
       media: msg.media,

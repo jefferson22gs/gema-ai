@@ -43,6 +43,8 @@ export const COMMANDS: { title: string; href: string; keywords: string }[] = [
   { title: "Assinatura e plano", href: "/app/assinatura", keywords: "plano pagamento upgrade" },
   { title: "Configurações", href: "/app/configuracoes", keywords: "perfil preferências conta privacidade excluir exportar" },
   { title: "Notificações", href: "/app/notificacoes", keywords: "avisos alertas" },
+  { title: "Memória da GEMA", href: "/app/memoria", keywords: "lembrar preferências esquecer privacidade" },
+  { title: "O que posso pedir ao GEMA?", href: "/app/ajuda/pedidos", keywords: "exemplos comandos ajuda" },
 ];
 
 const norm = (s: string) => s.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase();

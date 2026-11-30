@@ -102,6 +102,11 @@
 - Super Admin (ADM-01): feature flags editáveis com efeito real (planos de IA, roteamento, agenda pública, cadastro),
   orientação dos agentes versionada com rollback (complementa, nunca substitui as regras de segurança; a versão usada fica
   registrada em cada resposta) e saúde do sistema medida pelo banco (filas, notificações, webhooks, IA).
+- Notificações push: ativar/desativar por aparelho em Configurações (permissão só no clique; orientação para iPhone
+  instalar o app na tela inicial). Inscrição validada no servidor (só serviços de push conhecidos, até 10 aparelhos).
+- "O que posso pedir ao GEMA?" (`/app/ajuda/pedidos`): exemplos por agente, cada um ligado a uma ação real; tocar leva
+  a frase ao assistente para revisar antes de enviar. Inclui o que a IA não faz.
+- Adaptador Belvo apenas como interface (não implementado, sem dados simulados).
 
 ### 20/11/2026
 - Canal Whaileys com botões ✅ Confirmar/Cancelar (`7009035`).

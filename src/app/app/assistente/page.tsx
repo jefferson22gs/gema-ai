@@ -24,6 +24,7 @@ async function Chat({ searchParams }: { searchParams: PageProps<"/app/assistente
     <AssistantChat
       initialMessages={history.reverse().map((m) => ({ id: m.id, role: m.role, text: m.content }))}
       initialQuery={typeof sp.q === "string" ? sp.q.slice(0, 4000) : undefined}
+      initialDraft={typeof sp.sugestao === "string" ? sp.sugestao.slice(0, 500) : undefined}
       assistantName={s.profile.assistant_name}
       aiConfigured={isConfigured("gemini")}
     />

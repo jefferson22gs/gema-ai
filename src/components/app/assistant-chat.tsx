@@ -36,9 +36,16 @@ async function post(body: unknown) {
   return data;
 }
 
-export function AssistantChat({ initialMessages, initialQuery, assistantName, aiConfigured }: { initialMessages: ChatMessage[]; initialQuery?: string; assistantName: string; aiConfigured: boolean }) {
+export function AssistantChat({ initialMessages, initialQuery, initialDraft, assistantName, aiConfigured }: {
+  initialMessages: ChatMessage[];
+  initialQuery?: string;
+  /** Sugestão vinda da central de ajuda: só preenche o campo; o usuário revisa e envia. */
+  initialDraft?: string;
+  assistantName: string;
+  aiConfigured: boolean;
+}) {
   const [messages, setMessages] = useState<ChatMessage[]>(initialMessages);
-  const [text, setText] = useState("");
+  const [text, setText] = useState(initialDraft ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [recording, setRecording] = useState(false);

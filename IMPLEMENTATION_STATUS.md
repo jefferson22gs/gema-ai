@@ -67,7 +67,7 @@
 | OF-02 | Pluggy | Adaptador Pluggy (auth, connect token, items, accounts, transactions, webhooks) | P0 | OF-01 | Testes de contrato | Testada | `src/server/open-finance/pluggy.ts` (contrato da doc oficial 27/11/2026, /v2 por cursor, webhook HMAC); `tests/integrations/open-finance.test.ts` — sandbox real pendente (BLK-05) | — | BLK-05 |
 | OF-03 | Sync | Sincronização inicial/incremental/paginada, idempotente, normalização para `transactions` | P0 | OF-02 | Reimportação não duplica; testes | Testada | `syncConnection` idempotente (pendente→postado, sem duplicar), fila `open_finance.sync` + varredura diária, tratamento de 429; mesmos testes | — | BLK-05 |
 | OF-04 | Consentimentos | Central de bancos/consentimentos, revogação interrompe sync | P0 | OF-01 | Revogado ⇒ sync bloqueado; teste | Implementada | Tela `/app/financas/bancos` (saldo consolidado com data, consentimentos, sync, reconectar, revogar, histórico); revogação testada; E2E autenticado pendente (BLK-01/05) | — | BLK-05 |
-| OF-05 | Belvo | Adaptador futuro (interface apenas) | P2 | OF-01 | Stub com status "Não implementado" | Pendente | Interface `BankProvider` pronta; flag `integration.belvo` desligada | — | — |
+| OF-05 | Belvo | Adaptador futuro (interface apenas) | P2 | OF-01 | Stub com status "Não implementado" | Testada | tests/integrations/belvo-stub.test.ts (2): BelvoNotImplementedProvider cumpre BankProvider e falha explicitamente em toda operação, sem dados simulados | — | — |
 
 ## Fase 6 — Produtividade e Google
 | ID | Módulo | Descrição | Pri | Dep | Critério | Status | Evidência / Teste | Commit | Bloqueio |
@@ -117,8 +117,8 @@
 | UX-02 | Tema | Tema automático (sistema) além de claro/escuro | P2 | — | Preferência persistida | Testada | Escuro → Claro → Sistema (segue prefers-color-scheme ao vivo), preferência persistida; E2E 'tema do sistema segue o aparelho' + correção de corrida de hidratação no botão de tema | — | — |
 | UX-03 | Demo | `/demo` interativo com dados fictícios isolados (sem banco real, sem envios) | P1 | — | Visitante navega módulos; nenhuma chamada externa; E2E | Testada | tests/unit/demo-scenario.test.ts (5); E2E /demo (axe, 0 requisições externas/API, interação nos 5 módulos); docs/screenshots/*-demo.png | — | — |
 | UX-04 | Landing | Landing V3 (agentes, Open Finance, WhatsApp, família, empresas) sem métricas inventadas | P1 | — | E2E a11y | Testada | Landing com agentes, Open Finance, família, empresa e CTA /demo; tests/unit/marketing-claims.test.ts (14 páginas); E2E a11y das páginas públicas | — | — |
-| UX-05 | Treinamento | Central "O que posso pedir ao GEMA?" + trilhas | P2 | AI-04 | Conteúdo ligado às ferramentas reais | Pendente | — | — | — |
-| UX-06 | Push | UI de inscrição Web Push | P1 | — | Inscrição gravada em `push_subscriptions` | Pendente | — | — | — |
+| UX-05 | Treinamento | Central "O que posso pedir ao GEMA?" + trilhas | P2 | AI-04 | Conteúdo ligado às ferramentas reais | Testada | tests/ai/capabilities.test.ts (25: cada exemplo aponta para ferramenta existente ao alcance do agente, nenhum exemplo de risco 4); /app/ajuda/pedidos com exemplos que preenchem o assistente para revisão + limites da IA | — | — |
+| UX-06 | Push | UI de inscrição Web Push | P1 | — | Inscrição gravada em `push_subscriptions` | Testada | tests/db/push-subscriptions.test.ts (4: grava/idempotente/transfere aparelho, recusa endpoint desconhecido/http/chaves inválidas, limite de 10 aparelhos, tabela sem acesso do cliente); /api/push/subscription (mesma origem, rate limit) e botão em Configurações com orientação para iPhone (instalar na tela inicial). Entrega real depende das chaves VAPID | — | — |
 | APP-01 | Nativo | Preparação Capacitor + requisitos de lojas | P2 | — | Docs + config | Pendente | — | — | BLK-12 |
 
 ## Fase 11/12 — Homologação e comercial

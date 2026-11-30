@@ -1,11 +1,11 @@
 {
   "summary": {
-    "generatedAt": "2026-11-30T01:12:23.193Z",
+    "generatedAt": "2026-11-30T01:16:20.466Z",
     "total": 83,
     "byStatus": {
-      "Testada": 50,
+      "Testada": 53,
       "Implementada": 6,
-      "Pendente": 25,
+      "Pendente": 22,
       "Bloqueada externamente": 2
     },
     "executableNow": [
@@ -20,7 +20,6 @@
       "AI-08",
       "FIN-12",
       "OF-04",
-      "OF-05",
       "AG-03",
       "DOC-02",
       "MAIL-01",
@@ -36,8 +35,6 @@
       "INS-01",
       "SAAS-02",
       "UX-01",
-      "UX-05",
-      "UX-06",
       "APP-01",
       "HML-02"
     ],
@@ -772,11 +769,11 @@
         "OF-01"
       ],
       "acceptance": "Stub com status \"Não implementado\"",
-      "status": "Pendente",
-      "evidence": "Interface `BankProvider` pronta; flag `integration.belvo` desligada",
+      "status": "Testada",
+      "evidence": "tests/integrations/belvo-stub.test.ts (2): BelvoNotImplementedProvider cumpre BankProvider e falha explicitamente em toda operação, sem dados simulados",
       "commit": null,
       "blocker": null,
-      "executable": true,
+      "executable": false,
       "needsCredentialForHomologation": false
     },
     {
@@ -1220,11 +1217,11 @@
         "AI-04"
       ],
       "acceptance": "Conteúdo ligado às ferramentas reais",
-      "status": "Pendente",
-      "evidence": null,
+      "status": "Testada",
+      "evidence": "tests/ai/capabilities.test.ts (25: cada exemplo aponta para ferramenta existente ao alcance do agente, nenhum exemplo de risco 4); /app/ajuda/pedidos com exemplos que preenchem o assistente para revisão + limites da IA",
       "commit": null,
       "blocker": null,
-      "executable": true,
+      "executable": false,
       "needsCredentialForHomologation": false
     },
     {
@@ -1234,11 +1231,11 @@
       "priority": "P1",
       "dependsOn": [],
       "acceptance": "Inscrição gravada em `push_subscriptions`",
-      "status": "Pendente",
-      "evidence": null,
+      "status": "Testada",
+      "evidence": "tests/db/push-subscriptions.test.ts (4: grava/idempotente/transfere aparelho, recusa endpoint desconhecido/http/chaves inválidas, limite de 10 aparelhos, tabela sem acesso do cliente); /api/push/subscription (mesma origem, rate limit) e botão em Configurações com orientação para iPhone (instalar na tela inicial). Entrega real depende das chaves VAPID",
       "commit": null,
       "blocker": null,
-      "executable": true,
+      "executable": false,
       "needsCredentialForHomologation": false
     },
     {

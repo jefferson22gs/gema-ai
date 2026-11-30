@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Download } from "lucide-react";
 import { ActionForm } from "@/components/app/action-form";
+import { PushToggle } from "@/components/app/push-toggle";
+import { env } from "@/lib/env";
 import { Card, CardBody, CardHeader, Field, Input, PageHeader, Select, Skeleton, buttonVariants } from "@/components/ui/primitives";
 import { db } from "@/lib/db";
 import { listMembers } from "@/server/services/workspaces";
@@ -71,10 +73,15 @@ async function Settings() {
               <p className="text-xs text-muted">Crie um workspace de família ou empresa. Dados pessoais continuam no workspace pessoal.</p>
               <div className="grid grid-cols-2 gap-3">
                 <Field label="Nome" htmlFor="ws-name"><Input id="ws-name" name="name" required maxLength={80} /></Field>
-                <Field label="Tipo" htmlFor="ws-kind"><Select id="ws-kind" name="kind"><option value="family">Família</option><option value="business">Empresa</option></Select></Field>
+                <Field label="Tipo" htmlFor="ws-kind"><Select id="ws-kind" name="kind"><option value="family">Família</option><option value="professional">Profissional</option><option value="business">Empresa</option></Select></Field>
               </div>
             </ActionForm>
           </CardBody>
+        </Card>
+
+        <Card>
+          <CardHeader title="Notificações neste aparelho" />
+          <CardBody><PushToggle vapidPublicKey={env.vapidPublicKey() ?? null} /></CardBody>
         </Card>
 
         <Card>

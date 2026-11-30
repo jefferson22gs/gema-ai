@@ -161,7 +161,16 @@ export async function payBill(deps: ServiceDeps, billId: string, amountCents: nu
   if (!inserted.length) return { duplicate: true };
   const [total] = (await listBills(deps, bill.card_id)).filter((b) => b.id === billId);
   const paid = bill.paid_cents + amountCents;
-  await deps.q.query("update credit_card_bills set paid_cents = $2, status = $3 where id = $1", [billId, paid, paid >= total.total_cents ? "paid" : "partial"]);
+  const settled = paid >= total.total_cents;
+  await deps.q.query("update credit_card_bills set paid_cents = $2, status = $3 where id = $1", [billId, paid, settled ? "paid" : "partial"]);
+  // HML-02 #5: fatura quitada ⇒ parcelas futuras dela viram gasto realizado (antes ficavam "projected" para sempre,
+  // fora do resumo do mês e ainda dentro da projeção de caixa). O total da fatura não muda: só o status.
+  if (settled) {
+    await deps.q.query(
+      "update transactions set status = 'paid' where card_bill_id = $1 and workspace_id = $2 and status = 'projected' and deleted_at is null",
+      [billId, deps.ctx.workspaceId],
+    );
+  }
   return { duplicate: false, paidCents: paid, totalCents: total.total_cents };
 }
 

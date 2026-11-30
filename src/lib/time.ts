@@ -73,10 +73,11 @@ export type Recurrence = "daily" | "weekly" | "monthly";
 /**
  * Próxima ocorrência de um lembrete recorrente estritamente após `after`, mantendo o
  * mesmo horário LOCAL (ex.: 07:00 em America/New_York continua 07:00 após a troca de DST).
- * `anchor` é a primeira ocorrência (define dia da semana/dia do mês).
+ * `anchor` é a ocorrência de partida (define dia da semana). `anchorDay` é o dia do mês ORIGINAL do lembrete mensal:
+ * sem ele, partir de 28/02 (truncado de 31) prenderia a série no 28 (HML-02 #9).
  */
-export function nextOccurrence(anchor: Date, recurrence: Recurrence, localTime: string, tz: string, after: Date): Date {
-  const a = localParts(anchor, tz);
+export function nextOccurrence(anchor: Date, recurrence: Recurrence, localTime: string, tz: string, after: Date, anchorDay?: number | null): Date {
+  const a = { day: anchorDay ?? localParts(anchor, tz).day };
   let date = localDateString(anchor, tz);
   let candidate = zonedToUtc(date, localTime, tz);
   let guard = 0;

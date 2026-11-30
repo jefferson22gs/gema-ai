@@ -1,4 +1,4 @@
-import { nextOccurrence, type Recurrence } from "@/lib/time";
+import { localParts, nextOccurrence, type Recurrence } from "@/lib/time";
 import { DomainError, type ServiceDeps } from "../context";
 import type { Queryable } from "@/lib/db/types";
 
@@ -12,9 +12,10 @@ export interface ReminderRow {
   channels: string[];
   active: boolean;
   last_fired_at: Date | null;
+  anchor_day: number | null;
 }
 
-const COLUMNS = "id, title, remind_at, timezone, recurrence, local_time, channels, active, last_fired_at";
+const COLUMNS = "id, title, remind_at, timezone, recurrence, local_time, channels, active, last_fired_at, anchor_day";
 
 export async function createReminder(
   deps: ServiceDeps,
@@ -26,12 +27,14 @@ export async function createReminder(
   const localTime = input.recurrence
     ? new Intl.DateTimeFormat("en-GB", { timeZone: deps.ctx.timezone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(input.remindAt)
     : null;
+  // Dia do mês local da 1ª ocorrência: preserva o "31" mesmo depois de um mês curto (HML-02 #9).
+  const anchorDay = input.recurrence === "monthly" ? localParts(input.remindAt, deps.ctx.timezone).day : null;
   const rows = await deps.q.query<{ id: string }>(
-    `insert into reminders (workspace_id, owner_id, title, remind_at, timezone, recurrence, local_time, channels, idempotency_key)
-     values ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+    `insert into reminders (workspace_id, owner_id, title, remind_at, timezone, recurrence, local_time, channels, idempotency_key, anchor_day)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
      on conflict (workspace_id, idempotency_key) do nothing returning id`,
     [deps.ctx.workspaceId, deps.ctx.userId, title, input.remindAt, deps.ctx.timezone, input.recurrence ?? null, localTime,
-      input.channels ?? ["dashboard"], input.idempotencyKey ?? null],
+      input.channels ?? ["dashboard"], input.idempotencyKey ?? null, anchorDay],
   );
   const created = rows.length > 0;
   const id = created
@@ -76,7 +79,7 @@ export async function dispatchDueReminders(q: Queryable, now: Date, limit = 100)
     if (inserted.length) fired++;
     else skipped++;
     if (r.recurrence && r.local_time) {
-      const next = nextOccurrence(occurrence, r.recurrence, r.local_time.slice(0, 5), r.timezone, now);
+      const next = nextOccurrence(occurrence, r.recurrence, r.local_time.slice(0, 5), r.timezone, now, r.anchor_day);
       await q.query("update reminders set remind_at = $2, last_fired_at = $3 where id = $1", [r.id, next, now]);
     } else {
       await q.query("update reminders set active = false, last_fired_at = $2 where id = $1", [r.id, now]);

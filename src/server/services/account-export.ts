@@ -9,7 +9,9 @@ import type { Queryable } from "@/lib/db/types";
  * TODA consulta filtra pela coluna de titularidade = id do titular. Segredos nunca saem: hashes de token/código,
  * tokens OAuth cifrados e endpoints de push são omitidos.
  */
-const OWNER_COLUMNS = ["owner_id", "user_id"] as const;
+// Ordem = prioridade: titularidade primeiro; autoria (`actor_id`/`author_id`) só quando a tabela não tem titular —
+// antes, ações da IA e comentários/notas que o titular escreveu ficavam fora da exportação (HML-02 #8).
+const OWNER_COLUMNS = ["owner_id", "user_id", "author_id", "actor_id"] as const;
 
 /** Tabelas que têm coluna de titular mas não são exportadas, com o motivo (revisado no teste). */
 export const EXPORT_EXCLUDED: Record<string, string> = {
@@ -18,6 +20,7 @@ export const EXPORT_EXCLUDED: Record<string, string> = {
   idempotency_keys: "Cache técnico de 24 h de respostas a reenvios.",
   rate_limits: "Contadores técnicos de limite de requisições.",
   platform_admins: "Papel interno da plataforma.",
+  audit_logs: "Trilha de auditoria de segurança: pode citar dados de outros membros; fornecida sob pedido ao encarregado (DPO) após revisão (BLK-11).",
 };
 
 /** Colunas omitidas em qualquer tabela (segredos ou material criptográfico). */
@@ -30,11 +33,11 @@ export interface ExportTable {
 
 export async function exportableTables(q: Queryable): Promise<ExportTable[]> {
   const rows = await q.query<{ table_name: string; column_name: (typeof OWNER_COLUMNS)[number] }>(
-    `select c.table_name, min(c.column_name) as column_name
+    `select distinct on (c.table_name) c.table_name, c.column_name
      from information_schema.columns c
      join information_schema.tables t on t.table_schema = c.table_schema and t.table_name = c.table_name and t.table_type = 'BASE TABLE'
      where c.table_schema = 'public' and c.column_name = any($1::text[])
-     group by c.table_name order by c.table_name`,
+     order by c.table_name, array_position($1::text[], c.column_name::text)`,
     [[...OWNER_COLUMNS]],
   );
   return rows.filter((r) => !(r.table_name in EXPORT_EXCLUDED)).map((r) => ({ table: r.table_name, column: r.column_name }));

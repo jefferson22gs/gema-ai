@@ -5,7 +5,7 @@ Ambiente: Windows, Node 26.13, sem credenciais de provedores. Integrações exte
 
 ## Verificação mais recente — 30/11/2026
 
-Pipeline local concluído: **697 testes unitários/integração e 52 E2E aprovados**; lint, typecheck e build
+Pipeline local concluído: **716 testes unitários/integração e 52 E2E aprovados**; lint, typecheck e build
 com código de saída 0. Evidência local: `.pipeline-out.txt` (arquivo temporário, não versionado).
 Os resultados históricos abaixo são de etapas anteriores, não a contagem atual.
 

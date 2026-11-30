@@ -1,11 +1,11 @@
 {
   "summary": {
-    "generatedAt": "2026-11-30T16:42:12.926Z",
+    "generatedAt": "2026-11-30T19:21:34.926Z",
     "total": 91,
     "byStatus": {
-      "Testada": 74,
+      "Testada": 75,
       "Implementada": 12,
-      "Pendente": 3,
+      "Pendente": 2,
       "Bloqueada externamente": 2
     },
     "executableNow": [
@@ -22,8 +22,7 @@
       "MAIL-02",
       "RES-01",
       "APP-01",
-      "OPS-01",
-      "HML-02"
+      "OPS-01"
     ],
     "blockedExternally": [
       {
@@ -1388,11 +1387,11 @@
       "priority": "P0",
       "dependsOn": [],
       "acceptance": "Achados resolvidos ou registrados",
-      "status": "Pendente",
-      "evidence": null,
+      "status": "Testada",
+      "evidence": "10 achados da revisão independente: #1, #2, #10 corrigidos em bc20748; #3–#9 corrigidos neste ciclo, cada um com teste que falha sem a correção e passa com ela: #3 webhooks atômicos (tests/integrations/webhook-atomicity.test.ts, tests/db/webhook-routes-atomicity.test.ts), #4 reenvio só da resposta (inbox.test.ts), #5 parcelas realizadas ao quitar fatura (card-bill-installments.test.ts), #6 atendente assume durante geração (inbox.test.ts), #7 fila durável de remoção do Storage (storage-cleanup.test.ts), #8 exportação por autoria (lgpd.test.ts), #9 lembrete mensal dia 31 (reminder-month-anchor.test.ts). Extra: grants anon das funções security definer (function-grants.test.ts) após advisor do Supabase. Segunda revisão independente ainda não executada (limite da API).",
       "commit": null,
       "blocker": null,
-      "executable": true,
+      "executable": false,
       "needsCredentialForHomologation": false
     },
     {

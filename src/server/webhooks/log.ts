@@ -1,4 +1,4 @@
-import type { Database } from "@/lib/db/types";
+import type { Database, Queryable } from "@/lib/db/types";
 
 /**
  * Registra todo webhook recebido (inclusive rejeitados). Para assinaturas válidas, o índice único
@@ -9,7 +9,11 @@ export async function logWebhook(
   db: Database,
   e: { provider: string; providerEventId: string | null; signatureValid: boolean; status: "received" | "rejected" | "ignored"; reason?: string; payload?: unknown },
 ): Promise<{ id: number | null; duplicate: boolean }> {
-  return db.asService(async (q) => {
+  return db.asService((q) => logWebhookInTransaction(q, e));
+}
+
+/** Deduplicação na mesma transação do efeito local ou da inclusão na fila. */
+export async function logWebhookInTransaction(q: Queryable, e: Parameters<typeof logWebhook>[1]): Promise<{ id: number | null; duplicate: boolean }> {
     if (e.signatureValid && e.providerEventId) {
       const rows = await q.query<{ id: number }>(
         `insert into provider_webhook_events (provider, provider_event_id, signature_valid, status, reason, payload)
@@ -26,7 +30,6 @@ export async function logWebhook(
       [e.provider, e.providerEventId, e.signatureValid, e.status, e.reason ?? null, e.signatureValid ? JSON.stringify(e.payload ?? null) : null],
     );
     return { id: rows[0].id, duplicate: false };
-  });
 }
 
 export async function markWebhook(db: Database, id: number | null, status: "processed" | "ignored" | "failed", reason?: string) {

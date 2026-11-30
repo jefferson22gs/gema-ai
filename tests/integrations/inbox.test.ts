@@ -148,6 +148,59 @@ describe("ingestão assíncrona via fila (WA-05)", () => {
     expect(sent).toEqual(["resposta automática da IA"]);
   });
 
+  it("HML-02 #4: envio falhou após a ação ⇒ só a resposta é reenviada pela fila, a IA não roda de novo", async () => {
+    const { processInboundEvent, sendQueuedReply } = await import("@/server/messaging/ingest");
+    const { runJobs } = await import("@/server/jobs/queue");
+    const [c] = await db.asUser(user.id, (q) => listInbox(q, user.personalWorkspaceId));
+    if (c.mode !== "ai") await db.asUser(user.id, (q) => setMode(q, convId, "ai", c.lock_version));
+    let calls = 0;
+    const counting = new ScriptedModel(() => { calls++; return { text: "registrei sua despesa" }; });
+    let failSend = true;
+    const flakyProvider = new WhaileysProvider({ apiUrl: "https://m.test", instance: "gema-ai", token: "t", webhookSecret: SECRET }, (async (url, init) => {
+      if (String(url).endsWith("/send") && failSend) { failSend = false; return new Response("indisponível", { status: 503 }); }
+      return engine(url, init);
+    }) as typeof fetch);
+    const out = await processInboundEvent({ db, provider: flakyProvider, model: counting, google: null }, {
+      provider: "baileys_whaileys", providerMessageId: "R-1", from: PHONE, fromMe: false, type: "text", text: "gastei 30 no café", timestamp: new Date(),
+    } as Parameters<typeof processInboundEvent>[1]);
+    expect(out?.delivered).toBe(false);
+    expect(sent).toEqual([]);
+    const jobs = (await pg.query<{ kind: string }>("select kind from system_jobs where dedupe_key = 'wa-reply:baileys_whaileys:R-1'")).rows;
+    expect(jobs).toEqual([{ kind: "whatsapp.reply" }]);
+
+    const r = await runJobs(db, {
+      "whatsapp.reply": (p) => sendQueuedReply(flakyProvider, { to: String(p.to), text: String(p.text), confirm: p.confirm === true }),
+    }, new Date(Date.now() + 60_000));
+    expect(r).toMatchObject({ succeeded: 1 });
+    expect(sent).toEqual(["registrei sua despesa"]);
+    expect(calls).toBe(1); // a IA/ferramenta não foi executada de novo
+  });
+
+  it("HML-02 #6: atendente assume durante a geração ⇒ ferramenta não executa e nada é enviado", async () => {
+    const { processInboundEvent } = await import("@/server/messaging/ingest");
+    const [c] = await db.asUser(user.id, (q) => listInbox(q, user.personalWorkspaceId));
+    if (c.mode !== "ai") await db.asUser(user.id, (q) => setMode(q, convId, "ai", c.lock_version));
+    const racing = {
+      name: "corrida",
+      async generate() {
+        // Enquanto o modelo "pensa", o atendente assume a conversa.
+        const [now] = await db.asUser(user.id, (q) => listInbox(q, user.personalWorkspaceId));
+        await db.asUser(user.id, (q) => setMode(q, convId, "human", now.lock_version));
+        return { text: "", functionCalls: [{ name: "create_expense", args: { amountCents: 4200, description: "Corrida" } }], usage: { inputTokens: 1, outputTokens: 1 }, model: "corrida" };
+      },
+    };
+    const before = sent.length;
+    const out = await processInboundEvent({ db, provider, model: racing, google: null }, {
+      provider: "baileys_whaileys", providerMessageId: "RACE-1", from: PHONE, fromMe: false, type: "text", text: "gastei 42 na corrida", timestamp: new Date(),
+    } as Parameters<typeof processInboundEvent>[1]);
+    expect(out).toBeNull();
+    expect(sent.length).toBe(before);
+    const tx = (await pg.query("select 1 from transactions where description = 'Corrida' and owner_id = $1", [user.id])).rows;
+    expect(tx).toHaveLength(0);
+    const ex = (await pg.query("select 1 from ai_tool_executions where tool_name = 'create_expense' and conversation_id = $1 and arguments->>'description' = 'Corrida'", [convId])).rows;
+    expect(ex).toHaveLength(0);
+  });
+
   it("assinatura inválida não enfileira nada", async () => {
     const { acceptWebhook } = await import("@/server/messaging/ingest");
     const m = inbound("Q-BAD", "x");

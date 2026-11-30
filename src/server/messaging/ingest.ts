@@ -3,13 +3,13 @@ import { cancelExecution, confirmExecution, listPendingConfirmations } from "../
 import type { AiModel } from "../ai/model";
 import { handleUserMessage, type IncomingUserMessage } from "../ai/orchestrator";
 import type { GoogleGateway } from "../integrations/google/types";
-import { logWebhook, markWebhook } from "../webhooks/log";
+import { logWebhook, logWebhookInTransaction, markWebhook } from "../webhooks/log";
 import { consumeLinkCode, extractLinkCode, type InboundLinkResult } from "./verification";
 import { enqueue } from "../jobs/queue";
 import { isEntitled } from "../billing/plans";
 import type { InboundMessage, MessagingProvider } from "./types";
 import { storeChannelDocument, type PutObject } from "../services/documents";
-import { applyDeliveryStatuses } from "./delivery-status";
+import { applyDeliveryStatuses, applyDeliveryStatusesInTransaction } from "./delivery-status";
 import { looksLikeStatementFile } from "../finance/statement-import";
 import { env } from "@/lib/env";
 
@@ -83,27 +83,34 @@ export const MAX_EVENT_AGE_MS = 24 * 3600_000;
 const MAX_CLOCK_SKEW_MS = 5 * 60_000;
 
 export async function acceptWebhook(deps: Pick<IngestDeps, "db" | "provider">, rawBody: string, headers: Headers): Promise<{ status: "rejected" | "ignored" | "duplicate" | "queued"; queued: number }> {
-  const accepted = await verifyAndLog(deps, rawBody, headers);
-  if (accepted.status !== "accepted") return { status: accepted.status, queued: 0 };
-  let queued = 0;
-  const now = Date.now();
-  for (const event of accepted.events) {
-    if (event.fromMe) continue;
-    // Anti-replay (SEC-03): Meta e Evolution não assinam um timestamp do envio do webhook. A dedupe por id da
-    // mensagem barra o reenvio imediato; uma mensagem com data de mais de 24 h (ou no futuro) não é processada,
-    // para que um corpo antigo capturado não vire ação depois que a dedupe expirar.
-    const age = now - event.timestamp.getTime();
-    if (!Number.isFinite(age) || age > MAX_EVENT_AGE_MS || age < -MAX_CLOCK_SKEW_MS) continue;
-    const r = await deps.db.asService((q) =>
-      enqueue(q, "whatsapp.inbound", { provider: deps.provider.name, event: { ...event, timestamp: event.timestamp.toISOString() } }, {
-        dedupeKey: `wa:${deps.provider.name}:${event.providerMessageId}`,
-        maxAttempts: 4,
-      }),
-    );
-    if (r.created) queued++;
+  const received = await deps.provider.receive(rawBody, headers);
+  if (!received.verified) {
+    await logWebhook(deps.db, { provider: deps.provider.name, providerEventId: null, signatureValid: false, status: "rejected", reason: received.reason });
+    return { status: "rejected", queued: 0 };
   }
-  await markWebhook(deps.db, accepted.logId, queued ? "processed" : "ignored");
-  return { status: queued ? "queued" : "ignored", queued };
+  // HML-02 #3: marcador, status de entrega e TODOS os jobs confirmam juntos; falha libera a reentrega.
+  return deps.db.asService(async (q) => {
+    const log = await logWebhookInTransaction(q, {
+      provider: deps.provider.name, providerEventId: received.eventId ?? null, signatureValid: true,
+      status: "received", reason: received.reason,
+      payload: { count: received.events.length, types: received.events.map((e) => e.type) },
+    });
+    if (log.duplicate) return { status: "duplicate", queued: 0 };
+    const delivered = await applyDeliveryStatusesInTransaction(q, deps.provider.name, received.statuses ?? []);
+    let queued = 0;
+    const now = Date.now();
+    for (const event of received.events) {
+      if (event.fromMe) continue;
+      const age = now - event.timestamp.getTime();
+      if (!Number.isFinite(age) || age > MAX_EVENT_AGE_MS || age < -MAX_CLOCK_SKEW_MS) continue;
+      const r = await enqueue(q, "whatsapp.inbound", { provider: deps.provider.name, event: { ...event, timestamp: event.timestamp.toISOString() } }, {
+        dedupeKey: `wa:${deps.provider.name}:${event.providerMessageId}`, maxAttempts: 4,
+      });
+      if (r.created) queued++;
+    }
+    await q.query("update provider_webhook_events set status = $2, processed_at = now() where id = $1", [log.id, queued || delivered ? "processed" : "ignored"]);
+    return { status: queued ? "queued" : "ignored", queued };
+  });
 }
 
 /** Processa um evento já verificado (worker da fila ou modo síncrono) e responde pelo canal. */
@@ -113,7 +120,24 @@ export async function processInboundEvent(deps: IngestDeps, event: InboundMessag
   const sent = reply.confirm
     ? await deps.provider.sendInteractiveIfSupported(event.from, reply.text, CONFIRM_BUTTONS)
     : await deps.provider.sendText(event.from, reply.text);
+  if (!sent.ok) {
+    // HML-02 #4: a ferramenta já executou; reprocessar o evento repetiria a ação. Só o ENVIO da resposta pronta é
+    // retentado, em job próprio com backoff e dead-letter (dedupe pela mensagem de origem: nunca duas respostas).
+    await deps.db.asService((q) =>
+      enqueue(q, "whatsapp.reply", { provider: deps.provider.name, to: event.from, text: reply.text, confirm: !!reply.confirm }, {
+        dedupeKey: `wa-reply:${deps.provider.name}:${event.providerMessageId}`, maxAttempts: 5, runAfter: new Date(Date.now() + 30_000),
+      }),
+    );
+  }
   return { to: event.from, text: reply.text, delivered: sent.ok };
+}
+
+/** Reenvio da resposta já gerada (job `whatsapp.reply`). Falha lança erro ⇒ a fila aplica backoff e dead-letter. */
+export async function sendQueuedReply(provider: MessagingProvider, payload: { to: string; text: string; confirm: boolean }): Promise<void> {
+  const sent = payload.confirm
+    ? await provider.sendInteractiveIfSupported(payload.to, payload.text, CONFIRM_BUTTONS)
+    : await provider.sendText(payload.to, payload.text);
+  if (!sent.ok) throw new Error(`envio da resposta falhou: ${sent.error ?? "erro do provedor"}`);
 }
 
 async function verifyAndLog(

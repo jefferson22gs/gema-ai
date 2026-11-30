@@ -6,7 +6,8 @@ import { sendTransactionalEmail } from "@/server/email";
 import { json } from "@/server/http";
 import { dispatchOutbox } from "@/server/notifications/dispatcher";
 import { sendWebPush } from "@/server/notifications/push";
-import { primaryWhatsApp } from "@/server/runtime";
+import { documentStorage, primaryWhatsApp } from "@/server/runtime";
+import { drainStorageDeletions } from "@/server/services/storage-cleanup";
 import { dispatchDueReminders } from "@/server/services/reminders";
 import { JOB_HANDLERS } from "@/server/jobs/handlers";
 import { enqueue, runJobs } from "@/server/jobs/queue";
@@ -47,7 +48,10 @@ async function handle(req: Request) {
   const idempotencyPurged = await purgeExpiredIdempotencyKeys(db);
   // Retenção (LGPD): uma vez por dia (01h UTC) e só com a flag ligada (nasce desligada; ação irreversível).
   const retention = now.getUTCHours() === 1 && now.getUTCMinutes() < 10 && (await isEnabled(db, "lgpd.retention_purge", false)) ? await purgeByRetention(db, now) : null;
-  return json({ ok: true, at: now.toISOString(), reminders, automations, jobs, outbox, idempotencyPurged, retention });
+  // HML-02 #7: objetos de documentos já apagados no banco (expurgo, exclusão de conta/workspace) saem do bucket.
+  const storage = documentStorage();
+  const storageCleanup = storage ? await drainStorageDeletions(db, storage.remove) : null;
+  return json({ ok: true, at: now.toISOString(), reminders, automations, jobs, outbox, idempotencyPurged, retention, storageCleanup });
 }
 
 export const GET = handle;

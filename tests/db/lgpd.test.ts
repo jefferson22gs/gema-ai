@@ -34,6 +34,11 @@ describe("portabilidade completa (SEC-02)", () => {
       expect(tables, t).toContain(t);
     }
     for (const reason of Object.values(EXPORT_EXCLUDED)) expect(reason.length).toBeGreaterThan(10);
+    // HML-02 #8: tabelas só com autoria (sem owner_id/user_id) também são do titular.
+    const byTable = Object.fromEntries((await db.asService((q) => exportableTables(q))).map((t) => [t.table, t.column]));
+    expect(byTable).toMatchObject({ ai_tool_executions: "actor_id", conversation_notes: "author_id", task_comments: "author_id" });
+    expect(byTable.ai_memories).toBe("owner_id");
+    expect(byTable).not.toHaveProperty("audit_logs");
   });
 
   it("exporta só dados do titular, sem segredos", async () => {

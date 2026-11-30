@@ -7,7 +7,7 @@ import { takeSnapshot } from "../services/patrimony";
 import { syncConnection } from "../open-finance/sync";
 import { aiModel, aiModelFactory, bankProvider, documentStorage, evolutionProvider, googleGateway, metaProvider, whaileysProvider } from "../runtime";
 import { enqueue } from "./queue";
-import { processInboundEvent } from "../messaging/ingest";
+import { processInboundEvent, sendQueuedReply } from "../messaging/ingest";
 import { DOCUMENT_JOB_HANDLERS } from "./document-handlers";
 import { PAYMENT_JOB_HANDLERS } from "./payment-handlers";
 import { AUTOMATION_JOB_HANDLERS } from "./automation-handlers";
@@ -32,6 +32,12 @@ export const JOB_HANDLERS: Record<string, JobHandler> = {
     const raw = payload.event as InboundMessage & { timestamp: string };
     const storage = documentStorage();
     await processInboundEvent({ db, provider, model: aiModel(), modelFactory: aiModelFactory(), google: googleGateway(), putObject: storage?.put, removeObject: storage?.remove }, { ...raw, timestamp: new Date(raw.timestamp) });
+  },
+  /** HML-02 #4: reenvio da resposta do assistente que falhou no envio (a ação NÃO é executada de novo). */
+  "whatsapp.reply": async (payload) => {
+    const provider = providerByName(payload.provider);
+    if (!provider) throw new Error(`canal ${String(payload.provider)} não configurado`);
+    await sendQueuedReply(provider, { to: String(payload.to), text: String(payload.text), confirm: payload.confirm === true });
   },
   /** Sincronização de uma conexão Open Finance (inicial, webhook, manual ou agendada). */
   "open_finance.sync": async (payload) => {

@@ -33,6 +33,9 @@ Migrations em `supabase/migrations/` (ordem lexical):
 | `20261130000501_document_channel_source.sql` | `documents.source` (upload/whatsapp) e `source_message_id` com índice único: reentrega não duplica |
 | `20261130000801_delivery_read_status.sql` | estado `read` em `notification_deliveries` e índice por (provedor, mensagem) para aplicar status de entrega |
 | `20261130000901_assistant_default_name.sql` | rebranding Appassessor: default de `profiles.assistant_name` passa a "Assessora" (só contas novas; nomes gravados não mudam) |
+| `20261130191002_reminder_anchor_day.sql` | `reminders.anchor_day`: dia do mês original do lembrete mensal (HML-02 #9); backfill pelo dia local do próximo disparo |
+| `20261130191425_storage_deletion_queue.sql` | `storage_deletions` (fila interna, RLS sem política, só service_role) + trigger `after delete` em `documents` que enfileira o objeto do bucket, inclusive em cascata (HML-02 #7) |
+| `20261130192032_revoke_anon_internal_functions.sql` | tira `execute` de `anon` nas funções security definer de usuário logado; `search_path` fixo em funções do schema `app` (advisor Supabase) |
 | `20261130000601_asaas_payments.sql` | `payment_operations` (cobrança/assinatura; só o solicitante lê, CPF/CNPJ sem acesso pelo cliente e apagado após uso), `request_payment_operation()` (confirmação explícita, valor e cliente derivados no banco, dedupe), baixa do webhook só via service role, `subscriptions.asaas_last_paid_on` |
 | `20261130000701_gmail_bill_suggestions.sql` | provedores `google_gmail`/`google_drive` em `integrations`; `gmail_bill_suggestions` (só o mínimo do e-mail: id, assunto ≤120, remetente, data, linha digitável, valor, vencimento; RLS só do titular; dados extraídos imutáveis; decisão única; um boleto = uma sugestão) |
 | `20261130000702_document_drive_source.sql` | `documents.source` aceita `google_drive` (dedupe pelo índice existente) |

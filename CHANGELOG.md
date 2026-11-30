@@ -2,6 +2,17 @@
 
 ## [Não lançado]
 
+### Correções de confiabilidade e privacidade (revisão HML-02)
+- Webhooks do WhatsApp, Resend e Open Finance: o registro de "já recebido" e o efeito agora gravam juntos. Uma
+  falha no meio não faz mais o evento ser descartado como repetido na reentrega.
+- Se a resposta do assistente não sai no WhatsApp, só a resposta é reenviada (a ação não é executada de novo).
+- Se um atendente assume a conversa enquanto a IA ainda responde, a IA não executa nada nem envia resposta.
+- Quitar a fatura do cartão marca as parcelas daquela fatura como gasto realizado.
+- Lembrete mensal criado no dia 31 volta ao dia 31 depois de fevereiro (antes ficava preso no 28).
+- Arquivos de documentos apagados (inclusive ao excluir conta ou workspace) também saem do armazenamento.
+- A exportação dos seus dados inclui comentários, notas e ações do assistente feitas por você.
+- Visitantes sem login não conseguem mais chamar funções internas do banco.
+
 ### Rebranding: Appassessor
 - O produto passa a se chamar **Appassessor** — *Sua vida. Sua inteligência. Tudo conectado.* (appassessor.com.br,
   desenvolvido pela Código Base). Logotipo e ícones oficiais do kit, paleta navy/azul/verde, tipografia Inter.

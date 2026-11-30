@@ -62,6 +62,15 @@ describe("recorrência com DST (critério 10)", () => {
     const next = nextOccurrence(anchor, "monthly", "09:00", tz, anchor);
     expect(localDateString(next, tz)).toBe("2026-02-28");
   });
+
+  it("HML-02 #9: com o dia original informado, volta ao 31 depois de fevereiro", () => {
+    const tz = "America/Sao_Paulo";
+    const feb = zonedToUtc("2026-02-28", "09:00", tz); // ocorrência já truncada
+    const next = nextOccurrence(feb, "monthly", "09:00", tz, feb, 31);
+    expect(localDateString(next, tz)).toBe("2026-03-31");
+    const apr = nextOccurrence(next, "monthly", "09:00", tz, next, 31);
+    expect(localDateString(apr, tz)).toBe("2026-04-30");
+  });
 });
 
 describe("telefone E.164", () => {

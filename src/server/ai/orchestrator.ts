@@ -305,6 +305,16 @@ export async function handleUserMessage(deps: OrchestratorDeps, msg: IncomingUse
     ),
   );
 
+  // HML-02 #6: a geração leva segundos; se um atendente assumiu (humano/pausado) nesse meio-tempo, a IA não executa
+  // ferramentas nem responde. Relê o modo no ponto de decisão, depois do modelo e antes de qualquer efeito.
+  const [now] = await db.asService((q) =>
+    q.query<{ mode: "ai" | "human" | "copilot" | "paused" }>("select mode from conversations where id = $1 and workspace_id = $2", [stored.conversationId, ctx.workspaceId]),
+  );
+  if (now && now.mode !== "ai") {
+    // Sem mensagem no histórico (o atendente segue a conversa); o custo do modelo já foi registrado acima.
+    return { conversationId: stored.conversationId, reply: "", outcomes: [], duplicate: false, mode: now.mode, suppressed: true };
+  }
+
   const execDeps = { db, ctx, google: deps.google, conversationId: stored.conversationId, messageId: stored.messageId, allowedTools };
   const baseKey = `${msg.provider}:${msg.providerMessageId}`;
   let outcomes: ExecutionOutcome[];

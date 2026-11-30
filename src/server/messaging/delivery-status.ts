@@ -1,4 +1,4 @@
-import type { Database } from "@/lib/db/types";
+import type { Database, Queryable } from "@/lib/db/types";
 import type { DeliveryState, DeliveryStatusUpdate } from "./types";
 
 /**
@@ -10,6 +10,10 @@ import type { DeliveryState, DeliveryStatusUpdate } from "./types";
 const RANK: Record<DeliveryState, number> = { accepted: 1, delivered: 2, read: 3, failed: 0 };
 
 export async function applyDeliveryStatuses(db: Database, provider: string, updates: DeliveryStatusUpdate[]): Promise<number> {
+  return db.asService((q) => applyDeliveryStatusesInTransaction(q, provider, updates));
+}
+
+export async function applyDeliveryStatusesInTransaction(q: Queryable, provider: string, updates: DeliveryStatusUpdate[]): Promise<number> {
   if (!updates.length) return 0;
   // Último estado mais avançado por mensagem (um lote pode trazer delivered e read juntos).
   const best = new Map<string, DeliveryStatusUpdate>();
@@ -19,7 +23,6 @@ export async function applyDeliveryStatuses(db: Database, provider: string, upda
     if (!cur || (u.state !== "failed" && RANK[u.state] > RANK[cur.state])) best.set(u.providerMessageId, u);
   }
   let changed = 0;
-  await db.asService(async (q) => {
     for (const u of best.values()) {
       const rows = u.state === "failed"
         ? await q.query(
@@ -37,6 +40,5 @@ export async function applyDeliveryStatuses(db: Database, provider: string, upda
           );
       changed += rows.length;
     }
-  });
   return changed;
 }

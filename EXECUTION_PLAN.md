@@ -16,7 +16,7 @@ entrada em `BLOCKERS.md`, e o trabalho segue.
 9. Demais P1/P2 conforme backlog.
 
 ## Próxima tarefa executável
-**WA-06**: planilhas e extração revisável. RLS antes do Storage, limpeza em falha, concorrência e isolamento
+**WA-06** concluída (CSV/OFX pelo canal com prévia no painel); XLSX fica como melhoria. Em paralelo: PAY-01/SAAS-02 e MAIL-01/DRV-01 por agentes. RLS antes do Storage, limpeza em falha, concorrência e isolamento
 entre membros já têm regressões dirigidas. Último incremento: `tests/db/channel-documents.test.ts`
 (2 testes aprovados), incluído no pipeline completo aprovado: 583 testes unitários/integração e 50 E2E. **HML-02**: execução independente encerrada sem relatório utilizável
 (entrega bloqueada pela ferramenta); auditoria ainda pendente, sem aprovação.

@@ -189,6 +189,17 @@ export function parseCsv(text: string, positiveIs: "income" | "expense" = "incom
   return { format: "csv", source: "csv", rows, skipped };
 }
 
+/** Bancos brasileiros ainda exportam em Latin-1: se não for UTF-8 válido, decodifica como Windows-1252. */
+export function decodeStatementBytes(bytes: Uint8Array): string {
+  const text = new TextDecoder("utf-8").decode(bytes);
+  return text.includes("�") ? new TextDecoder("windows-1252").decode(bytes) : text;
+}
+
+/** Nome sugere extrato (CSV/OFX) — usado para decidir se um documento recebido merece prévia de importação. */
+export function looksLikeStatementFile(fileName: string): boolean {
+  return /\.(csv|ofx|txt)$/i.test(fileName);
+}
+
 export function parseStatement(fileName: string, text: string, positiveIs: "income" | "expense" = "income"): ParsedStatement {
   if (text.length > MAX_IMPORT_BYTES) throw new StatementError("Arquivo muito grande (máximo ~900 KB). Exporte um período menor.");
   const parsed = /\.ofx$/i.test(fileName) || /<OFX>/i.test(text.slice(0, 4000)) ? parseOfx(text) : parseCsv(text, positiveIs);

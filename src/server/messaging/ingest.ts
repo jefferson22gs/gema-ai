@@ -9,6 +9,8 @@ import { enqueue } from "../jobs/queue";
 import { isEntitled } from "../billing/plans";
 import type { InboundMessage, MessagingProvider } from "./types";
 import { storeChannelDocument, type PutObject } from "../services/documents";
+import { looksLikeStatementFile } from "../finance/statement-import";
+import { env } from "@/lib/env";
 
 export interface IngestDeps {
   db: Database;
@@ -193,7 +195,12 @@ async function handleInbound(deps: IngestDeps, event: InboundMessage): Promise<R
     );
     if (stored.status === "rejected") return { text: `Não guardei o arquivo: ${stored.reason}` };
     if (stored.status === "duplicate") return null; // reentrega do provedor: já respondido
-    return { text: `📄 Guardei "${stored.fileName}" em Documentos (privado). Para achar depois: "procura ${stored.fileName.replace(/.[a-z0-9]+$/i, "")}".` };
+    const base = `📄 Guardei "${stored.fileName}" em Documentos (privado). Para achar depois: "procura ${stored.fileName.replace(/\.[a-z0-9]+$/i, "")}".`;
+    // Extrato (CSV/OFX): nada é lançado pelo WhatsApp; o titular confere a prévia no painel antes de importar.
+    if (looksLikeStatementFile(stored.fileName)) {
+      return { text: `${base}\nParece um extrato. Para lançar, confira a prévia e confirme: ${env.appUrl().replace(/\/+$/, "")}/app/financas/importar?documento=${stored.id}` };
+    }
+    return { text: base };
   }
 
   let media: { mimeType: string; base64: string } | undefined;

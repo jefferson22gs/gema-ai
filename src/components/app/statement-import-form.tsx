@@ -5,16 +5,23 @@ import { commitImportAction, previewImportAction, type ImportState } from "@/app
 import { Alert, Badge, Button, Field, Input, Select } from "@/components/ui/primitives";
 import { formatCents } from "@/lib/money";
 
-export function StatementImportForm({ accounts }: { accounts: { id: string; name: string }[] }) {
+export function StatementImportForm({ accounts, document }: { accounts: { id: string; name: string }[]; document?: { id: string; name: string } }) {
   const [preview, previewAction, previewing] = useActionState<ImportState, FormData>(previewImportAction, {});
   const [result, commitAction, committing] = useActionState<ImportState, FormData>(commitImportAction, {});
   const p = preview.preview;
   return (
     <div className="space-y-6">
       <form action={previewAction} className="grid gap-4 sm:grid-cols-[1fr_14rem_auto] sm:items-end">
-        <Field label="Arquivo do extrato (OFX ou CSV)" htmlFor="imp-file" hint="Exporte do app ou internet banking. Máximo ~900 KB.">
-          <Input id="imp-file" name="file" type="file" accept=".ofx,.csv,.txt,text/csv,application/x-ofx" required />
-        </Field>
+        {document ? (
+          <Field label="Extrato recebido" htmlFor="imp-doc" hint="Arquivo guardado em Documentos. Nada é lançado antes da sua confirmação.">
+            <input type="hidden" name="documentId" value={document.id} />
+            <Input id="imp-doc" value={document.name} readOnly />
+          </Field>
+        ) : (
+          <Field label="Arquivo do extrato (OFX ou CSV)" htmlFor="imp-file" hint="Exporte do app ou internet banking. Máximo ~900 KB.">
+            <Input id="imp-file" name="file" type="file" accept=".ofx,.csv,.txt,text/csv,application/x-ofx" required />
+          </Field>
+        )}
         <Field label="Valores positivos no CSV são" htmlFor="imp-sign">
           <Select id="imp-sign" name="positiveIs" defaultValue="income">
             <option value="income">Entradas (extrato de conta)</option>

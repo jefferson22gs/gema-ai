@@ -4,7 +4,8 @@ import { refresh } from "next/cache";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { DomainError } from "@/server/context";
-import { MAX_IMPORT_BYTES, StatementError, parseStatement } from "@/server/finance/statement-import";
+import { MAX_IMPORT_BYTES, StatementError, decodeStatementBytes, parseStatement } from "@/server/finance/statement-import";
+import { readStatementDocument } from "@/server/services/statement-documents";
 import { rateLimit } from "@/server/http";
 import { commitImport, deleteRule, previewImport, recategorize, type ImportPreview } from "@/server/services/statement-import";
 import { actorContext, requireSession } from "@/server/session";
@@ -24,11 +25,14 @@ async function readUpload(form: FormData): Promise<{ name: string; text: string;
   const file = form.get("file");
   if (file instanceof File && file.size > 0) {
     if (file.size > MAX_IMPORT_BYTES) throw new StatementError("Arquivo muito grande (máximo ~900 KB). Exporte um período menor.");
-    const buf = Buffer.from(await file.arrayBuffer());
-    // Bancos brasileiros ainda exportam em Latin-1: se não for UTF-8 válido, decodifica como Windows-1252.
-    let text = new TextDecoder("utf-8").decode(buf);
-    if (text.includes("�")) text = new TextDecoder("windows-1252").decode(buf);
-    return { name: file.name, text, positiveIs };
+    return { name: file.name, text: decodeStatementBytes(new Uint8Array(await file.arrayBuffer())), positiveIs };
+  }
+  // Documento já guardado no cofre (ex.: CSV/OFX recebido pelo WhatsApp): leitura sob RLS do titular.
+  const documentId = z.string().uuid().safeParse(form.get("documentId"));
+  if (documentId.success) {
+    const s = await requireSession();
+    const doc = await readStatementDocument(s.userId, actorContext(s).workspaceId, documentId.data);
+    return { name: doc.name, text: doc.text, positiveIs };
   }
   const content = form.get("content");
   if (typeof content === "string" && content) return { name: String(form.get("fileName") ?? "extrato"), text: content, positiveIs };

@@ -3,6 +3,8 @@
 ## [Não lançado]
 
 ### Verificação adicional — documentos do canal
+- Extrato CSV/OFX enviado pelo WhatsApp é guardado em Documentos e a resposta traz o link para a prévia de importação
+  no painel; nada é lançado sem a sua confirmação. Arquivos em Latin-1 (bancos brasileiros) são lidos corretamente.
 - Duas entregas concorrentes da mesma mensagem deixam apenas um documento e um objeto no Storage.
 - Gestor do mesmo workspace não lê nem altera o documento privado de outro titular.
 - Evidência: `tests/db/channel-documents.test.ts` (2 testes); pipeline completo aprovado com 583 testes unitários/integração e 50 E2E, lint, tipos e build sem erros.

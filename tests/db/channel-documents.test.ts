@@ -56,3 +56,32 @@ describe("documentos do canal: integridade e isolamento", () => {
     expect(updated).toEqual([]);
   });
 });
+
+describe("extrato do cofre na importação (WA-06)", () => {
+  it("só lê documento visível ao titular e de extensão de extrato, antes de tocar no Storage", async () => {
+    const { vi } = await import("vitest");
+    vi.resetModules();
+    vi.doMock("@/lib/db", () => ({ db }));
+    const downloads: string[] = [];
+    vi.doMock("@/lib/supabase/admin", () => ({
+      createSupabaseAdminClient: () => ({ storage: { from: () => ({ download: async (p: string) => { downloads.push(p); return { data: new Blob([Buffer.from("Data;Descrição;Valor\n05/11/2026;Café;-5,00\n", "latin1")]), error: null }; } }) } }),
+    }));
+    const { readStatementDocument } = await import("@/server/services/statement-documents");
+    const insert = (name: string) => db.asUser(owner.id, async (q) => (await q.query<{ id: string }>(
+      "insert into documents (workspace_id, owner_id, storage_path, file_name, mime_type, size_bytes) values ($1, $2, $3, $4, 'text/plain', 40) returning id",
+      [workspaceId, owner.id, `${workspaceId}/${owner.id}/${name}`, name],
+    ))[0].id);
+    const csvId = await insert("extrato.csv");
+    const pdfId = await insert("contrato.pdf");
+
+    const doc = await readStatementDocument(owner.id, workspaceId, csvId);
+    expect(doc.text).toContain("Café");
+    await expect(readStatementDocument(owner.id, workspaceId, pdfId)).rejects.toThrow(/não é um extrato/);
+    // Outro membro não enxerga o documento privado: nem chega a baixar.
+    const before = downloads.length;
+    await expect(readStatementDocument(member.id, workspaceId, csvId)).rejects.toThrow(/não encontrado/);
+    expect(downloads.length).toBe(before);
+    vi.doUnmock("@/lib/db");
+    vi.doUnmock("@/lib/supabase/admin");
+  });
+});

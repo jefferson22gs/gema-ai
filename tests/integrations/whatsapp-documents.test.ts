@@ -107,6 +107,23 @@ describe("documento recebido pelo WhatsApp (WA-06)", () => {
     expect(objects.size).toBe(before);
   });
 
+  it("extrato CSV: guardado como documento, nada é lançado, resposta leva à prévia no painel", async () => {
+    const { provider, sent } = evolution();
+    const csv = "Data;Descrição;Valor\n05/11/2026;Padaria São João;-12,50\n06/11/2026;Salário;3500,00\n";
+    const latin1 = Buffer.from(csv, "latin1").toString("base64");
+    const ev = await receive(provider, "DOC-CSV", { mimetype: "text/csv", fileName: "extrato-nov.csv" }, latin1);
+    await processInboundEvent({ db, provider, model: null, google: null, putObject: put, removeObject: remove }, ev);
+    const [doc] = (await pg.query<{ id: string; mime_type: string }>("select id, mime_type from documents where file_name = 'extrato-nov.csv'")).rows;
+    expect(doc.mime_type).toBe("text/plain");
+    expect(sent[0]).toContain(`/app/financas/importar?documento=${doc.id}`);
+    const [{ n }] = (await pg.query<{ n: number }>("select count(*)::int as n from transactions where workspace_id = $1", [user.personalWorkspaceId])).rows;
+    expect(n).toBe(0);
+    // O arquivo guardado (Latin-1) é lido pelo mesmo importador da tela.
+    const { decodeStatementBytes, parseStatement } = await import("@/server/finance/statement-import");
+    const parsed = parseStatement("extrato-nov.csv", decodeStatementBytes(new Uint8Array(Buffer.from(latin1, "base64"))));
+    expect(parsed.rows.map((r) => [r.description, r.kind, r.amountCents])).toEqual([["Padaria São João", "expense", 1250], ["Salário", "income", 350000]]);
+  });
+
   it("Meta Cloud: mensagem do tipo document é reconhecida com nome do arquivo", async () => {
     const meta = new MetaCloudProvider({ accessToken: "t", phoneNumberId: "PN", appSecret: "app", verifyToken: "v" } as never, (async () => new Response("{}")) as typeof fetch);
     const payload = { entry: [{ changes: [{ value: { metadata: { phone_number_id: "PN" }, messages: [{ id: "wamid.D", from: "5511912345678", type: "document", document: { id: "MID", mime_type: "application/pdf", filename: "nota.pdf", caption: "guarda" } }] } }] }] };

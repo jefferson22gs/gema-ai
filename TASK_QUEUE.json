@@ -1,12 +1,11 @@
 {
   "summary": {
-    "generatedAt": "2026-11-30T02:46:18.482Z",
+    "generatedAt": "2026-11-30T08:17:42.459Z",
     "total": 88,
     "byStatus": {
-      "Testada": 64,
+      "Testada": 65,
       "Implementada": 10,
       "Pendente": 11,
-      "Em implementação": 1,
       "Bloqueada externamente": 2
     },
     "executableNow": [
@@ -14,7 +13,6 @@
       "F0-03",
       "F0-04",
       "F1-07",
-      "WA-06",
       "WA-08",
       "AI-03",
       "AI-06",
@@ -304,11 +302,11 @@
         "DOC-02"
       ],
       "acceptance": "Documento recebido vira `documents` do titular",
-      "status": "Em implementação",
-      "evidence": "Parcial: tests/integrations/whatsapp-documents.test.ts (6) e evolution.test.ts passam; PDF/TXT entram no cofre privado pelo Evolution, reconhecimento de document em Meta/Whaileys, idempotência sequencial, arquivo inválido recusado, aviso sem storage. Regressão: recusa outro workspace antes do Storage e limpa objeto após falha de gravação. tests/db/channel-documents.test.ts (2): concorrência preserva um documento e um objeto; gestor não acessa documento privado de outro membro. Pipeline: 583 testes e 50 E2E aprovados. Pendências: planilhas e extração revisável integrada. Homologação real: BLK-03/04.",
+      "status": "Testada",
+      "evidence": "tests/integrations/whatsapp-documents.test.ts (7: PDF do Evolution vira documento privado com confirmação, reentrega não duplica, tipo pelo conteúdo, sem storage avisa, número não vinculado ignorado, recusa outro workspace antes do Storage e limpa objeto após falha, extrato CSV em Latin-1 guardado sem lançar nada com link para a prévia), tests/db/channel-documents.test.ts (3: concorrência deixa 1 documento e 1 objeto, gestor não acessa documento privado de outro membro, leitura do extrato do cofre só com RLS e extensão de extrato antes do Storage). Meta e Whaileys reconhecem document. XLSX não aceito (só CSV/OFX); homologação real: BLK-03",
       "commit": null,
       "blocker": "BLK-04",
-      "executable": true,
+      "executable": false,
       "needsCredentialForHomologation": true
     },
     {

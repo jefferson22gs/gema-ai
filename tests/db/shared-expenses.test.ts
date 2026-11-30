@@ -2,7 +2,7 @@ import type { PGlite } from "@electric-sql/pglite";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { Database } from "@/lib/db/types";
 import type { ActorContext } from "@/server/context";
-import { acceptInvitation, createInvitation } from "@/server/services/members";
+import { acceptInvitation, createInvitation, memberPermissions, myPermissions, setMemberPermissions } from "@/server/services/members";
 import {
   confirmSettlement, deleteSharedExpense, listSettlements, listSharedExpenses, myBalances, recordSettlement, registerSharedExpense,
 } from "@/server/services/shared-expenses";
@@ -27,8 +27,34 @@ beforeAll(async () => {
     const inv = await db.asUser(ana.id, (q) => createInvitation(q, { workspaceId: casa, invitedBy: ana.id, email, role }));
     await db.asUser(u.id, (q) => acceptInvitation(q, inv.token));
   }
-  // Família: membro "family" precisa poder escrever no financeiro compartilhado.
-  await pg.query("update workspace_members set permissions = '{\"finance\": {\"write\": true}}'::jsonb where workspace_id = $1 and role = 'family'", [casa]);
+});
+
+describe("permissões individuais (Membros)", () => {
+  it("Familiar registra despesa dividida sem ganhar escrita no financeiro (privilégio mínimo)", async () => {
+    const perms = await db.asUser(bia.id, (q) => myPermissions(q, casa));
+    expect(perms.shared_expenses).toEqual(expect.arrayContaining(["read", "write"]));
+    expect(perms.finance).not.toContain("write");
+    await expect(asUser(pg, bia.id, (tx) => tx.query(
+      "insert into transactions (workspace_id, owner_id, visibility, kind, description, amount_cents, occurred_on) values ($1, $2, 'workspace', 'expense', 'x', 100, current_date)",
+      [casa, bia.id],
+    ))).rejects.toThrow();
+  });
+
+  it("titular ajusta permissões pela função validada; JSON livre e autoedição são recusados", async () => {
+    await db.asUser(ana.id, (q) => setMemberPermissions(q, casa, caio.id, { shared_expenses: { write: false } }));
+    expect((await db.asUser(caio.id, (q) => myPermissions(q, casa))).shared_expenses).not.toContain("write");
+    const eff = await db.asUser(ana.id, (q) => memberPermissions(q, casa, caio.id));
+    expect(eff.find((p) => p.module === "shared_expenses" && p.action === "write")).toMatchObject({ allowed: false, overridden: true });
+    await expect(db.asUser(ana.id, (q) => setMemberPermissions(q, casa, caio.id, { finance: { hack: true } } as never))).rejects.toThrow(/inválida/);
+    await expect(db.asUser(ana.id, (q) => setMemberPermissions(q, casa, ana.id, {}))).rejects.toThrow(/próprias/);
+    await expect(db.asUser(bia.id, (q) => setMemberPermissions(q, casa, caio.id, { finance: { write: true } }))).rejects.toThrow(/Sem permissão/);
+    await expect(asUser(pg, ana.id, (tx) => tx.query("update workspace_members set permissions = '{}' where user_id = $1", [caio.id]))).rejects.toThrow(/permission denied/);
+    // Volta ao padrão do papel.
+    await db.asUser(ana.id, (q) => setMemberPermissions(q, casa, caio.id, {}));
+    expect((await db.asUser(caio.id, (q) => myPermissions(q, casa))).shared_expenses).toContain("write");
+    const [audit] = (await pg.query<{ n: number }>("select count(*)::int as n from audit_logs where action = 'workspace.member.permissions_changed'")).rows;
+    expect(audit.n).toBe(2);
+  });
 });
 
 describe("despesas compartilhadas (FAM-01)", () => {

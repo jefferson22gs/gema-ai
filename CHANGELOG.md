@@ -80,6 +80,18 @@
 - Hábitos (`/app/habitos`): diários ou semanais com meta, sequência atual e recorde (o dia de hoje em aberto não
   quebra a sequência), mapa dos últimos 14 dias clicável, constância de 30 dias. Ferramenta de IA `log_habit`.
 
+### 30/11/2026
+- Permissões individuais na tela Membros: o titular marca o que cada pessoa pode fazer (consultar/registrar despesas
+  compartilhadas, finanças compartilhadas, tarefas, compromissos, compras, documentos, relatórios). Gravação só pela função
+  validada e auditada `set_member_permissions`; autoedição e escalada para gestão de membros por não-proprietário bloqueadas.
+- Novos módulos de permissão `shared_expenses` e `shopping`. **Privilégio mínimo**: Familiar não tem mais escrita no
+  financeiro por padrão; registra despesas divididas pelo módulo próprio, sem acesso ao financeiro pessoal.
+- GEMA Command: busca global (Ctrl+K / ⌘K ou botão Buscar) em lançamentos, tarefas, projetos, compromissos, contatos,
+  documentos, conversas, automações, listas, hábitos e telas — sob RLS, com termo literal e limite de requisições.
+- Tema "do sistema" (além de escuro e claro), acompanhando o aparelho em tempo real.
+- **Correção**: o botão de tema podia ser clicado antes de o JavaScript carregar e o clique se perdia (teste E2E
+  intermitente). Agora fica inerte até a página hidratar.
+
 ### 20/11/2026
 - Canal Whaileys com botões ✅ Confirmar/Cancelar (`7009035`).
 - Evolution 2.3.7 compartilhada: token da instância e `x-evo-secret` (`a6bb4d6`).

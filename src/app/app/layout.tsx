@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Bell, LogOut, Shield } from "lucide-react";
 import { Logo } from "@/components/brand";
+import { CommandButton, CommandPalette } from "@/components/app/command-palette";
 import { MobileTabBar, SidebarNav } from "@/components/app/nav";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Skeleton } from "@/components/ui/primitives";
@@ -14,7 +15,7 @@ import { SetupRequired } from "./setup-required";
 // Variáveis NEXT_PUBLIC_* são incorporadas no build: este estado reflete a configuração do deploy.
 const authConfigured = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
 
-const KIND_LABEL = { personal: "Pessoal", family: "Família", business: "Empresa" } as const;
+const KIND_LABEL = { personal: "Pessoal", family: "Família", professional: "Profissional", business: "Empresa" } as const;
 
 async function WorkspaceBar() {
   const s = await requireSession();
@@ -23,6 +24,7 @@ async function WorkspaceBar() {
   );
   return (
     <div className="flex items-center gap-2">
+      <CommandButton />
       <form action={switchWorkspace} className="flex items-center gap-2">
         <label htmlFor="ws" className="sr-only">Workspace</label>
         <select id="ws" name="workspaceId" defaultValue={s.workspace.id} className="h-9 max-w-[180px] rounded-lg border border-border bg-surface px-2 text-sm text-fg">
@@ -70,6 +72,7 @@ export default function AppLayout({ children }: LayoutProps<"/app">) {
         <main id="conteudo" className="mx-auto w-full max-w-6xl flex-1 px-4 pb-28 pt-6 sm:px-6 lg:pb-10">{children}</main>
       </div>
       <MobileTabBar />
+      <CommandPalette />
     </div>
   );
 }

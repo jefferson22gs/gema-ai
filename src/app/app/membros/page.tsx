@@ -6,7 +6,8 @@ import { Alert, Badge, Card, CardBody, CardHeader, EmptyState, PageHeader, Skele
 import { db } from "@/lib/db";
 import { formatDateTime } from "@/lib/time";
 import { maskPii } from "@/lib/utils";
-import { ROLES, ROLE_LABEL, listInvitations, myPermissions } from "@/server/services/members";
+import { MemberPermissionsForm } from "@/components/app/member-permissions-form";
+import { ROLES, ROLE_LABEL, listInvitations, memberPermissions, myPermissions } from "@/server/services/members";
 import { listMembers } from "@/server/services/workspaces";
 import { actorContext, requireSession } from "@/server/session";
 import { changeRoleAction, removeMemberAction, revokeInviteAction } from "./actions";
@@ -14,7 +15,7 @@ import { changeRoleAction, removeMemberAction, revokeInviteAction } from "./acti
 export const metadata: Metadata = { title: "Membros e permissões" };
 
 const MODULE_LABEL: Record<string, string> = {
-  finance: "Finanças", banking: "Bancos", calendar: "Agenda", tasks: "Tarefas", contacts: "Contatos", documents: "Documentos",
+  finance: "Finanças", shared_expenses: "Despesas compartilhadas", shopping: "Compras", banking: "Bancos", calendar: "Agenda", tasks: "Tarefas", contacts: "Contatos", documents: "Documentos",
   automations: "Automações", crm: "CRM", fiscal: "Fiscal", reports: "Relatórios", members: "Membros", settings: "Configurações",
 };
 const ACTION_LABEL: Record<string, string> = { read: "ver", write: "editar", delete: "excluir", export: "exportar", manage: "gerenciar" };
@@ -24,6 +25,13 @@ async function Members() {
   const { members, perms } = await db.asUser(s.userId, async (q) => ({ members: await listMembers(q, s.workspace.id), perms: await myPermissions(q, s.workspace.id) }));
   const canManage = perms.members.includes("manage");
   const invitations = canManage ? await db.asUser(s.userId, (q) => listInvitations(q, s.workspace.id)) : [];
+  const isOwner = members.find((m) => m.user_id === s.userId)?.role === "owner";
+  const others = canManage ? members.filter((m) => m.role !== "owner" && m.user_id !== s.userId) : [];
+  // Uma consulta por membro editável (normalmente poucas pessoas por workspace).
+  const effective = await db.asUser(s.userId, async (q) =>
+    Object.fromEntries(await Promise.all(others.map(async (m) => [m.user_id,
+      Object.fromEntries((await memberPermissions(q, s.workspace.id, m.user_id)).map((p) => [`${p.module}.${p.action}`, { allowed: p.allowed, overridden: p.overridden }]))] as const))),
+  );
   const now = actorContext(s).now.getTime();
 
   if (s.workspace.kind === "personal") {
@@ -59,6 +67,14 @@ async function Members() {
                       <form action={removeMemberAction}><input type="hidden" name="userId" value={m.user_id} /><button className="text-xs text-danger hover:underline">Remover</button></form>
                     </div>
                   ) : <Badge tone={m.role === "owner" ? "gold" : "neutral"}>{ROLE_LABEL[m.role] ?? m.role}</Badge>}
+                  {effective[m.user_id] ? (
+                    <details className="w-full">
+                      <summary className="cursor-pointer text-xs text-gold">Permissões de {m.full_name?.split(" ")[0] ?? "membro"}</summary>
+                      <div className="mt-3 rounded-lg border border-border p-3">
+                        <MemberPermissionsForm userId={m.user_id} name={m.full_name ?? "membro"} effective={effective[m.user_id]} ownerCanGrantAdmin={isOwner} />
+                      </div>
+                    </details>
+                  ) : null}
                 </li>
               ))}
             </ul>

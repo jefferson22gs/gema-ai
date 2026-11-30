@@ -11,7 +11,28 @@ export const ROLE_LABEL: Record<string, string> = {
   member: "Colaborador", family: "Familiar", viewer: "Visualizador",
 };
 
-export const MODULES = ["finance", "banking", "calendar", "tasks", "contacts", "documents", "automations", "crm", "fiscal", "reports", "members", "settings"] as const;
+export const MODULES = ["finance", "shared_expenses", "banking", "calendar", "tasks", "shopping", "contacts", "documents", "automations", "crm", "fiscal", "reports", "members", "settings"] as const;
+export type PermissionModule = (typeof MODULES)[number];
+export type PermissionAction = (typeof ACTIONS)[number];
+export type PermissionOverrides = Partial<Record<PermissionModule, Partial<Record<PermissionAction, boolean>>>>;
+
+/** Overrides individuais (validados e auditados no banco por set_member_permissions). Objeto vazio = padrão do papel. */
+export async function setMemberPermissions(q: Queryable, workspaceId: string, userId: string, overrides: PermissionOverrides) {
+  try {
+    await q.query("select public.set_member_permissions($1, $2, $3)", [workspaceId, userId, JSON.stringify(overrides)]);
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : "";
+    if (/Sem permissão|próprias|proprietário|Apenas o proprietário/.test(msg)) throw new DomainError("forbidden", msg);
+    if (/inválid|não encontrado/.test(msg)) throw new DomainError("invalid", msg);
+    throw e;
+  }
+}
+
+export async function memberPermissions(q: Queryable, workspaceId: string, userId: string) {
+  return q.query<{ module: PermissionModule; action: PermissionAction; allowed: boolean; overridden: boolean }>(
+    "select * from public.member_effective_permissions($1, $2)", [workspaceId, userId],
+  );
+}
 export const ACTIONS = ["read", "write", "delete", "export", "manage"] as const;
 
 const INVITE_TTL_DAYS = 7;

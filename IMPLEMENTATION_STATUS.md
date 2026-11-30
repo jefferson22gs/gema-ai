@@ -15,7 +15,7 @@
 | F1-05 | Filas | Fila persistente genérica (`system_jobs`) com retry/backoff/DLQ e worker por cron | P0 | — | Job falho reprocessa com backoff e vai para `dead`; teste | Testada | `src/server/jobs/queue.ts` (dedupe, skip locked, backoff, DLQ, lock expirado) plugada no cron; `tests/integrations/queue.test.ts` | — | — |
 | F1-06 | Idempotência | Tabela `idempotency_keys` genérica para APIs públicas/webhooks | P1 | F1-05 | Reenvio com mesma chave retorna resultado anterior | Testada | tests/db/idempotency.test.ts (8: replay, corpo diferente 422, em processamento 409, retomada, 5xx/exceção liberam, por usuário/escopo, expiração, sem acesso do cliente); aplicada em /api/documents e /api/open-finance/items; limpeza no cron | — | — |
 | F1-07 | Segurança | MFA (TOTP Supabase) + página de segurança/dispositivos | P1 | — | Ativar/desativar TOTP; sessões listadas | Pendente | — | — | BLK-01 |
-| F1-08 | UX | Command palette (Ctrl+K) + busca global | P1 | — | Busca em transações, tarefas, contatos, documentos, eventos sob RLS | Pendente | — | — | — |
+| F1-08 | UX | Command palette (Ctrl+K) + busca global | P1 | — | Busca em transações, tarefas, contatos, documentos, eventos sob RLS | Testada | tests/db/global-search.test.ts (4: vários tipos no workspace, privado/isolamento entre membros e workspaces, % e _ literais, comandos por palavra-chave); /api/search sob RLS + rate limit; command palette Ctrl+K/⌘K acessível (combobox ARIA) e botão Buscar | — | — |
 
 ## Fase 2 — WhatsApp
 | ID | Módulo | Descrição | Pri | Dep | Critério | Status | Evidência / Teste | Commit | Bloqueio |
@@ -114,7 +114,7 @@
 | ID | Módulo | Descrição | Pri | Dep | Critério | Status | Evidência / Teste | Commit | Bloqueio |
 |---|---|---|---|---|---|---|---|---|---|
 | UX-01 | Navegação | Barra mobile Início · Finanças · GEMA (central) · Agenda · Mais | P1 | — | E2E mobile | Implementada | Barra mobile Início · Finanças · GEMA AI (central destacado) · Agenda · Mais + página `/app/mais` | — | — |
-| UX-02 | Tema | Tema automático (sistema) além de claro/escuro | P2 | — | Preferência persistida | Pendente | — | — | — |
+| UX-02 | Tema | Tema automático (sistema) além de claro/escuro | P2 | — | Preferência persistida | Testada | Escuro → Claro → Sistema (segue prefers-color-scheme ao vivo), preferência persistida; E2E 'tema do sistema segue o aparelho' + correção de corrida de hidratação no botão de tema | — | — |
 | UX-03 | Demo | `/demo` interativo com dados fictícios isolados (sem banco real, sem envios) | P1 | — | Visitante navega módulos; nenhuma chamada externa; E2E | Testada | tests/unit/demo-scenario.test.ts (5); E2E /demo (axe, 0 requisições externas/API, interação nos 5 módulos); docs/screenshots/*-demo.png | — | — |
 | UX-04 | Landing | Landing V3 (agentes, Open Finance, WhatsApp, família, empresas) sem métricas inventadas | P1 | — | E2E a11y | Testada | Landing com agentes, Open Finance, família, empresa e CTA /demo; tests/unit/marketing-claims.test.ts (14 páginas); E2E a11y das páginas públicas | — | — |
 | UX-05 | Treinamento | Central "O que posso pedir ao GEMA?" + trilhas | P2 | AI-04 | Conteúdo ligado às ferramentas reais | Pendente | — | — | — |

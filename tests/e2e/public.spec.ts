@@ -74,10 +74,23 @@ test.describe("site público (critério 13)", () => {
 
   test("tema claro alterna e persiste", async ({ page }) => {
     await page.goto("/");
-    await page.getByRole("button", { name: "Ativar tema claro" }).click();
+    await page.getByRole("button", { name: /Ativar tema claro/ }).click();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
     await page.reload();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  });
+
+  test("tema do sistema segue o aparelho (UX-02)", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.goto("/");
+    await page.getByRole("button", { name: /Ativar tema claro/ }).click();
+    await page.getByRole("button", { name: /Ativar tema do sistema/ }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+    await page.emulateMedia({ colorScheme: "dark" });
+    await expect(page.locator("html")).not.toHaveAttribute("data-theme", "light");
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("data-theme-pref", "system");
+    await expect(page.locator("html")).not.toHaveAttribute("data-theme", "light");
   });
 });
 

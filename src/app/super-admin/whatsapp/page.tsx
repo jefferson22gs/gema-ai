@@ -87,7 +87,7 @@ async function Connection() {
     return (
       <Alert tone="warning" title="Número central não configurado">
         Defina WHAILEYS_API_URL, WHAILEYS_INSTANCE, WHAILEYS_TOKEN e WHAILEYS_WEBHOOK_SECRET no ambiente do servidor (nunca no código) e o
-        NEXT_PUBLIC_WHATSAPP_NUMBER público. Webhook do motor: <code>/api/webhooks/baileys</code>. Pendência registrada em BLOCKERS (BLK-03).
+        NEXT_PUBLIC_WHATSAPP_NUMBER público. Webhook do motor: <code>/api/webhooks/whaileys</code>. Pendência registrada em BLOCKERS (BLK-03).
       </Alert>
     );
   }

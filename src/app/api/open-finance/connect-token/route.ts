@@ -7,7 +7,7 @@ import { bankProvider } from "@/server/runtime";
 import { getSession } from "@/server/session";
 
 /**
- * Token curto (30 min) para abrir o widget oficial da Pluggy no navegador. O Appassessor nunca recebe a senha bancária.
+ * Token curto (30 min) para abrir o widget oficial da Pluggy no navegador. O App Assessor nunca recebe a senha bancária.
  * `clientUserId` = id do usuário: usado para associar o item ao titular no retorno.
  */
 export async function POST(req: Request) {

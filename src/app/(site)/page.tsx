@@ -45,20 +45,17 @@ const AGENT_STATUS: Record<string, string> = { available: "Beta", partial: "Beta
 
 async function PlanPeek() {
   await connection();
-  if (!isDatabaseConfigured()) return <p className="text-sm text-[#c9d6f2]">Consulte os planos vigentes na página de planos.</p>;
+  if (!isDatabaseConfigured()) return <p className="text-sm text-[#c9d6f2]">Consulte o plano vigente na página do plano.</p>;
   const plans = await db.asService((q) => listPublicPlans(q)).catch(() => []);
-  if (!plans.length) return <p className="text-sm text-[#c9d6f2]">Consulte os planos vigentes na página de planos.</p>;
+  const p = plans.find((x) => x.highlight) ?? plans[0];
+  if (!p) return <p className="text-sm text-[#c9d6f2]">Consulte o plano vigente na página do plano.</p>;
   return (
-    <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-      {plans.map((p) => (
-        <li key={p.id} className={`rounded-2xl border p-5 ${p.highlight ? "border-[#86efac]/60 bg-white/[0.06]" : "border-white/15"}`}>
-          <p className="text-sm font-semibold text-white">{p.name}</p>
-          <p className="mt-2 text-2xl font-semibold tabular-nums text-white">{formatCents(p.price_cents)}<span className="text-sm font-normal text-[#c9d6f2]">/mês</span></p>
-          <p className="mt-2 text-sm leading-snug text-[#c9d6f2]">{p.description}</p>
-          {p.highlight ? <p className="mt-3 text-xs font-medium text-[#86efac]">Recomendado para uma rotina completa</p> : null}
-        </li>
-      ))}
-    </ul>
+    <div className="max-w-xl rounded-2xl border border-[#86efac]/60 bg-white/[0.06] p-6">
+      <p className="text-sm font-semibold uppercase tracking-[0.18em] text-[#86efac]">{p.name}</p>
+      <p className="mt-3 text-4xl font-semibold tabular-nums text-white">{formatCents(p.price_cents)}<span className="text-base font-normal text-[#c9d6f2]">/mês</span></p>
+      <p className="mt-3 text-sm leading-snug text-[#c9d6f2]">{p.description}</p>
+      <p className="mt-3 text-sm text-[#c9d6f2]">Mensal, sem fidelidade.{p.trial_days > 0 ? ` Teste de ${p.trial_days} dias sem cartão.` : ""}</p>
+    </div>
   );
 }
 
@@ -247,13 +244,13 @@ export default function Home() {
             <HomeIcon className="size-6 text-gold" aria-hidden />
             <h2 className="landing-h3 mt-4">Uma família mais organizada começa aqui.</h2>
             <p className="mt-4 text-muted">Despesas divididas, listas de compras, agenda e metas compartilhadas — com cada pessoa no próprio acesso e o que é pessoal continuando privado.</p>
-            <Link href="/planos" className={buttonVariants({ variant: "link", className: "mt-4 px-0" })}>Conhecer o plano Família <ArrowRight /></Link>
+            <Link href="/planos" className={buttonVariants({ variant: "link", className: "mt-4 px-0" })}>Família incluída no plano <ArrowRight /></Link>
           </div>
           <div id="empresa" className="border-t border-border py-16 lg:border-l lg:border-t-0 lg:pl-12 lg:py-24">
             <Briefcase className="size-6 text-gold" aria-hidden />
             <h2 className="landing-h3 mt-4">Mais controle sobre o seu negócio.</h2>
             <p className="mt-4 text-muted">Clientes e oportunidades, propostas, contas a pagar e receber, fornecedores e DRE gerencial, separados das finanças pessoais.</p>
-            <Link href="/planos" className={buttonVariants({ variant: "link", className: "mt-4 px-0" })}>Conhecer o App Assessor Business <ArrowRight /></Link>
+            <Link href="/planos" className={buttonVariants({ variant: "link", className: "mt-4 px-0" })}>Empresa incluída no plano <ArrowRight /></Link>
           </div>
         </div>
       </section>
@@ -306,11 +303,11 @@ export default function Home() {
       {/* 12. Planos — fonte: banco */}
       <section className="landing-dark" aria-labelledby="pl-h">
         <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:py-24">
-          <Eyebrow dark>Planos</Eyebrow>
-          <h2 id="pl-h" className="landing-h2 mt-4 text-white">Escolha a inteligência que combina com sua rotina.</h2>
+          <Eyebrow dark>Plano único</Eyebrow>
+          <h2 id="pl-h" className="landing-h2 mt-4 text-white">Um plano. Todos os assessores.</h2>
           <div className="mt-10"><Suspense fallback={<Skeleton className="h-40" />}><PlanPeek /></Suspense></div>
-          <p className="mt-6 text-sm text-[#9fb2d6]">Integrações listadas num plano seguem o status de homologação mostrado acima.</p>
-          <Link href="/planos" className="landing-cta mt-8">Comparar planos em detalhe <ArrowRight className="size-4" /></Link>
+          <p className="mt-6 text-sm text-[#9fb2d6]">Integrações incluídas seguem o status de homologação mostrado acima.</p>
+          <Link href="/planos" className="landing-cta mt-8">Ver tudo o que está incluído <ArrowRight className="size-4" /></Link>
         </div>
       </section>
 

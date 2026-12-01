@@ -71,8 +71,8 @@ async function Subscription() {
         </CardBody>
       </Card>
       <Card>
-        <CardHeader title="Planos disponíveis" />
-        <CardBody className="grid gap-3 md:grid-cols-4">
+        <CardHeader title={plans.length === 1 ? "Plano disponível" : "Planos disponíveis"} />
+        <CardBody className="grid gap-3 md:grid-cols-2">
           {plans.map((p) => (
             <div key={p.id} className={`rounded-lg border p-4 ${p.id === sub?.plan_id ? "border-gold/60" : "border-border"}`}>
               <p className="font-medium">{p.name}</p>

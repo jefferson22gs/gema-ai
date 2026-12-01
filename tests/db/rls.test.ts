@@ -79,8 +79,9 @@ describe("isolamento entre tenants (critério 2)", () => {
   });
 
   it("anon não lê dados de negócio, apenas planos públicos", async () => {
-    const plans = await asAnon(db, (tx) => tx.query("select id from plans"));
-    expect(plans.rows.length).toBeGreaterThanOrEqual(4);
+    // Visitante vê só o catálogo público (plano único desde 01/12/2026); planos fora de venda ficam ocultos.
+    const plans = await asAnon(db, (tx) => tx.query<{ id: string }>("select id from plans"));
+    expect(plans.rows.map((p) => p.id)).toEqual(["complete"]);
     await expect(asAnon(db, (tx) => tx.query("select * from transactions"))).rejects.toThrow(/permission denied/);
   });
 });

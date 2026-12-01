@@ -43,11 +43,22 @@ beforeAll(async () => {
 });
 
 describe("planos editáveis (SAAS-01)", () => {
-  it("catálogo vem do banco: business público, executive fora de venda", async () => {
+  it("catálogo vem do banco: só o plano único à venda, antigos preservados fora de venda", async () => {
     const plans = await db.asService((q) => listPublicPlans(q));
-    const ids = plans.map((p) => p.id);
-    expect(ids).toEqual(expect.arrayContaining(["essential", "premium", "family", "business"]));
-    expect(ids).not.toContain("executive");
+    expect(plans.map((p) => p.id)).toEqual(["complete"]);
+    expect(plans[0]).toMatchObject({ name: "App Assessor Completo", price_cents: 2190, price_yearly_cents: null, trial_days: 14 });
+    // Decisão comercial de 01/12/2026: os 4 planos antigos continuam no banco (histórico), mas não são vendidos.
+    const old = (await pg.query<{ id: string; is_public: boolean; active: boolean }>(
+      "select id, is_public, active from plans where id in ('essential', 'premium', 'family', 'business', 'executive') order by id",
+    )).rows;
+    expect(old).toHaveLength(5);
+    expect(old.every((p) => !p.is_public && !p.active)).toBe(true);
+  });
+
+  it("plano único inclui TODOS os módulos do catálogo (sem upgrade entre categorias)", async () => {
+    const [p] = (await pg.query<{ features: string[] }>("select features from plans where id = 'complete'")).rows;
+    const all = (await pg.query<{ key: string }>("select key from plan_features")).rows.map((r) => r.key);
+    expect([...p.features].sort()).toEqual([...all].sort());
   });
 
   it("savePlan valida, grava e audita com antes/depois", async () => {
@@ -88,47 +99,54 @@ describe("cupons e cotação", () => {
   });
 
   it("aplica percentual e rejeita expirado, esgotado, plano e ciclo errados", async () => {
-    const [premium] = (await pg.query<{ price_cents: number }>("select price_cents from plans where id = 'premium'")).rows;
-    const ok = await db.asService((q) => quote(q, "premium", "monthly", "bemvindo20"));
+    const [premium] = (await pg.query<{ price_cents: number }>("select price_cents from plans where id = 'complete'")).rows;
+    const ok = await db.asService((q) => quote(q, "complete", "monthly", "bemvindo20"));
     expect(ok).toMatchObject({ coupon: "BEMVINDO20", couponError: null, discountMonths: 3 });
     expect(ok.discountCents).toBe(Math.round(premium.price_cents * 0.2));
     expect(ok.totalCents).toBe(premium.price_cents - ok.discountCents);
-    expect((await db.asService((q) => quote(q, "premium", "monthly", "VENCIDO"))).couponError).toMatch(/expirado/);
-    expect((await db.asService((q) => quote(q, "premium", "monthly", "ESGOTADO"))).couponError).toMatch(/esgotado/);
-    expect((await db.asService((q) => quote(q, "premium", "monthly", "SOFAMILIA"))).couponError).toMatch(/plano/);
-    expect((await db.asService((q) => quote(q, "premium", "monthly", "NAOEXISTE"))).couponError).toMatch(/inválido/);
+    expect((await db.asService((q) => quote(q, "complete", "monthly", "VENCIDO"))).couponError).toMatch(/expirado/);
+    expect((await db.asService((q) => quote(q, "complete", "monthly", "ESGOTADO"))).couponError).toMatch(/esgotado/);
+    expect((await db.asService((q) => quote(q, "complete", "monthly", "SOFAMILIA"))).couponError).toMatch(/plano/);
+    expect((await db.asService((q) => quote(q, "complete", "monthly", "NAOEXISTE"))).couponError).toMatch(/inválido/);
     const errado = await db.asService((q) => quote(q, "teste_plano", "yearly", "BEMVINDO20"));
     expect(errado).toMatchObject({ couponError: expect.stringMatching(/anual/), discountCents: 0, totalCents: 19900 });
   });
 
   it("valor fixo nunca deixa o total negativo; plano inativo não cota", async () => {
-    const q1 = await db.asService((q) => quote(q, "family", "monthly", "SOFAMILIA"));
+    await pg.query("update coupons set plan_ids = '{complete}' where code = 'SOFAMILIA'");
+    const q1 = await db.asService((q) => quote(q, "complete", "monthly", "SOFAMILIA"));
     expect(q1.totalCents).toBe(0);
+    await pg.query("update coupons set plan_ids = '{family}' where code = 'SOFAMILIA'");
     await expect(db.asService((q) => quote(q, "executive", "monthly"))).rejects.toThrow(/indisponível/);
+    await expect(db.asService((q) => quote(q, "premium", "monthly"))).rejects.toThrow(/indisponível/); // fora de venda desde o plano único
   });
 });
 
 describe("entitlements e limites (aplicados no servidor)", () => {
-  it("create_workspace usa o plano do tipo e o workspace acompanha a assinatura", async () => {
+  it("create_workspace usa o plano único para qualquer tipo e o workspace acompanha a assinatura", async () => {
     const { rows } = await pg.query<{ id: string; plan_id: string; sub: string }>(
       "select w.id, w.plan_id, s.plan_id as sub from workspaces w join subscriptions s on s.workspace_id = w.id where w.id = any($1)",
       [[familyId, businessId, u.personalWorkspaceId]],
     );
     const byId = Object.fromEntries(rows.map((r) => [r.id, r]));
-    expect(byId[familyId]).toMatchObject({ plan_id: "family", sub: "family" });
-    expect(byId[businessId]).toMatchObject({ plan_id: "business", sub: "business" });
-    expect(byId[u.personalWorkspaceId]).toMatchObject({ plan_id: "premium", sub: "premium" });
+    for (const id of [familyId, businessId, u.personalWorkspaceId]) expect(byId[id]).toMatchObject({ plan_id: "complete", sub: "complete" });
+    // Sincronia workspace × assinatura continua valendo (ex.: assinatura histórica num plano antigo).
     await setSub(u.personalWorkspaceId, "plan_id = 'essential'");
     const [ws] = (await pg.query<{ plan_id: string }>("select plan_id from workspaces where id = $1", [u.personalWorkspaceId])).rows;
     expect(ws.plan_id).toBe("essential");
-    await setSub(u.personalWorkspaceId, "plan_id = 'premium'");
+    await setSub(u.personalWorkspaceId, "plan_id = 'complete'");
   });
 
   it("recurso pago depende do plano e do estado da assinatura; core sempre liberado", async () => {
     const ws = u.personalWorkspaceId;
     const check = (f: string) => db.asUser(u.id, (q) => isEntitled(q, ws, f));
-    expect(await check("open_finance")).toBe(true); // trial do Premium
-    expect(await check("family")).toBe(false); // fora do plano
+    expect(await check("open_finance")).toBe(true); // trial do plano único
+    expect(await check("family")).toBe(true); // família incluída: sem upgrade
+    expect(await check("business")).toBe(true); // empresa incluída: sem upgrade
+    // Assinatura histórica num plano antigo mais restrito continua com as regras dela (nada é ampliado à força).
+    await setSub(ws, "plan_id = 'essential'");
+    expect(await check("family")).toBe(false);
+    await setSub(ws, "plan_id = 'complete'");
     await setSub(ws, "trial_ends_at = now() - interval '1 day'");
     expect(await check("open_finance")).toBe(false); // trial vencido
     expect(await check("finance")).toBe(true); // core: dados continuam acessíveis
@@ -153,7 +171,7 @@ describe("entitlements e limites (aplicados no servidor)", () => {
 
   it("automação respeita o limite do plano", async () => {
     const ws = businessId;
-    await pg.query("update plans set limits = limits || '{\"automations\": 1}'::jsonb where id = 'business'");
+    await pg.query("update plans set limits = limits || '{\"automations\": 1}'::jsonb where id = 'complete'");
     const base = { workspaceId: ws, ownerId: u.id, channels: ["dashboard"], timezone: "America/Sao_Paulo", now: new Date() };
     await db.asUser(u.id, (q) => createRule(q, { ...base, template: "daily_briefing" }));
     await expect(db.asUser(u.id, (q) => createRule(q, { ...base, template: "weekly_summary" }))).rejects.toThrow(/Limite do plano.*automações/);
@@ -161,7 +179,7 @@ describe("entitlements e limites (aplicados no servidor)", () => {
 
   it("convite respeita entitlement de equipe e limite de membros", async () => {
     await expect(db.asUser(u.id, (q) => createInvitation(q, { workspaceId: familyId, invitedBy: u.id, email: "a@casa.test", role: "family" }))).resolves.toBeTruthy();
-    await pg.query("update plans set limits = limits || '{\"members\": 2}'::jsonb where id = 'family'");
+    await pg.query("update plans set limits = limits || '{\"members\": 2}'::jsonb where id = 'complete'");
     // Reenviar ao mesmo e-mail não conta duas vezes (o convite antigo é substituído).
     await expect(db.asUser(u.id, (q) => createInvitation(q, { workspaceId: familyId, invitedBy: u.id, email: "a@casa.test", role: "family" }))).resolves.toBeTruthy();
     await expect(db.asUser(u.id, (q) => createInvitation(q, { workspaceId: familyId, invitedBy: u.id, email: "b@casa.test", role: "family" }))).rejects.toThrow(/Limite do plano/);

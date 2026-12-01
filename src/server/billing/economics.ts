@@ -91,6 +91,63 @@ export function costAlerts(e: UnitEconomics, policy: { minMarginPct: number; max
   return out;
 }
 
+/** Premissas de uso médio por assinante/mês para o simulador (editáveis no Super Admin). */
+export interface UsageAssumptions {
+  aiCostUsd: number;
+  emails: number;
+  whatsappMessages: number;
+  bankConnections: number;
+  storageMb: number;
+}
+
+export interface SimulationRow {
+  subscribers: number;
+  revenueCents: number;
+  costCents: number;
+  marginCents: number;
+  marginPct: number | null;
+  costPerSubscriberCents: number;
+  breakdown: UnitEconomics["breakdown"];
+}
+
+export const SIMULATION_SCALES = [100, 500, 1_000, 5_000, 10_000, 50_000, 100_000] as const;
+
+/**
+ * Simulação gerencial do plano único: N assinantes pagantes, todos no mesmo preço e no mesmo uso médio.
+ * Reaproveita `unitEconomics` (mesma regra do relatório real) e multiplica — custo linear, sem ganho de escala
+ * presumido. Não é projeção de vendas: o número de assinantes é hipótese do operador.
+ */
+export function simulateSubscribers(priceCents: number, usage: UsageAssumptions, rates: CostRates, scales: readonly number[] = SIMULATION_SCALES): SimulationRow[] {
+  if (!Number.isInteger(priceCents) || priceCents < 0) throw new Error("Preço inválido.");
+  for (const [k, v] of Object.entries(usage)) {
+    if (typeof v !== "number" || !Number.isFinite(v) || v < 0) throw new Error(`Premissa de uso inválida: ${k}.`);
+  }
+  const one = unitEconomics({ workspaceId: "sim", planId: "sim", revenueCents: priceCents, ...usage }, rates);
+  return scales.map((n) => {
+    if (!Number.isInteger(n) || n < 1) throw new Error("Quantidade de assinantes inválida.");
+    const revenueCents = one.revenueCents * n;
+    const costCents = one.costCents * n;
+    const marginCents = revenueCents - costCents;
+    const breakdown = Object.fromEntries(Object.entries(one.breakdown).map(([k, v]) => [k, v * n])) as UnitEconomics["breakdown"];
+    return {
+      subscribers: n, revenueCents, costCents, marginCents, breakdown, costPerSubscriberCents: one.costCents,
+      marginPct: revenueCents > 0 ? Math.round((marginCents / revenueCents) * 1000) / 10 : null,
+    };
+  });
+}
+
+/** Média de uso medida no mês (base inicial das premissas); zeros quando não há workspace. */
+export function averageUsage(items: WorkspaceUsage[]): UsageAssumptions {
+  if (!items.length) return { aiCostUsd: 0, emails: 0, whatsappMessages: 0, bankConnections: 0, storageMb: 0 };
+  const sum = items.reduce((t, i) => ({
+    aiCostUsd: t.aiCostUsd + i.aiCostUsd, emails: t.emails + i.emails, whatsappMessages: t.whatsappMessages + i.whatsappMessages,
+    bankConnections: t.bankConnections + i.bankConnections, storageMb: t.storageMb + i.storageMb,
+  }), { aiCostUsd: 0, emails: 0, whatsappMessages: 0, bankConnections: 0, storageMb: 0 });
+  const n = items.length;
+  const r = (v: number, d = 2) => Math.round((v / n) * 10 ** d) / 10 ** d;
+  return { aiCostUsd: r(sum.aiCostUsd, 4), emails: r(sum.emails), whatsappMessages: r(sum.whatsappMessages), bankConnections: r(sum.bankConnections), storageMb: r(sum.storageMb) };
+}
+
 /** Agregado por plano: soma receitas/custos e margem média ponderada. */
 export function byPlan(items: UnitEconomics[]) {
   const map = new Map<string, { planId: string; workspaces: number; revenueCents: number; costCents: number }>();

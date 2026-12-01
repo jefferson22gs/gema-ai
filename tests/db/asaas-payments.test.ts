@@ -85,11 +85,16 @@ describe("PAY-01 / SAAS-02 banco real local", () => {
     expect(request).toHaveBeenCalledTimes(1);
     expect((await pg.query("select status from payment_operations where id=$1", [id])).rows[0]).toEqual({ status: "review" });
   });
-  it("assinatura: criação não ativa; pagamento ativa; upgrade/downgrade só no novo ciclo", async () => {
+  it("assinatura: criação não ativa; pagamento ativa; troca de plano só no novo ciclo", async () => {
+    // Plano único (01/12/2026): "complete" é o único à venda. Um segundo plano de teste mantém a cobertura do
+    // mecanismo de troca de plano (usado, por exemplo, para migrar assinaturas históricas).
+    await pg.query(`insert into plans (id, name, description, price_cents, trial_days, features, limits, is_public, active, sort_order, workspace_kinds)
+      values ('teste_troca', 'Troca', 'Plano de teste', 1500, 0, '{finance}', '{}', true, true, 90, '{personal}') on conflict (id) do nothing`);
     const personal = (await createUser(pg, "subscriber@asaas.test"));
     const actor = { ...ctx(), userId: personal.id, workspaceId: personal.personalWorkspaceId };
     const request = (kind: string, planId: string) => db.asUser(personal.id, q => requestPaymentOperation({ q, ctx: actor }, { kind, planId, name: "Teste", taxId: "52998224725", confirmed: true }, true));
-    const id = await request("subscription", "premium");
+    await expect(request("subscription", "premium")).rejects.toThrow(); // plano antigo fora de venda
+    const id = await request("subscription", "complete");
     const [row] = (await pg.query<{ amount_cents: number }>("select amount_cents from payment_operations where id=$1", [id])).rows;
     const responses = [{ id: "cus_sub" }, { id: "sub_db" }, { data: [{ ...payment, customer: "cus_sub", value: row.amount_cents / 100, subscription: "sub_db" }] }];
     await executePaymentOperation(db, actor.workspaceId, id, new AsaasClient(cfg, vi.fn(async () => Response.json(responses.shift()))), "https://app.test/return");
@@ -97,13 +102,13 @@ describe("PAY-01 / SAAS-02 banco real local", () => {
     const ev = (eventId: string, value: number, due: string): AsaasEvent => ({ id: eventId, event: "PAYMENT_RECEIVED", payment: { ...payment, id: eventId, customer: "cus_sub", value, billingType: "BOLETO", subscription: "sub_db", dueDate: due } });
     await applyAsaasEvent(db, actor.workspaceId, "billing", ev("s-paid", row.amount_cents, "2026-12-01"));
     expect(await applyAsaasEvent(db, actor.workspaceId, "billing", ev("s-paid", row.amount_cents, "2026-12-01"))).toBe("duplicate");
-    const change = await request("change_plan", "essential");
+    const change = await request("change_plan", "teste_troca");
     const amount = (await pg.query<{ amount_cents: number }>("select amount_cents from payment_operations where id=$1", [change])).rows[0].amount_cents;
     await executePaymentOperation(db, actor.workspaceId, change, new AsaasClient(cfg, vi.fn(async () => Response.json({ id: "sub_db" }))), "https://app.test");
-    expect((await pg.query("select plan_id from subscriptions where workspace_id=$1", [actor.workspaceId])).rows[0]).toEqual({ plan_id: "premium" });
+    expect((await pg.query("select plan_id from subscriptions where workspace_id=$1", [actor.workspaceId])).rows[0]).toEqual({ plan_id: "complete" });
     await applyAsaasEvent(db, actor.workspaceId, "billing", ev("s-next", amount, "2027-01-01"));
     await applyAsaasEvent(db, actor.workspaceId, "billing", ev("s-old", row.amount_cents, "2026-12-01"));
-    expect((await pg.query("select plan_id,status from subscriptions where workspace_id=$1", [actor.workspaceId])).rows[0]).toEqual({ plan_id: "essential", status: "active" });
+    expect((await pg.query("select plan_id,status from subscriptions where workspace_id=$1", [actor.workspaceId])).rows[0]).toEqual({ plan_id: "teste_troca", status: "active" });
   });
   it("webhook real recusa token, aplica rate limit e não produz baixa", async () => {
     vi.stubEnv("ASAAS_PAYMENTS_API_KEY", cfg.apiKey); vi.stubEnv("ASAAS_PAYMENTS_WEBHOOK_TOKEN", cfg.webhookToken);

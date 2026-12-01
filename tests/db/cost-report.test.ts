@@ -15,7 +15,7 @@ beforeAll(async () => {
   db = pgliteDatabase(pg);
   pago = await createUser(pg, "pago@custo.test");
   trial = await createUser(pg, "trial@custo.test");
-  await pg.query("update subscriptions set status = 'active', plan_id = 'premium' where workspace_id = $1", [pago.personalWorkspaceId]);
+  await pg.query("update subscriptions set status = 'active', plan_id = 'complete' where workspace_id = $1", [pago.personalWorkspaceId]);
   await pg.query("insert into ai_usage (workspace_id, user_id, model, input_tokens, output_tokens, estimated_cost_usd, agent) values ($1, $2, 'm', 1, 1, 2, 'finance')", [pago.personalWorkspaceId, pago.id]);
   await pg.query("insert into provider_cost_rates (usd_brl_cents, per_email_cents, per_whatsapp_message_cents, per_bank_connection_month_cents, per_gb_storage_month_cents, fixed_per_workspace_month_cents, payment_fee_pct, payment_fee_fixed_cents, min_margin_pct, max_ai_share_pct) values (500, 1, 5, 300, 12, 100, 3, 50, 50, 60)");
 });
@@ -26,13 +26,13 @@ describe("relatório de custos (SAAS-03)", () => {
     expect(rates).toMatchObject({ usdBrlCents: 500, minMarginPct: 50 });
     const usage = await monthlyUsage(db);
     const p = usage.find((u) => u.workspaceId === pago.personalWorkspaceId)!;
-    const [{ price }] = (await pg.query<{ price: number }>("select price_cents as price from plans where id = 'premium'")).rows;
-    expect(p).toMatchObject({ planId: "premium", revenueCents: price, aiCostUsd: 2 });
+    const [{ price }] = (await pg.query<{ price: number }>("select price_cents as price from plans where id = 'complete'")).rows;
+    expect(p).toMatchObject({ planId: "complete", revenueCents: price, aiCostUsd: 2 });
     expect(usage.find((u) => u.workspaceId === trial.personalWorkspaceId)?.revenueCents).toBe(0);
     const report = (await costReport(db))!;
-    const premium = report.plans.find((x) => x.planId === "premium")!;
-    expect(premium.revenueCents).toBe(price);
-    expect(premium.costCents).toBe(1000 + 100 + Math.round(price * 0.03) + 50 + 100); // IA + fixo×2 (trial também é premium) + taxa
+    const complete = report.plans.find((x) => x.planId === "complete")!;
+    expect(complete.revenueCents).toBe(price);
+    expect(complete.costCents).toBe(1000 + 100 + Math.round(price * 0.03) + 50 + 100); // IA + fixo×2 (trial também é o plano único) + taxa
     expect(report.total.margin).toBe(report.total.revenue - report.total.cost);
   });
 

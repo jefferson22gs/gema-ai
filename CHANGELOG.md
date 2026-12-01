@@ -2,6 +2,16 @@
 
 ## [Não lançado]
 
+### Plano único: App Assessor Completo
+- Um único plano, **App Assessor Completo**, R$ 21,90 por mês, mensal e sem fidelidade, com todos os módulos:
+  finanças, agenda, tarefas, documentos, família, empresa, automações e assistente. Teste de 14 dias sem cartão.
+- Os planos Essencial, Premium, Família e Business saíram de venda. Ficam guardados para histórico; nenhuma
+  assinatura paga foi alterada e ninguém foi cobrado. Testes em andamento passaram para o plano único.
+- Página do plano e página inicial mostram um card único com preço, limites de uso e tudo o que está incluído.
+  O cadastro não pede mais escolha de plano.
+- Super Admin: novo **Simulador** com receita, custo e margem de 100 a 100.000 assinantes, usando o preço vigente,
+  as taxas de "Custos e margem" e o uso médio medido (ajustável).
+
 ### Nova página inicial (V6, em andamento)
 - Página inicial redesenhada: abertura com prévia de conversa por abas (identificada como demonstração ilustrativa),
   antes e depois, como funciona o WhatsApp de número único, os assessores, todas as funcionalidades com o status de

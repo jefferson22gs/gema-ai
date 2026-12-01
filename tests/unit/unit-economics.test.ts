@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { costAlerts, unitEconomics, type CostRates, type WorkspaceUsage } from "@/server/billing/economics";
+import { SIMULATION_SCALES, averageUsage, costAlerts, simulateSubscribers, unitEconomics, type CostRates, type WorkspaceUsage } from "@/server/billing/economics";
 
 const rates: CostRates = {
   usdBrlCents: 550, // US$ 1 = R$ 5,50
@@ -48,5 +48,45 @@ describe("custo por cliente e margem (SAAS-03)", () => {
   it("rejeita taxas inválidas (negativas ou ausentes)", () => {
     expect(() => unitEconomics(usage({}), { ...rates, usdBrlCents: -1 })).toThrow(/inválid/);
     expect(() => unitEconomics(usage({}), { ...rates, paymentFeePct: Number.NaN })).toThrow(/inválid/);
+  });
+});
+
+describe("simulador do plano único (R$ 21,90)", () => {
+  const avg = { aiCostUsd: 0.2, emails: 10, whatsappMessages: 60, bankConnections: 1, storageMb: 512 };
+
+  it("uma escala reproduz exatamente unitEconomics × N (mesma regra do relatório real)", () => {
+    const one = unitEconomics(usage({ revenueCents: 2190, ...avg }), rates);
+    const [r100, r100k] = simulateSubscribers(2190, avg, rates, [100, 100_000]);
+    expect(r100.revenueCents).toBe(219_000);
+    expect(r100.costCents).toBe(one.costCents * 100);
+    expect(r100.costPerSubscriberCents).toBe(one.costCents);
+    expect(r100k.revenueCents).toBe(219_000_000);
+    expect(r100k.breakdown.whatsapp).toBe(one.breakdown.whatsapp * 100_000);
+    expect(r100k.marginPct).toBe(one.marginPct);
+  });
+
+  it("escalas padrão vão de 100 a 100.000 assinantes", () => {
+    expect(simulateSubscribers(2190, avg, rates).map((r) => r.subscribers)).toEqual([...SIMULATION_SCALES]);
+    expect(SIMULATION_SCALES[0]).toBe(100);
+    expect(SIMULATION_SCALES.at(-1)).toBe(100_000);
+  });
+
+  it("uso pesado gera margem negativa visível (não esconde prejuízo)", () => {
+    const [r] = simulateSubscribers(2190, { ...avg, aiCostUsd: 5 }, rates, [100]);
+    expect(r.marginCents).toBeLessThan(0);
+    expect(r.marginPct).toBeLessThan(0);
+  });
+
+  it("rejeita preço, premissa ou escala inválidos", () => {
+    expect(() => simulateSubscribers(21.9, avg, rates)).toThrow(/Preço/);
+    expect(() => simulateSubscribers(2190, { ...avg, emails: -1 }, rates)).toThrow(/emails/);
+    expect(() => simulateSubscribers(2190, avg, rates, [0])).toThrow(/assinantes/);
+  });
+
+  it("averageUsage tira a média medida e devolve zeros sem workspaces", () => {
+    expect(averageUsage([])).toEqual({ aiCostUsd: 0, emails: 0, whatsappMessages: 0, bankConnections: 0, storageMb: 0 });
+    const m = averageUsage([usage({ emails: 10, aiCostUsd: 0.1 }), usage({ emails: 20, aiCostUsd: 0.3 })]);
+    expect(m.emails).toBe(15);
+    expect(m.aiCostUsd).toBe(0.2);
   });
 });

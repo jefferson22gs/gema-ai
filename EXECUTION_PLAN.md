@@ -25,6 +25,8 @@ quatro falhas: viaApp aceitando contexto WhatsApp, workspace ignorado, membro re
 em transação separada da operação. Regressões em `tests/db/approval-boundaries.test.ts`; 89 testes dirigidos passaram.
 Pipeline completo atualizado em execução; o anterior passou com 756 Vitest e 52 E2E, antes dessas correções.
 
+**01/12/2026:** plano único R$ 21,90 (SAAS-04) testado; código publicado também em `locakarveiculos-ops/appassessor`. Checkout Asaas real depende de credencial.
+
 **Próximas executáveis sem credencial (ordem):**
 1. Fechar WA-11: resultado auditado/notificado ao WhatsApp, retorno ao link após login e testes E2E autenticados; revisar permissões granulares das ações administrativas. Revisão independente continua pendente (não repetir chamadas enquanto houver limite da API).
 2. Lacunas da matriz: gráficos salvos (F10), XLSX pelo WhatsApp, avisar participantes ao remarcar (A6), linha do tempo (O6).

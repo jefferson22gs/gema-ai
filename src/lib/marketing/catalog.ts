@@ -10,7 +10,7 @@ export interface CommercialFeature {
 }
 const beta = (id: string, name: string, description: string, benefit: string, module: string, demo: string | null = "/demo"): CommercialFeature => ({
   id, name, description, benefit, module, status: "beta", dependencies: ["Conta autenticada; limites do plano"],
-  plan: "Consulte os recursos e limites do catálogo de planos", demo,
+  plan: "Incluído no plano único; limites de uso na página do plano", demo,
   cta: { label: demo ? "Explorar demonstração" : "Conhecer recursos", href: demo ?? "/recursos" },
 });
 const external = (id: string, name: string, description: string, benefit: string, module: string, dependencies: string[]): CommercialFeature => ({
@@ -51,7 +51,7 @@ export const COMMERCIAL_FAQ = [
   ["Quais bancos são suportados?", "A lista depende dos conectores disponibilizados pelo provedor contratado. Nenhuma instituição é anunciada como disponível antes da homologação."],
   ["Preciso conectar um banco para usar?", "Não. O controle financeiro manual funciona independentemente do Open Finance."],
   ["Meus dados são privados?", "O sistema aplica isolamento por conta e workspace, permissões e armazenamento privado de documentos. Compartilhamento depende das suas escolhas; nenhum sistema oferece risco zero."],
-  ["Posso compartilhar com minha família?", "O ambiente familiar permite convites, despesas e listas compartilhadas. Consulte o plano e os limites de membros vigentes."],
+  ["Posso compartilhar com minha família?", "O ambiente familiar permite convites, despesas e listas compartilhadas. Está incluído no plano único; o limite de pessoas por espaço aparece na página do plano."],
   ["Cada familiar tem acesso individual?", "Sim. Cada pessoa utiliza uma conta própria, com permissões. Os dados pessoais não se tornam compartilhados automaticamente."],
   ["Posso usar na minha empresa?", "Os módulos empresariais em beta incluem CRM, propostas, títulos financeiros, fornecedores e DRE gerencial, separados da organização pessoal."],
   ["Posso organizar clientes?", "Sim, o CRM em beta permite organizar clientes e oportunidades, acompanhar etapas e preparar propostas."],
@@ -60,9 +60,9 @@ export const COMMERCIAL_FAQ = [
   ["Posso integrar Google Agenda?", "O conector está implementado. A ativação depende da configuração e verificação do aplicativo Google; consulte a disponibilidade antes de contratar por esse recurso."],
   ["Posso criar automações?", "Há modelos de regras, lembretes e alertas em beta. Entrega por e-mail, WhatsApp ou push depende da configuração, consentimento e disponibilidade de cada canal."],
   ["Como funciona a memória?", "Você pode habilitar, consultar, corrigir e apagar informações que o assistente deve lembrar. A memória é separada por titular e workspace."],
-  ["Existe período de teste?", "O prazo é definido no catálogo vigente de cada plano. Não anunciamos 14 dias como regra geral. A demonstração pública é gratuita e não precisa de cadastro."],
-  ["Preciso cadastrar cartão?", "A demonstração pública não exige cartão. Checkout e assinatura paga só devem ser utilizados quando o provedor estiver homologado."],
-  ["Como funcionam os planos?", "Preços, limites e recursos são carregados da configuração oficial. Uma integração incluída no plano pode estar em homologação; seu status é informado separadamente."],
+  ["Existe período de teste?", "Sim. O prazo vigente aparece na página do plano e vem da configuração oficial; o teste não exige cartão. A demonstração pública é gratuita e não precisa de cadastro."],
+  ["Preciso cadastrar cartão?", "Não para testar nem para usar a demonstração. Nenhuma cobrança é feita sem que você contrate a assinatura, e o pagamento só é ativado com o provedor homologado."],
+  ["Como funciona o plano?", "Há um único plano mensal, sem fidelidade, com todos os módulos. Preço e limites vêm da configuração oficial. Uma integração incluída pode estar em homologação; seu status é informado separadamente."],
   ["Posso cancelar?", "As condições vigentes estão nos Termos de Uso e na área de assinatura. Não presumimos reembolso ou garantia além do que estiver contratado."],
   ["Posso exportar meus dados?", "Há exportação de dados do titular em Configurações e relatórios financeiros nos formatos disponíveis. O acesso respeita as permissões da conta."],
   ["Como instalo no iPhone?", "Abra o site no Safari, toque em Compartilhar e depois em Adicionar à Tela de Início. A disponibilidade de notificações depende da versão do iOS e da permissão concedida."],

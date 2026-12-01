@@ -14,7 +14,7 @@ async function Onboarding() {
       <CardBody className="space-y-6 p-6 sm:p-8">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold">Configuração inicial</p>
-          <h1 className="mt-2 text-2xl font-semibold tracking-tight">Vamos ajustar o Appassessor para você</h1>
+          <h1 className="mt-2 text-2xl font-semibold tracking-tight">Vamos ajustar o App Assessor para você</h1>
           <p className="mt-1 text-sm text-muted">Leva menos de um minuto. Tudo pode ser alterado depois em Configurações.</p>
         </div>
         <ActionForm action={completeOnboardingAction} submitLabel="Concluir e abrir o painel" resetOnSuccess={false}>

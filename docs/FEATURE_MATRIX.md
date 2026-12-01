@@ -1,10 +1,11 @@
-# Matriz de funcionalidades — Meu Assessor × GEMA AI
+# Matriz de funcionalidades — Meu Assessor × App Assessor
 
-**Revisão:** 30/11/2026 (benchmark final, V4 seção 17). Versão anterior: 26/11/2026.
+**Revisão:** 30/11/2026, noite (V5 §11). Versões anteriores: 30/11/2026 (V4 §17) e 26/11/2026.
+Releitura da home em 30/11/2026 (noite): mesmos recursos públicos (seis assessores, Open Finance leitura, agenda, tarefas, NFS-e, painel/app, família/equipe sem custo por pessoa, plano anual 12× R$ 29,90 com 7 dias de garantia). Nenhum recurso público novo.
 **Evidências do concorrente:** [`COMPETITOR_ANALYSIS.md`](./COMPETITOR_ANALYSIS.md) — os códigos F1, A2 etc. remetem à seção 3 de lá (URL + trecho).
 Releitura de `https://meuassessor.com/` em 30/11/2026 confirmou os recursos já catalogados; nenhum recurso público novo além dos listados.
 
-**Lado GEMA AI:** código (`src/**`), migrations (`supabase/migrations/*.sql`), testes (`tests/**`) e `IMPLEMENTATION_STATUS.md`.
+**Lado App Assessor** (antes GEMA AI): código (`src/**`), migrations (`supabase/migrations/*.sql`), testes (`tests/**`) e `IMPLEMENTATION_STATUS.md`.
 
 **Status permitidos:** Pendente · Implementada · Testada · Sandbox · Homologada · Bloqueada externamente.
 - **Implementada:** código existe, sem teste automatizado que cubra o item.
@@ -16,7 +17,7 @@ Colunas: **Diferencial** = o que o GEMA faz além do observado publicamente; **L
 
 ## Financeiro
 
-| Funcionalidade do concorrente | Evidência | GEMA AI | Status | Teste | Diferencial | Limitação |
+| Funcionalidade do concorrente | Evidência | App Assessor | Status | Teste | Diferencial | Limitação |
 |---|---|---|---|---|---|---|
 | Open Finance somente leitura | F1 — meuassessor.com/seguranca: "cópia de leitura: saldo, extrato e faturas de cartão" | `BankProvider` + Pluggy (contrato da doc oficial, `/v2` por cursor, webhook assinado), sync idempotente na fila, `/app/financas/bancos` com consentimento e revogação; Belvo só interface | Testada | `tests/integrations/open-finance.test.ts`, `belvo-stub.test.ts` | Saldo sempre com data ("não finge tempo real"); revogação exclui o item no provedor | Conta Pluggy/sandbox (BLK-05) |
 | Contas bancárias e saldos consolidados | F3 — home: "reunir saldos, extratos e faturas" | Saldo consolidado com data em Bancos; contas manuais em `/app/financas/contas` com saldo inicial, que entram no patrimônio e no fluxo | Testada | `tests/db/patrimony.test.ts`, `finance-core.test.ts`, `tests/db/accounts-transfer.test.ts` | Sem dupla contagem banco conectado × lançamentos | — |
@@ -37,7 +38,7 @@ Colunas: **Diferencial** = o que o GEMA faz além do observado publicamente; **L
 
 ## Agenda
 
-| Funcionalidade | Evidência | GEMA AI | Status | Teste | Diferencial | Limitação |
+| Funcionalidade | Evidência | App Assessor | Status | Teste | Diferencial | Limitação |
 |---|---|---|---|---|---|---|
 | Google Agenda nos dois sentidos | A1/A1b — /agenda: "Marcou aqui. Apareceu lá. E o contrário também." | OAuth, criação com confirmação, sync incremental | Testada | `tests/integrations/google.test.ts` | Conflito de horário avisado antes de gravar | Credenciais reais (BLK-07); push `events.watch` não feito |
 | Reuniões do Meet com ata | A2/A2b/A2c — /como-usar: "Sofi, entra nessa reunião: meet.google.com/…" | Ata/transcrição colada pelo titular vira decisões e tarefas (prévia, escolha, sem duplicar) em `/app/tarefas/reuniao` | Testada | `tests/unit/meeting-minutes.test.ts`, `tests/db/meeting-tasks.test.ts` | Nunca entra em reunião nem grava ninguém; nada é criado sem confirmação | Resumo livre e áudio dependem do Gemini (BLK-04); não integra com o Meet |
@@ -50,7 +51,7 @@ Colunas: **Diferencial** = o que o GEMA faz além do observado publicamente; **L
 
 ## Tarefas, documentos e casa
 
-| Funcionalidade | Evidência | GEMA AI | Status | Teste | Diferencial | Limitação |
+| Funcionalidade | Evidência | App Assessor | Status | Teste | Diferencial | Limitação |
 |---|---|---|---|---|---|---|
 | Tarefas com prazo e prioridade | T1 — home: "A Luna organiza tarefas, prazos e prioridades." | Kanban, Hoje/7 dias/Atrasadas, checklist, dependências, comentários | Testada | `tests/db/task-workflow.test.ts` | Regras no banco (checklist e dependência bloqueiam conclusão) | — |
 | Projetos com checklist | T2 — /tarefas: "A pendência ganha prazo. O projeto ganha caminho." | Projetos com status e prazo | Implementada | — | — | Progresso por projeto não calculado |
@@ -65,7 +66,7 @@ Colunas: **Diferencial** = o que o GEMA faz além do observado publicamente; **L
 
 ## Empresa e fiscal
 
-| Funcionalidade | Evidência | GEMA AI | Status | Teste | Diferencial | Limitação |
+| Funcionalidade | Evidência | App Assessor | Status | Teste | Diferencial | Limitação |
 |---|---|---|---|---|---|---|
 | CRM (clientes, pipeline, propostas) | — (o concorrente não mostra CRM) | `/app/crm`: leads/clientes, pipeline configurável, propostas numeradas com total recalculado no banco; ferramentas de IA de pipeline e cadastro | Testada | `tests/db/crm.test.ts`, `tests/unit/proposal.test.ts`, `tests/ai/business-tools.test.ts` | Diferencial | PDF/envio da proposta não existe |
 | Contas a pagar/receber e DRE | — | `/app/empresa/financeiro`: títulos, baixa parcial, estorno, centros de custo, DRE por competência e caixa | Testada | `tests/db/business-finance.test.ts`, `tests/unit/dre.test.ts` | Separado do financeiro pessoal dos membros | Gerencial; não substitui contabilidade |
@@ -74,7 +75,7 @@ Colunas: **Diferencial** = o que o GEMA faz além do observado publicamente; **L
 
 ## Pesquisa
 
-| Funcionalidade | Evidência | GEMA AI | Status | Teste | Diferencial | Limitação |
+| Funcionalidade | Evidência | App Assessor | Status | Teste | Diferencial | Limitação |
 |---|---|---|---|---|---|---|
 | Pesquisa com fontes, preços, passagens, hotéis | P1/P1b — /pesquisas: "volta com um resumo e as fontes para você decidir" · P2 — /pesquisas: "Ítalo, pesquisa o preço médio desse notebook." · P3 — /pesquisas: "Compare opções de voo, pesquise uma hospedagem" · P4 — /como-usar: "hotel em Gramado pro feriado, até 600 a diária, casal" | Não existe; agente de pesquisa marcado "planejado" e não assume pedidos | Pendente | `tests/ai/approvals-agents.test.ts` (não roteia) | Não finge pesquisar | Grounding/busca (BLK-04/BLK-13) |
 | Acesso a portais com login guardado | P5/P5b — /como-usar: "entra no portal do plano de saúde com meu login" | Não existe por decisão de segurança | Pendente | — | Não guarda senha de terceiros | — |
@@ -82,7 +83,7 @@ Colunas: **Diferencial** = o que o GEMA faz além do observado publicamente; **L
 
 ## Operações e IA
 
-| Funcionalidade | Evidência | GEMA AI | Status | Teste | Diferencial | Limitação |
+| Funcionalidade | Evidência | App Assessor | Status | Teste | Diferencial | Limitação |
 |---|---|---|---|---|---|---|
 | Pedidos compostos com vários assessores | O1 — /operacao: "O Theo entende os assuntos e reúne os assessores" | 13 agentes com roteamento determinístico, planos multi-etapa com dependência e rastreio | Testada | `tests/ai/plans-routing.test.ts`, `tests/ai/approvals-agents.test.ts` | Passo dependente de falha não executa | — |
 | Pendências e próximos passos | O2 — /operacao: "organiza as pendências e mostra o próximo passo" | Central de Aprovações (risco 1–4, hash dos argumentos, expiração; risco 4 bloqueado no banco) | Testada | `tests/ai/approvals-agents.test.ts` | IA nunca paga/transfere | Tela sem E2E autenticado (BLK-01) |
@@ -99,9 +100,9 @@ Colunas: **Diferencial** = o que o GEMA faz além do observado publicamente; **L
 
 ## Canais
 
-| Funcionalidade | Evidência | GEMA AI | Status | Teste | Diferencial | Limitação |
+| Funcionalidade | Evidência | App Assessor | Status | Teste | Diferencial | Limitação |
 |---|---|---|---|---|---|---|
-| WhatsApp como canal principal | C1 — home: "Você só manda uma mensagem no WhatsApp." | Meta Cloud, Whaileys e Evolution no mesmo contrato; vínculo pelo código GEMA-XXXX-XXXX | Testada | `tests/integrations/whatsapp*.test.ts`, `whaileys.test.ts`, `evolution.test.ts` | Saldos ocultos no WhatsApp por padrão | Instância e número reais (BLK-03) |
+| WhatsApp como canal principal | C1 — home: "Você só manda uma mensagem no WhatsApp." | **Número único** para todos os assinantes (Meta Cloud, Whaileys ou Evolution no mesmo contrato); vínculo em 1 clique (`APP-XXXX-XXXX` pronto na mensagem); menu de 15 opções com fallback em texto; orientação a número desconhecido (1×/24 h, sem dado) | Testada | `tests/integrations/whatsapp*.test.ts` (inclui `whatsapp-multitenant.test.ts`: 3 clientes simultâneos, isolamento de despesas, respostas e memória), `whaileys.test.ts`, `tests/unit/whatsapp-menu.test.ts` | Saldos ocultos no WhatsApp por padrão; operação sensível exige aprovação autenticada no app (link de uso único, 15 min) | Instância e número reais (BLK-03) |
 | Conta comercial verificada pela Meta | C1b — /seguranca: "conta comercial verificada pela Meta" | Adaptador Cloud API | Bloqueada externamente | `tests/integrations/whatsapp.test.ts` | — | Verificação Business (BLK-10) |
 | Cada participante no próprio WhatsApp | C1c — /financas: "Cada uma conversa pelo próprio WhatsApp" | Número verificado por usuário | Testada | `tests/integrations/whatsapp-linking.test.ts` | — | — |
 | Painel web | C2/C2b — home: "O painel abre no navegador" | Todas as telas `/app/*`, tema claro/escuro/sistema | Testada | `tests/e2e/public.spec.ts` (páginas públicas) | Demo pública sem banco nem IA | E2E autenticado depende do BLK-01 |
@@ -109,11 +110,19 @@ Colunas: **Diferencial** = o que o GEMA faz além do observado publicamente; **L
 
 ## Planos e preços
 
-| Funcionalidade | Evidência | GEMA AI | Status | Teste | Diferencial | Limitação |
+| Funcionalidade | Evidência | App Assessor | Status | Teste | Diferencial | Limitação |
 |---|---|---|---|---|---|---|
 | Plano anual/mensal | Home/FAQ | Planos, preços, cupons e add-ons editáveis no Super Admin; nenhum preço fixo no código | Testada | `tests/db/saas-plans.test.ts`, `tests/unit/marketing-claims.test.ts` | Custo e margem por cliente (SAAS-03) | Checkout real (BLK-06) |
 | Garantia de 7 dias | Home | Período de teste configurável por plano (`trial_days`) | Testada | `tests/db/saas-plans.test.ts` | — | Política de reembolso: jurídico (BLK-11) |
 | Uso justo | Termos 26.1 | Limites por plano + add-ons; recursos essenciais nunca bloqueados | Testada | `tests/db/saas-plans.test.ts` | — | — |
+
+## Segurança operacional (diferencial, sem equivalente público no concorrente)
+
+| Funcionalidade | App Assessor | Status | Teste |
+|---|---|---|---|
+| Aprovação em níveis 1–4 | Consultas e rotina direto; sensível (nível 3) só com aprovação autenticada no app via link de uso único; pagamentos/transferências (nível 4) bloqueados | Testada | `tests/db/approval-links.test.ts` (expirado, reutilizado, usuário errado, "sim" no canal, conteúdo imutável) |
+| Central do WhatsApp no Super Admin | Status, QR administrativo, clientes vinculados mascarados, filas e dead letter, revogação auditada, sem leitura de conversas | Testada | `tests/db/whatsapp-central.test.ts` |
+| Central de Integrações | Teste de conexão somente leitura por provedor, sem exibir segredos | Testada | `tests/unit/integration-checks.test.ts` |
 
 ## Lacunas abertas (fila, ordem de prioridade)
 

@@ -31,7 +31,7 @@ export function GmailBillSuggestions({ suggestions }: { suggestions: BillSuggest
                   <Field label="Descrição" htmlFor={`desc-${s.id}`}><Input id={`desc-${s.id}`} name="description" defaultValue={`Boleto: ${s.subject ?? s.sender ?? "e-mail"}`.slice(0, 200)} maxLength={200} /></Field>
                   <Field label="Valor (R$)" htmlFor={`amount-${s.id}`}><Input id={`amount-${s.id}`} name="amount" inputMode="decimal" defaultValue={s.amount_cents ? (s.amount_cents / 100).toFixed(2).replace(".", ",") : ""} required={!s.amount_cents} /></Field>
                   <Field label="Vencimento" htmlFor={`due-${s.id}`}><Input id={`due-${s.id}`} name="due_on" type="date" defaultValue={s.due_on ?? ""} required={!s.due_on} /></Field>
-                  <p className="text-[11px] text-subtle">Confira os dados com o boleto original. O Appassessor não paga contas.</p>
+                  <p className="text-[11px] text-subtle">Confira os dados com o boleto original. O App Assessor não paga contas.</p>
                 </ActionForm>
               </details>
               <form action={dismissBillSuggestionAction}>

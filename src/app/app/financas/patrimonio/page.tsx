@@ -140,7 +140,7 @@ async function Content() {
             </CardBody>
           </Card>
         ) : null}
-        <Alert tone="neutral">Valores informados por você. O Appassessor não avalia bens nem recomenda investimentos.</Alert>
+        <Alert tone="neutral">Valores informados por você. O App Assessor não avalia bens nem recomenda investimentos.</Alert>
       </div>
     </div>
   );

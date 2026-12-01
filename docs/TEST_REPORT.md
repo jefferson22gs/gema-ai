@@ -9,7 +9,7 @@ Pipeline local concluído: **716 testes unitários/integração e 52 E2E aprovad
 com código de saída 0. Evidência local: `.pipeline-out.txt` (arquivo temporário, não versionado).
 Os resultados históricos abaixo são de etapas anteriores, não a contagem atual.
 
-Rebranding Appassessor: 6 testes em `tests/unit/brand.test.ts`, regressões de vínculo WhatsApp/e-mail/relatórios e
+Rebranding App Assessor: 6 testes em `tests/unit/brand.test.ts`, regressões de vínculo WhatsApp/e-mail/relatórios e
 revisão visual local de landing (desktop claro/escuro e mobile claro), login desktop escuro e 404 mobile escuro.
 Capturas em `docs/screenshots/brand/`; script `scripts/brand-screenshots.mjs`. Essas capturas não homologam telas
 autenticadas, integrações reais nem domínio em produção. Revisão independente deste diff interrompida por limite

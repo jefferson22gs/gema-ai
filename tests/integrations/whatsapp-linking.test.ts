@@ -57,7 +57,7 @@ describe("vinculação inbound do WhatsApp (teste 10)", () => {
     const { code } = await createLinkCode(db, alice.id, alice.personalWorkspaceId, "baileys_whaileys");
     const m = inbound("L-1", `Meu código: ${code}`);
     const r = await ingestWebhook({ db, provider, model: null, google: null }, m.raw, m.headers);
-    expect(r.replies[0].text).toMatch(/Número vinculado/);
+    expect(r.replies[0].text).toMatch(/Este número agora fala com o seu App Assessor/);
     const acct = (await pg.query<{ status: string; address: string; link_method: string; show_balances: boolean }>(
       "select status, address, link_method, show_balances from channel_accounts where user_id = $1", [alice.id],
     )).rows;
@@ -99,9 +99,13 @@ describe("vinculação inbound do WhatsApp (teste 10)", () => {
 
   it("número antigo, após troca, não acessa mais nada", async () => {
     const m = inbound("OLD-1", "gastei 10 no café");
-    const r = await ingestWebhook({ db, provider, model: new ScriptedModel(() => ({ text: "ok" })), google: null }, m.raw, m.headers);
-    expect(r.status).toBe("ignored");
-    expect(sent).toHaveLength(0);
+    const model = new ScriptedModel(() => ({ text: "ok" }));
+    const r = await ingestWebhook({ db, provider, model, google: null }, m.raw, m.headers);
+    // Número único do sistema: o antigo agora é um remetente desconhecido — recebe só a orientação genérica de
+    // vínculo (sem dado algum), a IA não é chamada e nada é gravado em nome do ex-titular.
+    expect(model.calls).toHaveLength(0);
+    expect(r.replies.every((x) => /crie sua conta/.test(x.text))).toBe(true);
+    expect((await pg.query("select 1 from transactions where description ilike '%café%'")).rows).toHaveLength(0);
   });
 
   it("desvinculação pelo titular é auditada e só vale para o próprio canal", async () => {

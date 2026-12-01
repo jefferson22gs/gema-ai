@@ -77,7 +77,7 @@ describe("XLSX", () => {
 
 describe("PDF", () => {
   const many = Array.from({ length: 120 }, (_, i) => ({ text: `Linha ${i} – Café (ação) \\ ok 😀` }));
-  const pdf = toPdf("Relatório 2026-11", [{ text: "Título", size: 16, bold: true }, ...many, { text: "", cols: [["Total", 48, "left"], ["R$ 1.234,56", 547, "right"]] }], "Appassessor");
+  const pdf = toPdf("Relatório 2026-11", [{ text: "Título", size: 16, bold: true }, ...many, { text: "", cols: [["Total", 48, "left"], ["R$ 1.234,56", 547, "right"]] }], "App Assessor");
   const txt = pdf.toString("latin1");
 
   it("estrutura válida: cabeçalho, xref com offsets corretos, trailer e EOF", () => {

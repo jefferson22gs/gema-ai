@@ -28,7 +28,7 @@ function layout(title: string, bodyText: string, cta?: { label: string; url: str
   const button = cta
     ? `<p style="margin:26px 0 8px"><a href="${escapeHtml(cta.url)}" style="background:${C.primary};color:#FFFFFF;padding:13px 22px;border-radius:10px;text-decoration:none;font-weight:600;display:inline-block">${escapeHtml(cta.label)}</a></p>`
     : "";
-  // Identidade Appassessor: faixa navy com o nome (texto, não imagem — muitos clientes bloqueiam imagens), corpo claro.
+  // Identidade App Assessor: faixa navy com o nome (texto, não imagem — muitos clientes bloqueiam imagens), corpo claro.
   const html = `<!doctype html><html lang="pt-BR"><body style="margin:0;background:${C.surface};font-family:Inter,Segoe UI,Arial,sans-serif;color:${C.navy}">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 16px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#FFFFFF;border-radius:16px;overflow:hidden;border:1px solid #DDE3EE">

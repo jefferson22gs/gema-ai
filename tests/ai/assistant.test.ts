@@ -12,6 +12,8 @@ let pg: PGlite;
 let db: Database;
 let user: { id: string; personalWorkspaceId: string };
 let ctx: ActorContext;
+/** Pedido feito no painel autenticado (provider "dashboard"). */
+const panel = (): ActorContext => ({ ...ctx, channel: "dashboard" });
 
 // Quinta-feira, 19/11/2026 12:00 em São Paulo (15:00 UTC).
 const NOW = new Date("2026-11-19T15:00:00Z");
@@ -105,6 +107,8 @@ describe("agenda: data relativa, timezone e conflito (critérios 5 e exemplo B)"
 });
 
 describe("Google (mock de contrato) com confirmação (critério 6)", () => {
+  // Estes pedidos chegam pelo PAINEL (provider "dashboard"): o contexto precisa refletir o canal real. Pelo WhatsApp,
+  // risco 3 exige aprovação no app (V5) — coberto em tests/db/approval-links.test.ts.
   it("evento e contato só vão ao Google após confirmação e persistem id externo", async () => {
     const google = new FakeGoogle(true);
     const model = new ScriptedModel(() => ({
@@ -113,14 +117,14 @@ describe("Google (mock de contrato) com confirmação (critério 6)", () => {
         { name: "create_contact", args: { name: "Jefferson", phone: "+55 11 91234-5678", sync_google: true } },
       ],
     }));
-    const res = await handleUserMessage({ db, ctx, model, google }, { text: "...", provider: "dashboard", providerMessageId: "g-1" });
+    const res = await handleUserMessage({ db, ctx: panel(), model, google }, { text: "...", provider: "dashboard", providerMessageId: "g-1" });
     expect(res.outcomes.map((o) => o.status)).toEqual(["awaiting_confirmation", "awaiting_confirmation"]);
     expect(res.outcomes[1].message).toContain("+5511912345678");
     expect(google.events).toHaveLength(0);
     expect(google.contacts).toHaveLength(0);
 
     for (const o of res.outcomes) {
-      const done = await confirmExecution({ db, ctx, google }, o.executionId!);
+      const done = await confirmExecution({ db, ctx: panel(), google }, o.executionId!);
       expect(done.status).toBe("succeeded");
     }
     const ev = await pg.query<{ external_id: string; sync_status: string }>("select external_id, sync_status from calendar_events");
@@ -129,7 +133,7 @@ describe("Google (mock de contrato) com confirmação (critério 6)", () => {
     expect(ct.rows[0]).toEqual({ google_resource_name: "people/c1", phone_e164: "+5511912345678" });
 
     // Confirmação repetida não reexecuta.
-    const again = await confirmExecution({ db, ctx, google }, res.outcomes[0].executionId!);
+    const again = await confirmExecution({ db, ctx: panel(), google }, res.outcomes[0].executionId!);
     expect(again.status).toBe("failed");
     expect(google.events).toHaveLength(1);
   });
@@ -137,18 +141,18 @@ describe("Google (mock de contrato) com confirmação (critério 6)", () => {
   it("Google não conectado: não alega sincronização", async () => {
     const google = new FakeGoogle(false);
     const model = new ScriptedModel(() => ({ functionCalls: [{ name: "create_calendar_event", args: { title: "Sync", relative_day: "amanha", time: "18:00", sync_google: true } }] }));
-    const res = await handleUserMessage({ db, ctx, model, google }, { text: "...", provider: "dashboard", providerMessageId: "g-2" });
-    const done = await confirmExecution({ db, ctx, google }, res.outcomes[0].executionId!);
+    const res = await handleUserMessage({ db, ctx: panel(), model, google }, { text: "...", provider: "dashboard", providerMessageId: "g-2" });
+    const done = await confirmExecution({ db, ctx: panel(), google }, res.outcomes[0].executionId!);
     expect(done.message).toContain("Google Agenda não conectado");
     expect((await pg.query<{ external_id: string | null }>("select external_id from calendar_events")).rows[0].external_id).toBeNull();
   });
 
   it("contato duplicado não é recriado", async () => {
     const model = new ScriptedModel(() => ({ functionCalls: [{ name: "create_contact", args: { name: "Ana", phone: "11 98888-7777" } }] }));
-    const r1 = await handleUserMessage({ db, ctx, model, google: null }, { text: "a", provider: "dashboard", providerMessageId: "c-1" });
-    await confirmExecution({ db, ctx, google: null }, r1.outcomes[0].executionId!);
-    const r2 = await handleUserMessage({ db, ctx, model, google: null }, { text: "b", provider: "dashboard", providerMessageId: "c-2" });
-    const d2 = await confirmExecution({ db, ctx, google: null }, r2.outcomes[0].executionId!);
+    const r1 = await handleUserMessage({ db, ctx: panel(), model, google: null }, { text: "a", provider: "dashboard", providerMessageId: "c-1" });
+    await confirmExecution({ db, ctx: panel(), google: null }, r1.outcomes[0].executionId!);
+    const r2 = await handleUserMessage({ db, ctx: panel(), model, google: null }, { text: "b", provider: "dashboard", providerMessageId: "c-2" });
+    const d2 = await confirmExecution({ db, ctx: panel(), google: null }, r2.outcomes[0].executionId!);
     expect(d2.message).toContain("já existente");
     expect((await pg.query("select id from contacts")).rows).toHaveLength(1);
   });

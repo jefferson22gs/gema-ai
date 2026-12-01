@@ -7,11 +7,11 @@ import { AGENT_BY_KEY } from "@/server/ai/agents";
 import { systemInstruction } from "@/server/ai/orchestrator";
 import { extractLinkCode } from "@/server/messaging/verification";
 
-/** Rebranding Appassessor: identidade pública única, sem resíduo da marca antiga e sem renomear o que é técnico. */
-describe("identidade Appassessor", () => {
+/** Rebranding App Assessor: identidade pública única, sem resíduo da marca antiga e sem renomear o que é técnico. */
+describe("identidade App Assessor", () => {
   it("tokens oficiais do kit", () => {
     // O kit (Appassessor/04-sistema/tokens.json) fica fora do git; estes valores são a cópia versionada dele.
-    expect(BRAND).toMatchObject({ name: "Appassessor", slogan: "Sua vida. Sua inteligência. Tudo conectado.", domain: "appassessor.com.br", developer: "Código Base" });
+    expect(BRAND).toMatchObject({ name: "App Assessor", slogan: "Seu assessor pessoal, financeiro e empresarial, sempre com você.", domain: "appassessor.com.br", developer: "Código Base" });
     expect(BRAND.colors).toEqual({
       navy: "#0B1F4B", primary: "#2563FF", sky: "#60A5FA", green: "#22C55E", mint: "#86EFAC",
       surface: "#F3F4F6", white: "#FFFFFF", successText: "#166534",
@@ -44,11 +44,11 @@ describe("identidade Appassessor", () => {
 
   it("PWA, Capacitor e metadados usam a marca e as cores oficiais", () => {
     const manifest = JSON.parse(readFileSync("public/manifest.webmanifest", "utf8"));
-    expect(manifest.short_name).toBe("Appassessor");
+    expect(manifest.short_name).toBe("App Assessor");
     expect(manifest.theme_color).toBe(BRAND.colors.navy);
     expect(manifest.background_color).toBe(BRAND.colors.navy);
     const cap = JSON.parse(readFileSync("capacitor.config.json", "utf8"));
-    expect(cap.appName).toBe("Appassessor");
+    expect(cap.appName).toBe("App Assessor");
     expect(cap.appId).toBe("br.com.codigobase.gemaai"); // id de loja não muda sem decisão: trocar quebra atualização do app
     const layout = readFileSync("src/app/layout.tsx", "utf8");
     expect(layout).toMatch(/Inter\(/);
@@ -57,19 +57,19 @@ describe("identidade Appassessor", () => {
 
   it("e-mail transacional com marca, slogan e sem cores antigas", () => {
     const e = renderTemplate("welcome", { name: "Ana" }, "https://app.exemplo.test");
-    expect(e.subject).toBe("Bem-vindo ao Appassessor");
-    expect(e.html).toContain("Appassessor");
+    expect(e.subject).toBe("Bem-vindo ao App Assessor");
+    expect(e.html).toContain("App Assessor");
     expect(e.html).toContain(BRAND.slogan);
     expect(e.html).toContain(BRAND.colors.navy);
     expect(e.html).not.toMatch(/B8A177|111318|GEMA/i);
-    expect(e.text).toContain("— Appassessor");
+    expect(e.text).toContain("— App Assessor");
   });
 
   it("assistente: nome padrão novo, mas nome personalizado pelo usuário é respeitado", () => {
     expect(AGENT_BY_KEY.get("orchestrator")!.name).toBe(BRAND.assistantName);
     const ctx = { userId: "u", workspaceId: "w", timezone: "America/Sao_Paulo", now: new Date("2026-11-30T12:00:00Z") } as Parameters<typeof systemInstruction>[0];
-    expect(systemInstruction(ctx)).toContain(`Você é ${BRAND.assistantName}, assessor executivo do Appassessor`);
-    expect(systemInstruction(ctx, "Gema")).toContain("Você é Gema, assessor executivo do Appassessor");
+    expect(systemInstruction(ctx)).toContain(`Você é ${BRAND.assistantName}, assessor executivo do App Assessor`);
+    expect(systemInstruction(ctx, "Gema")).toContain("Você é Gema, assessor executivo do App Assessor");
   });
 
   it("código de vínculo do WhatsApp: novo prefixo APP e legado GEMA aceito", () => {

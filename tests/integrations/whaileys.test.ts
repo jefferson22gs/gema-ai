@@ -141,9 +141,10 @@ describe("ingestão Whaileys", () => {
     expect(none.events).toEqual([]);
   });
 
-  it("ação sensível envia botões ✅ Confirmar/Cancelar com opções numeradas; clique no botão executa", async () => {
-    const model = new ScriptedModel(() => ({ functionCalls: [{ name: "create_contact", args: { name: "Ana", phone: "+55 21 97777-2222" } }] }));
-    const askRaw = payload("CT-1", { conversation: "grave a Ana" });
+  it("ação de rotina com confirmação envia botões ✅ Confirmar/Cancelar; clique no botão executa", async () => {
+    // V5: botão de confirmação no canal só para ROTINA (risco 2) com confirmação contextual (ex.: valor alto).
+    const model = new ScriptedModel(() => ({ functionCalls: [{ name: "create_expense", args: { items: [{ description: "Viagem Ana", amount: 8000, status: "paid" }] } }] }));
+    const askRaw = payload("CT-1", { conversation: "gastei 8000 na viagem" });
     await ingestWebhook({ db, provider, model, google: null }, askRaw, signed(askRaw));
     const sent = calls.find((c) => c.url.endsWith("/send"))!.body as { text: string; buttons: { id: string; title: string }[] };
     expect(sent.buttons).toEqual([{ id: "confirmar", title: "✅ Confirmar" }, { id: "cancelar", title: "Cancelar" }]);
@@ -151,7 +152,20 @@ describe("ingestão Whaileys", () => {
 
     const clickRaw = payload("CT-2", { buttonsResponseMessage: { selectedButtonId: "confirmar" } });
     const done = await ingestWebhook({ db, provider, model, google: null }, clickRaw, signed(clickRaw));
-    expect(done.replies[0].text).toContain("Contato salvo: Ana");
+    expect(done.replies[0].text).toContain("Viagem Ana");
+  });
+
+  it("ação SENSÍVEL (risco 3) não oferece botão de confirmar no canal: envia link de aprovação no app", async () => {
+    const model = new ScriptedModel(() => ({ functionCalls: [{ name: "create_contact", args: { name: "Ana", phone: "+55 21 97777-2222" } }] }));
+    const before = calls.length;
+    const askRaw = payload("CT-1S", { conversation: "grave a Ana" });
+    await ingestWebhook({ db, provider, model, google: null }, askRaw, signed(askRaw));
+    const out = calls.slice(before).find((c) => c.url.endsWith("/send"))!.body as { text: string; buttons?: unknown[] };
+    expect(out.buttons ?? []).toEqual([]);
+    expect(out.text).toMatch(/aprove no app/);
+    const clickRaw = payload("CT-2S", { buttonsResponseMessage: { selectedButtonId: "confirmar" } });
+    await ingestWebhook({ db, provider, model, google: null }, clickRaw, signed(clickRaw));
+    expect((await pg.query("select 1 from contacts where name = 'Ana'")).rows).toHaveLength(0);
   });
 
   it("'2' digitado cancela a ação pendente", async () => {

@@ -18,7 +18,7 @@ export interface SearchHit {
 /** Atalhos de navegação e ações (funcionalidades e configurações), pesquisáveis sem tocar o banco. */
 export const COMMANDS: { title: string; href: string; keywords: string }[] = [
   { title: "Início", href: "/app", keywords: "dashboard painel resumo" },
-  { title: "Conversar com o Appassessor", href: "/app/assistente", keywords: "assistente chat ia perguntar" },
+  { title: "Conversar com o App Assessor", href: "/app/assistente", keywords: "assistente chat ia perguntar" },
   { title: "Novo lançamento / Finanças", href: "/app/financas", keywords: "despesa receita gasto dinheiro" },
   { title: "Lançamentos", href: "/app/financas/transacoes", keywords: "extrato transações" },
   { title: "Contas e transferências", href: "/app/financas/contas", keywords: "carteira poupança conta corrente transferir saldo" },
@@ -49,11 +49,11 @@ export const COMMANDS: { title: string; href: string; keywords: string }[] = [
   { title: "Configurações", href: "/app/configuracoes", keywords: "perfil preferências conta privacidade excluir exportar" },
   { title: "Segurança da conta (2 etapas)", href: "/app/configuracoes/seguranca", keywords: "mfa autenticador codigo senha sessoes sair aparelhos" },
   { title: "Notificações", href: "/app/notificacoes", keywords: "avisos alertas" },
-  { title: "Memória do Appassessor", href: "/app/memoria", keywords: "lembrar preferências esquecer privacidade" },
+  { title: "Memória do App Assessor", href: "/app/memoria", keywords: "lembrar preferências esquecer privacidade" },
   { title: "CRM (clientes e pipeline)", href: "/app/crm", keywords: "lead oportunidade proposta empresa venda" },
   { title: "Cobranças (PIX e boleto)", href: "/app/cobrancas", keywords: "cobrar cliente pix boleto asaas receber" },
   { title: "Financeiro da empresa (DRE)", href: "/app/empresa/financeiro", keywords: "contas pagar receber titulo dre centro custo" },
-  { title: "O que posso pedir ao Appassessor?", href: "/app/ajuda/pedidos", keywords: "exemplos comandos ajuda" },
+  { title: "O que posso pedir ao App Assessor?", href: "/app/ajuda/pedidos", keywords: "exemplos comandos ajuda" },
 ];
 
 const norm = (s: string) => s.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase();

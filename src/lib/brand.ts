@@ -6,8 +6,8 @@
  * (`gema-ai`), nomes de cookie, chaves de cache e IDs internos continuam como estão, de propósito.
  */
 export const BRAND = {
-  name: "Appassessor",
-  slogan: "Sua vida. Sua inteligência. Tudo conectado.",
+  name: "App Assessor",
+  slogan: "Seu assessor pessoal, financeiro e empresarial, sempre com você.",
   tagline: "Assessor executivo inteligente",
   developer: "Código Base",
   domain: "appassessor.com.br",
@@ -25,5 +25,5 @@ export const BRAND = {
   },
 } as const;
 
-/** "Appassessor — Assessor executivo inteligente" (título padrão do site). */
+/** "App Assessor — Assessor executivo inteligente" (título padrão do site). */
 export const BRAND_TITLE = `${BRAND.name} — ${BRAND.tagline}`;

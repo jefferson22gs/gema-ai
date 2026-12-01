@@ -113,8 +113,8 @@ async function Banks() {
           <CardBody className="space-y-3">
             {configured ? <BankConnectButton /> : <Button disabled>Conectar banco</Button>}
             <ul className="space-y-1 text-xs text-muted">
-              <li className="flex gap-2"><ShieldCheck className="size-4 shrink-0 text-success" />Você autoriza no banco; o Appassessor nunca recebe sua senha.</li>
-              <li className="flex gap-2"><ShieldCheck className="size-4 shrink-0 text-success" />Acesso somente leitura: o Appassessor não faz pagamentos nem transferências.</li>
+              <li className="flex gap-2"><ShieldCheck className="size-4 shrink-0 text-success" />Você autoriza no banco; o App Assessor nunca recebe sua senha.</li>
+              <li className="flex gap-2"><ShieldCheck className="size-4 shrink-0 text-success" />Acesso somente leitura: o App Assessor não faz pagamentos nem transferências.</li>
               <li className="flex gap-2"><ShieldCheck className="size-4 shrink-0 text-success" />Revogue a qualquer momento abaixo.</li>
             </ul>
           </CardBody>

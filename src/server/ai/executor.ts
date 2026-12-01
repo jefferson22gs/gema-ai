@@ -134,6 +134,10 @@ async function executeOne(deps: ExecutorDeps, call: ToolCallRequest, key: string
   }
 
   if (needsConfirmation) {
+    // V5 §2: risco 3 pedido FORA do painel (WhatsApp) não é aprovável por "sim" no canal — exige o app autenticado.
+    if (tool.risk >= 3 && ctx.channel !== "dashboard") {
+      return { executionId: inserted.row.id, tool: call.name, status: "awaiting_confirmation", message: `Operação sensível: ${confirmationText}`, data: { requiresAppApproval: true } };
+    }
     return { executionId: inserted.row.id, tool: call.name, status: "awaiting_confirmation", message: `Confirma? ${confirmationText}` };
   }
   return run(deps, inserted.row.id, call.name, args, key);
@@ -184,17 +188,21 @@ async function run(deps: ExecutorDeps, executionId: string, toolName: string, ar
  * não expirada, argumentos com o MESMO hash aprovado (qualquer mudança exige nova aprovação),
  * ferramenta ainda existente e com risco < 4.
  */
-export async function confirmExecution(deps: ExecutorDeps, executionId: string): Promise<ExecutionOutcome> {
+export async function confirmExecution(deps: ExecutorDeps, executionId: string, opts: { viaApp?: boolean } = {}): Promise<ExecutionOutcome> {
   const { db, ctx } = deps;
-  const claimed = await db.asUser(ctx.userId, (q) =>
-    q.query<ExecutionRow & { args_hash: string | null; risk_level: number }>(
+  const viaApp = opts.viaApp === true && ctx.channel === "dashboard";
+  const claimed = await db.asUser(ctx.userId, async (q) => {
+    // Pendência que exige o app só sai daqui quando o chamador é o app autenticado (e o trigger confere de novo).
+    if (viaApp) await q.query("select set_config('app.approval_via', 'app', true)");
+    return q.query<ExecutionRow & { args_hash: string | null; risk_level: number }>(
       `update ai_tool_executions set status = 'running', confirmed_at = now(), decided_at = now(), decision = 'approved'
        where id = $1 and actor_id = $2 and workspace_id = $3 and status = 'awaiting_confirmation'
+         and ($4::boolean or not requires_app_approval)
          and coalesce(expires_at, updated_at + interval '30 minutes') > now()
        returning id, tool_name, arguments, status, result, error, idempotency_key, args_hash, risk_level`,
-      [executionId, ctx.userId, ctx.workspaceId],
-    ),
-  );
+      [executionId, ctx.userId, ctx.workspaceId, viaApp],
+    );
+  });
   const row = claimed[0];
   if (!row) {
     // Marca expiradas para a central de aprovações não exibi-las como pendentes.
@@ -287,14 +295,15 @@ async function record(
   return db.asUser(ctx.userId, async (q) => {
     const inserted = await q.query<ExecutionRow>(
       `insert into ai_tool_executions (workspace_id, actor_id, conversation_id, message_id, tool_name, arguments, status, error, idempotency_key,
-         requires_confirmation, result, risk_level, agent, args_hash, approval_summary, expires_at)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
+         requires_confirmation, result, risk_level, agent, args_hash, approval_summary, expires_at, requires_app_approval)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
        on conflict (workspace_id, idempotency_key) do nothing
        returning id, tool_name, arguments, status, result, error, idempotency_key`,
       [ctx.workspaceId, ctx.userId, deps.conversationId ?? null, deps.messageId ?? null, r.tool, JSON.stringify(r.args ?? {}), r.status,
         r.error ?? null, r.key, r.requiresConfirmation ?? false, r.result ? JSON.stringify(r.result) : null,
         r.risk ?? tool?.risk ?? 1, tool?.agent ?? null, awaiting ? hashArgs(r.tool, r.args ?? {}) : null, r.approvalSummary ?? null,
-        awaiting ? new Date(Date.now() + APPROVAL_TTL_MS) : null],
+        awaiting ? new Date(Date.now() + APPROVAL_TTL_MS) : null,
+        awaiting && (r.risk ?? tool?.risk ?? 1) >= 3 && ctx.channel !== "dashboard"],
     );
     if (inserted.length) return { created: true, row: inserted[0] };
     const existing = await q.query<ExecutionRow>(

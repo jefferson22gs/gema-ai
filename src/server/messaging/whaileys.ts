@@ -183,4 +183,23 @@ export class WhaileysProvider implements MessagingProvider {
   async disconnect(): Promise<void> {
     await this.call("", undefined, "DELETE");
   }
+
+  /**
+   * Estado da sessão do NÚMERO CENTRAL (uso exclusivo do Super Admin). O QR, quando existe, vence em ~20 s e é
+   * devolvido só para exibição imediata — nunca é persistido nem registrado em log.
+   */
+  async session(): Promise<{ state: string; me: string | null; qr: string | null; pairingCode: string | null }> {
+    const { status, json } = await this.call("");
+    if (status >= 300) throw new Error(`HTTP ${status}`);
+    const qr = typeof json.qr === "string" && json.qr.startsWith("data:image/") ? json.qr : null;
+    const me = typeof json.me === "string" ? json.me : (json.me as { id?: string } | undefined)?.id ?? null;
+    return { state: typeof json.state === "string" ? json.state : "desconhecido", me, qr, pairingCode: typeof json.pairingCode === "string" ? json.pairingCode : null };
+  }
+
+  /** Abre a sessão do número central (gera QR) ou, com telefone, um código de pareamento de 8 dígitos. */
+  async connect(phoneDigits?: string): Promise<void> {
+    const body = phoneDigits && /^\d{10,15}$/.test(phoneDigits) ? { phone: phoneDigits } : {};
+    const { status } = await this.call("/connect", body);
+    if (status >= 300) throw new Error(`HTTP ${status}`);
+  }
 }

@@ -4,7 +4,7 @@ import { validCnpj, validCpf } from "@/lib/tax-id";
  * FIS-01 — Rascunho de NFS-e validado no servidor, sem emissão.
  *
  * Emitir nota exige provedor fiscal homologado, certificado A1 da empresa e cadastro na prefeitura (BLK-08).
- * Até lá, o Appassessor só monta e valida o rascunho; `FiscalProvider.issue` do provedor padrão SEMPRE recusa, e nenhuma tela
+ * Até lá, o App Assessor só monta e valida o rascunho; `FiscalProvider.issue` do provedor padrão SEMPRE recusa, e nenhuma tela
  * ou ferramenta de IA pode declarar uma nota como autorizada sem o número e o protocolo devolvidos pelo provedor.
  *
  * Cálculo em centavos inteiros e alíquota em pontos-base (2,5% = 250), arredondamento meio-para-cima no centavo.

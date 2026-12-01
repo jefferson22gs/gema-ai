@@ -49,7 +49,7 @@ describe("patrimônio no banco (PAT-01)", () => {
     await db.asUser(ana.id, (q) => createDebt({ q, ctx: c() }, { creditor: "Financiamento", kind: "financing", balanceCents: 25_000_000, monthlyRatePct: 0.9, minPaymentCents: 250_000 }));
 
     const nw = await db.asUser(ana.id, (q) => computeNetWorth({ q, ctx: c() }));
-    const cash = nw.assets.find((a) => a.label === "Contas registradas no Appassessor")!.cents;
+    const cash = nw.assets.find((a) => a.label === "Contas registradas no App Assessor")!.cents;
     expect(cash).toBe(800000 - 300000); // compra no cartão não sai do caixa; cancelada/pendente não contam
     expect(nw.liabilities).toEqual(expect.arrayContaining([
       expect.objectContaining({ label: "Financiamento", cents: 25_000_000 }),

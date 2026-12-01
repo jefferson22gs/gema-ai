@@ -18,7 +18,7 @@ export default function AjudaPage() {
   return (
     <>
       <PageHeader title="Central de ajuda" description="Guias rápidos e suporte."
-        actions={<Link href="/app/ajuda/pedidos" className={buttonVariants({ size: "sm" })}>O que posso pedir ao Appassessor?</Link>} />
+        actions={<Link href="/app/ajuda/pedidos" className={buttonVariants({ size: "sm" })}>O que posso pedir ao App Assessor?</Link>} />
       <div className="grid gap-6 lg:grid-cols-[1.5fr_1fr]">
         <div className="space-y-4">
           {guides.map(([title, items]) => (

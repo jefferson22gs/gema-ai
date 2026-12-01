@@ -113,7 +113,7 @@ async function Content() {
               members={members.map((m) => ({ id: m.user_id, name: m.full_name?.split(" ")[0] ?? "Membro" }))} />
           </CardBody>
         </Card>
-        <Alert tone="neutral">Divisão calculada pelo Appassessor em centavos (a sobra de arredondamento vai sempre para a mesma pessoa). Seus lançamentos pessoais continuam privados.</Alert>
+        <Alert tone="neutral">Divisão calculada pelo App Assessor em centavos (a sobra de arredondamento vai sempre para a mesma pessoa). Seus lançamentos pessoais continuam privados.</Alert>
       </div>
     </div>
   );

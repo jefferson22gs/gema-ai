@@ -7,7 +7,7 @@ import { Alert, Button } from "@/components/ui/primitives";
 
 /**
  * Abre o widget oficial Pluggy Connect (iframe do provedor). A senha bancária é digitada
- * apenas no ambiente do banco/provedor — o Appassessor nunca a recebe.
+ * apenas no ambiente do banco/provedor — o App Assessor nunca a recebe.
  */
 export function BankConnectButton({ itemId, label = "Conectar banco" }: { itemId?: string; label?: string }) {
   const router = useRouter();

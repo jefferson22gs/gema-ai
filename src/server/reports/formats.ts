@@ -177,7 +177,7 @@ export function toPdf(title: string, lines: PdfLine[], footer: string): Buffer {
   add(`<< /Type /Pages /Kids [${pageIds.map((id) => `${id} 0 R`).join(" ")}] /Count ${pages.length} >>`);
   add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
   add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>");
-  add(Buffer.concat([Buffer.from("<< /Title ", "latin1"), pdfString(title), Buffer.from(" /Producer (Appassessor) >>", "latin1")]));
+  add(Buffer.concat([Buffer.from("<< /Title ", "latin1"), pdfString(title), Buffer.from(" /Producer (App Assessor) >>", "latin1")]));
   pages.forEach((content, i) => {
     const foot = Buffer.concat([
       Buffer.from(`BT /F1 8 Tf ${M} 28 Td `, "latin1"), pdfString(`${footer} · página ${i + 1} de ${pages.length}`), Buffer.from(" Tj ET\n", "latin1"),

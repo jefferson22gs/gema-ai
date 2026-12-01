@@ -14,7 +14,7 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
           <BrandMark className="size-12 text-white" />
           <div>
             <p className="max-w-md text-3xl font-semibold leading-tight tracking-tight text-white">
-              Sua vida. Sua inteligência. <span className="text-[var(--brand-mint)]">Tudo conectado.</span>
+              Seu assessor pessoal, financeiro e empresarial, <span className="text-[var(--brand-mint)]">sempre com você.</span>
             </p>
             <p className="mt-4 max-w-sm text-sm text-[#BFD3FF]">Agenda, finanças, tarefas e documentos organizados por um assessor executivo de IA.</p>
           </div>

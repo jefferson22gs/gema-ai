@@ -28,6 +28,12 @@ Argumentos de uma ação pendente são imutáveis (trigger). Antes de executar, 
 nenhum ou vários ⇒ orquestrador. O especialista só recebe (e só pode executar) as ferramentas do seu domínio.
 Agentes com status `planned` não assumem pedidos até terem ferramentas reais.
 
+## Aprovação por nível (V5)
+
+- **1 (consulta)** e **2 (rotina):** executam direto, dentro das permissões e da privacidade do canal. Rotina com valor alto confirma no próprio canal ("1"/"sim").
+- **3 (sensível):** no painel, confirmação normal. Pelo WhatsApp, `requires_app_approval`: link `/app/aprovar/<token>` de uso único (15 min), exige login do mesmo titular; "sim" no canal não executa (serviço + trigger `guard_app_approval`).
+- **4 (crítica):** pagamentos, transferências, investimentos, crédito — nunca executa (constraint `ai_tool_executions_risk4_never_runs`).
+
 ## Catálogo
 
 | Ferramenta | Confirmação | Observações |
@@ -40,6 +46,8 @@ Agentes com status `planned` não assumem pedidos até terem ferramentas reais.
 | `create_contact` | sim | E.164, dedupe por telefone/e-mail, Google opcional |
 | `find_contact` | não | |
 | `create_expense` / `create_income` | se algum item ≥ R$ 5.000 | Vários itens em uma chamada |
+| `create_category` / `rename_category` | não (risco 2) | Só categorias próprias; nome igual a uma padrão reaproveita; padrão não é renomeada |
+| `delete_category` | sim (risco 3) | Lançamentos vão para "Outros"; pelo WhatsApp exige aprovação no app |
 | `list_transactions`, `create_task`, `complete_task`, `create_reminder`, `list_reminders`, `search_documents`, `generate_report` | não | |
 | `list_business_integrations` | não | Apenas lista status; nenhuma ação externa |
 | `request_confirmation` | — | Pergunta ao usuário sem executar |

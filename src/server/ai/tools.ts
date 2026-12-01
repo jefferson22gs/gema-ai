@@ -23,6 +23,7 @@ import * as accounts from "../services/accounts";
 import { buildNfseDraft } from "../fiscal/nfse";
 import { channelAllows } from "./channel-privacy";
 import * as biz from "../services/business-finance";
+import * as categories from "../services/categories";
 
 /**
  * Catálogo ESTRITO de ferramentas. O modelo apenas propõe {nome, argumentos}; a validação Zod,
@@ -332,6 +333,47 @@ const toolList = [
   }),
   money("expense"),
   money("income"),
+  // Lacuna F8: categorias próprias pela conversa. Criar/renomear é rotina (risco 2); excluir move lançamentos para
+  // "Outros" e é "excluir registro importante" (V5 nível 3 ⇒ aprovação no app quando vier do WhatsApp).
+  defineTool({
+    name: "create_category",
+    description: "Cria uma categoria própria de despesa ou receita (ex.: 'Pets', 'Academia'). Se já existir com o mesmo nome, reaproveita.",
+    schema: z.object({ name: z.string().min(2).max(60), kind: z.enum(["expense", "income"]) }),
+    risk: 2,
+    agent: "finance",
+    requiresConfirmation: () => false,
+    describe: (a) => `Criar categoria ${a.name} (${a.kind === "expense" ? "despesa" : "receita"})`,
+    async execute(a, rt) {
+      const { category, created } = await categories.createCategory(rt, { name: a.name, kind: a.kind });
+      return { summary: created ? `Categoria criada: ${category.name}. Use em novos lançamentos.` : `A categoria ${category.name} já existia.`, data: { slug: category.slug, created } };
+    },
+  }),
+  defineTool({
+    name: "rename_category",
+    description: "Renomeia uma categoria PRÓPRIA do workspace. As categorias padrão não podem ser renomeadas.",
+    schema: z.object({ from: z.string().min(1).max(60), to: z.string().min(2).max(60), kind: z.enum(["expense", "income"]).optional() }),
+    risk: 2,
+    agent: "finance",
+    requiresConfirmation: () => false,
+    describe: (a) => `Renomear ${a.from} para ${a.to}`,
+    async execute(a, rt) {
+      const c = await categories.renameCategory(rt, a.from, a.to, a.kind);
+      return { summary: `Categoria renomeada para ${c.name}.`, data: { slug: c.slug } };
+    },
+  }),
+  defineTool({
+    name: "delete_category",
+    description: "Exclui uma categoria PRÓPRIA. Os lançamentos dela não são apagados: passam para 'Outros'.",
+    schema: z.object({ name: z.string().min(1).max(60), kind: z.enum(["expense", "income"]).optional() }),
+    risk: 3,
+    agent: "finance",
+    requiresConfirmation: () => true,
+    describe: (a) => `Excluir a categoria ${a.name} (lançamentos vão para Outros)`,
+    async execute(a, rt) {
+      const r = await categories.deleteCategory(rt, a.name, a.kind);
+      return { summary: `Categoria ${r.name} excluída. ${r.moved} lançamento(s) movido(s) para Outros.`, data: r };
+    },
+  }),
   defineTool({
     name: "list_transactions",
     description: "Lista lançamentos financeiros recentes ou de um período.",
@@ -775,7 +817,7 @@ const toolList = [
   }),
   defineTool({
     name: "transfer_between_accounts",
-    description: "REGISTRA (não executa no banco) uma transferência já feita entre duas contas do próprio usuário cadastradas no Appassessor, ex.: 'transferi 500 da Nubank pra Caixa'. Não é despesa nem receita.",
+    description: "REGISTRA (não executa no banco) uma transferência já feita entre duas contas do próprio usuário cadastradas no App Assessor, ex.: 'transferi 500 da Nubank pra Caixa'. Não é despesa nem receita.",
     schema: z.object({ from_account: z.string().min(1).max(80), to_account: z.string().min(1).max(80), amount, ...dateRef }),
     risk: 2,
     agent: "finance",

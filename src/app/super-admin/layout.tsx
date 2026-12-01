@@ -6,7 +6,7 @@ import { Badge, Skeleton } from "@/components/ui/primitives";
 import { requirePlatformAdmin } from "@/server/session";
 
 const tabs = [
-  ["", "Visão geral"], ["/clientes", "Clientes"], ["/planos", "Planos"], ["/integracoes", "Integrações"], ["/canais", "Canais"], ["/emails", "E-mails"],
+  ["", "Visão geral"], ["/clientes", "Clientes"], ["/planos", "Planos"], ["/integracoes", "Integrações"], ["/whatsapp", "WhatsApp"], ["/canais", "Canais"], ["/emails", "E-mails"],
   ["/automacoes", "Automações"], ["/ia", "IA"], ["/custos", "Custos e margem"], ["/monitoramento", "Monitoramento"], ["/auditoria", "Auditoria"], ["/financeiro", "Financeiro"], ["/configuracoes", "Configurações"],
 ].map(([p, label]) => ({ href: `/super-admin${p}`, label }));
 
@@ -25,7 +25,9 @@ export default function SuperAdminLayout({ children }: LayoutProps<"/super-admin
         </div>
       </header>
       <main id="conteudo" className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
-        <Tabs label="Administração" tabs={tabs} />
+        <Suspense fallback={<div className="mb-6 h-10 border-b border-border" />}>
+          <Tabs label="Administração" tabs={tabs} />
+        </Suspense>
         <p className="mb-6 text-xs text-subtle">Somente metadados agregados. Conteúdo de clientes (mensagens, finanças, contatos, documentos) não é exibido. Todo acesso é auditado.</p>
         <Suspense fallback={<Skeleton className="h-96" />}>
           <Guard>{children}</Guard>

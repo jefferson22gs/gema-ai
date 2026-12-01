@@ -88,20 +88,29 @@ describe("webhook Evolution (critérios 3 e 8)", () => {
     expect(sent).toHaveLength(0);
   });
 
-  it("número não verificado não é processado nem respondido", async () => {
-    const res = await ingestWebhook({ db, provider: evolution, model, google: null }, evoPayload("WA-X", "gastei 1", { jid: "5521999990000@s.whatsapp.net" }), headers());
-    expect(res.status).toBe("ignored");
-    expect(sent).toHaveLength(0);
+  it("número não verificado não é processado; recebe só orientação de vínculo, no máximo 1 vez por dia", async () => {
+    // Número único do sistema: quem ainda não vinculou ganha uma orientação (sem dado algum) em vez de silêncio.
+    await pg.exec("delete from rate_limits where bucket like 'wa-onboard:%'");
+    const jid = { jid: "5521999990000@s.whatsapp.net" };
+    const first = await ingestWebhook({ db, provider: evolution, model, google: null }, evoPayload("WA-X", "gastei 1", jid), headers());
+    expect(first.replies).toHaveLength(1);
+    expect(first.replies[0].text).toMatch(/crie sua conta/);
+    expect(first.replies[0].text).toMatch(/Vincular pelo WhatsApp/);
+    expect((await pg.query("select 1 from transactions where amount_cents = 100 and description ilike '%gastei%'")).rows).toHaveLength(0);
+    const second = await ingestWebhook({ db, provider: evolution, model, google: null }, evoPayload("WA-X2", "oi?", jid), headers());
+    expect(second.replies).toHaveLength(0); // não vira spam
+    expect(sent).toHaveLength(1);
   });
 
-  it("confirmação por texto executa ação pendente", async () => {
-    const contactModel = new ScriptedModel(() => ({ functionCalls: [{ name: "create_contact", args: { name: "Carlos", phone: "+55 21 98888-1111" } }] }));
-    const ask = await ingestWebhook({ db, provider: evolution, model: contactModel, google: null }, evoPayload("WA-200", "grave o contato Carlos"), headers());
+  it("confirmação por texto executa ação ROTINEIRA pendente (V5: risco 2 com confirmação contextual)", async () => {
+    const contactModel = new ScriptedModel(() => ({ functionCalls: [{ name: "create_expense", args: { items: [{ description: "Notebook Carlos", amount: 6200, status: "paid" }] } }] }));
+    const ask = await ingestWebhook({ db, provider: evolution, model: contactModel, google: null }, evoPayload("WA-200", "gastei 6200 no notebook"), headers());
     expect(ask.replies[0].text).toContain("Confirma?");
     // Evolution sem botões nativos: opções numeradas no texto efetivamente enviado.
     expect(String(sent.at(-1)!.body.text)).toMatch(/1\) ✅ Confirmar\n2\) Cancelar/);
     const yes = await ingestWebhook({ db, provider: evolution, model: contactModel, google: null }, evoPayload("WA-201", "1"), headers());
-    expect(yes.replies[0].text).toContain("Contato salvo: Carlos");
+    expect(yes.replies[0].text).toContain("Notebook Carlos");
+    expect((await pg.query("select 1 from transactions where description = 'Notebook Carlos'")).rows).toHaveLength(1);
   });
 
   it("HML-02-2: resposta ambígua não confirma; 'sim' no WhatsApp não confirma pendência criada no painel", async () => {
@@ -111,18 +120,20 @@ describe("webhook Evolution (critérios 3 e 8)", () => {
     const [panel] = await executeToolCalls({ db, ctx, google: null }, [{ name: "create_contact", args: { name: "Painel Pendente", phone: "+55 21 97777-0000" } }], "painel:1");
     expect(panel.status).toBe("awaiting_confirmation");
 
-    const contactModel = new ScriptedModel(() => ({ functionCalls: [{ name: "create_contact", args: { name: "Zé WhatsApp", phone: "+55 21 96666-0000" } }] }));
-    await ingestWebhook({ db, provider: evolution, model: contactModel, google: null }, evoPayload("WA-300", "grave o contato Zé"), headers());
+    const contactModel = new ScriptedModel(() => ({ functionCalls: [{ name: "create_expense", args: { items: [{ description: "Zé WhatsApp", amount: 7000, status: "paid" }] } }] }));
+    await ingestWebhook({ db, provider: evolution, model: contactModel, google: null }, evoPayload("WA-300", "gastei 7000 com o Zé"), headers());
 
     // "sim, mas não envie ainda" não é consentimento inequívoco.
     const ambiguous = await ingestWebhook({ db, provider: evolution, model: contactModel, google: null }, evoPayload("WA-301", "sim, mas não envie ainda"), headers());
     const pendingNames = async () => (await pg.query<{ name: string }>(
-      "select arguments->>'name' as name from ai_tool_executions where actor_id = $1 and status = 'awaiting_confirmation' order by created_at", [user.id],
+      "select coalesce(arguments->>'name', arguments->'items'->0->>'description') as name from ai_tool_executions where actor_id = $1 and status = 'awaiting_confirmation' order by created_at", [user.id],
     )).rows.map((r) => r.name);
     // A frase vai ao assistente como pedido novo (aqui o modelo roteirizado pede o mesmo contato de novo);
     // o essencial: NADA foi executado e as pendências continuam aguardando.
-    expect(ambiguous.replies[0]?.text ?? "").not.toContain("Contato salvo");
-    const saved = async () => (await pg.query<{ n: number }>("select count(*)::int as n from contacts where owner_id = $1 and name in ('Zé WhatsApp', 'Painel Pendente')", [user.id])).rows[0].n;
+    expect(ambiguous.replies[0]?.text ?? "").not.toMatch(/✓/);
+    const saved = async () => (await pg.query<{ n: number }>(
+      "select ((select count(*) from contacts where owner_id = $1 and name = 'Painel Pendente') + (select count(*) from transactions where owner_id = $1 and description = 'Zé WhatsApp'))::int as n", [user.id],
+    )).rows[0].n;
     expect(await saved()).toBe(0);
     expect((await pendingNames()).filter((n) => n === "Painel Pendente")).toHaveLength(1);
 

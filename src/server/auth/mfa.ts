@@ -20,7 +20,7 @@ export interface MfaFactor {
 
 type Result<T> = Promise<{ data: T | null; error: { message: string } | null }>;
 
-/** Subconjunto de `supabase.auth.mfa` usado pelo Appassessor (permite testar sem rede). */
+/** Subconjunto de `supabase.auth.mfa` usado pelo App Assessor (permite testar sem rede). */
 export interface MfaClient {
   listFactors(): Result<{ all: MfaFactor[] }>;
   getAuthenticatorAssuranceLevel(): Result<{ currentLevel: Aal | null; nextLevel: Aal | null }>;
@@ -55,7 +55,7 @@ export async function startTotpEnrollment(mfa: MfaClient, label: string): Promis
   // Cadastro anterior não concluído é descartado (evita acúmulo de fatores "pendentes" sem uso).
   for (const f of existing.filter((x) => x.status !== "verified")) await mfa.unenroll({ factorId: f.id });
   const name = label.trim().slice(0, 40) || "Autenticador";
-  const { data, error } = await mfa.enroll({ factorType: "totp", friendlyName: `${name} ${Date.now().toString(36)}`, issuer: "Appassessor" });
+  const { data, error } = await mfa.enroll({ factorType: "totp", friendlyName: `${name} ${Date.now().toString(36)}`, issuer: "App Assessor" });
   if (error || !data) throw new DomainError("invalid", "Não foi possível iniciar o cadastro do autenticador.");
   return { factorId: data.id, qrCode: data.totp.qr_code, secret: data.totp.secret };
 }

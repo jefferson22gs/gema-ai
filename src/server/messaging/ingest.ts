@@ -12,6 +12,9 @@ import { storeChannelDocument, type PutObject } from "../services/documents";
 import { applyDeliveryStatuses, applyDeliveryStatusesInTransaction } from "./delivery-status";
 import { looksLikeStatementFile } from "../finance/statement-import";
 import { env } from "@/lib/env";
+import { BRAND } from "@/lib/brand";
+import { createApprovalLink } from "../services/approval-links";
+import { isMenuRequest, menuText, resolveMenuChoice, staticMenuReply, welcomeAfterLink } from "./menu";
 
 export interface IngestDeps {
   db: Database;
@@ -32,6 +35,16 @@ export interface IngestOutcome {
 }
 
 // HML-02: a resposta inteira precisa ser a confirmação ("sim, mas não envie" NÃO confirma). Só pontuação final é aceita.
+/** Resposta única (por 24 h) a quem ainda não vinculou o número: só orientação, nenhum dado. */
+export function unknownSenderReply(): string {
+  const site = env.appUrl().replace(/^https?:\/\//, "").replace(/\/+$/, "");
+  return [
+    `Olá! Aqui é o ${BRAND.name}, ${BRAND.tagline.toLowerCase()}.`,
+    `Para conversar comigo, crie sua conta em ${site} e, em Integrações → WhatsApp, toque em "Vincular pelo WhatsApp".`,
+    "Depois é só me mandar mensagens por aqui. Por segurança, não acesso nenhum dado antes do vínculo.",
+  ].join("\n");
+}
+
 const CONFIRM = /^(1|sim|s|confirmo|confirmar|ok|pode)[.!\s]*$/i;
 const CANCEL = /^(2|n[aã]o|n|cancelar|cancela)[.!\s]*$/i;
 /** Ids dos botões coincidem com as palavras aceitas no texto: clique, "1"/"2" ou digitação funcionam igual. */
@@ -174,19 +187,29 @@ async function handleInbound(deps: IngestDeps, event: InboundMessage): Promise<R
   if (linkCode) {
     const r = await consumeLinkCode(deps.db, deps.provider.name, event.from, linkCode);
     const replies: Record<InboundLinkResult["status"], string> = {
-      linked: "✅ Número vinculado ao seu Appassessor. Você já pode me pedir coisas por aqui. Para desvincular, use Integrações no painel.",
+      linked: "", // substituída pelas boas-vindas personalizadas abaixo
       invalid: "Código inválido ou já utilizado. Gere um novo em Integrações → WhatsApp no painel.",
       expired: "Este código expirou. Gere um novo em Integrações → WhatsApp no painel.",
       blocked: "Muitas tentativas a partir deste número. Tente novamente em 1 hora.",
-      conflict: "Este número já está vinculado a outra conta Appassessor. Desvincule por lá antes de vincular aqui.",
+      conflict: "Este número já está vinculado a outra conta App Assessor. Desvincule por lá antes de vincular aqui.",
     };
+    if (r.status === "linked") {
+      const owner = await resolveOwner(deps.db, deps.provider.name, event.from);
+      const [p] = owner ? await deps.db.asService((q) => q.query<{ full_name: string | null }>("select full_name from profiles where id = $1", [owner.user_id])) : [];
+      return { text: welcomeAfterLink(p?.full_name ?? null, env.appUrl()) };
+    }
     return { text: replies[r.status] };
   }
 
   const owner = await resolveOwner(deps.db, deps.provider.name, event.from);
   if (!owner) {
-    // Número desconhecido/não verificado: não processa nem responde (evita spam e vazamento).
-    return null;
+    // Número desconhecido: NUNCA processa o pedido (nenhum dado, nenhuma ferramenta). No número único do sistema,
+    // responde no máximo 1 vez a cada 24 h por remetente só com a orientação de cadastro e vínculo.
+    const [hit] = await deps.db.asService((q) =>
+      q.query<{ ok: boolean }>("select public.rate_limit_hit($1, $2, $3) as ok", [`wa-onboard:${deps.provider.name}:${event.from}`, 86_400, 1]),
+    );
+    if (!hit?.ok) return null;
+    return { text: unknownSenderReply() };
   }
   const ctx = {
     userId: owner.user_id,
@@ -200,23 +223,26 @@ async function handleInbound(deps: IngestDeps, event: InboundMessage): Promise<R
   );
   // Entitlement no servidor: sem WhatsApp no plano (ou assinatura vencida) a mensagem não é processada pela IA.
   if (!(await deps.db.asService((q) => isEntitled(q, ctx.workspaceId, "whatsapp")))) {
-    return { text: "O assistente pelo WhatsApp não está ativo no seu plano atual. Veja Assinatura no painel do Appassessor." };
+    return { text: "O assistente pelo WhatsApp não está ativo no seu plano atual. Veja Assinatura no painel do App Assessor." };
   }
 
-  const text = event.text?.trim() ?? "";
+  let text = event.text?.trim() ?? "";
+  // Modo da conversa (mesma que o orquestrador usaria). Fora do modo "ai", nenhuma resposta automática — nem o menu.
+  const [conv] = await deps.db.asService((q) =>
+    q.query<{ mode: string }>(
+      "select mode from conversations where workspace_id = $1 and owner_id = $2 and channel = 'whatsapp' order by last_message_at desc nulls last limit 1",
+      [ctx.workspaceId, ctx.userId],
+    ),
+  );
+  const aiMode = (conv?.mode ?? "ai") === "ai";
+  // Saudação/"menu" só abre o menu numa conversa JÁ existente; a 1ª mensagem segue para o assistente (cria a conversa).
+  if (aiMode && conv && text && isMenuRequest(text)) {
+    const [p] = await deps.db.asService((q) => q.query<{ full_name: string | null }>("select full_name from profiles where id = $1", [owner.user_id]));
+    return { text: menuText(p?.full_name ?? null) };
+  }
   // Revisão HML-02 (#6b): com atendente humano (ou pausado), "sim/1" é resposta ao atendente, não aprovação de ação
   // pendente da IA. Só o modo "ai" deixa o canal confirmar; nos outros a mensagem segue o fluxo normal (que suprime).
-  let confirmByChannel = false;
-  if (text && (CONFIRM.test(text) || CANCEL.test(text))) {
-    // Mesma conversa que o orquestrador usaria (workspace + titular + canal, a mais recente).
-    const [conv] = await deps.db.asService((q) =>
-      q.query<{ mode: string }>(
-        "select mode from conversations where workspace_id = $1 and owner_id = $2 and channel = 'whatsapp' order by last_message_at desc nulls last limit 1",
-        [ctx.workspaceId, ctx.userId],
-      ),
-    );
-    confirmByChannel = (conv?.mode ?? "ai") === "ai";
-  }
+  const confirmByChannel = aiMode && Boolean(text) && (CONFIRM.test(text) || CANCEL.test(text));
   if (confirmByChannel) {
     const pending = await listPendingConfirmations({ db: deps.db, ctx }, { channel: "whatsapp" });
     if (pending.length) {
@@ -232,6 +258,11 @@ async function handleInbound(deps: IngestDeps, event: InboundMessage): Promise<R
       };
     }
   }
+
+  // Menu numérico: só chega aqui se NÃO havia pendência a confirmar (aí "1/2" teria confirmado/cancelado acima).
+  const choice = aiMode && text ? resolveMenuChoice(text) : null;
+  if (choice && !choice.request) return { text: staticMenuReply(choice, env.appUrl()) };
+  if (choice?.request) text = choice.request; // o item vira pedido natural: mesmos agentes, ferramentas e privacidade
 
   // WA-06: PDF/TXT enviado vira documento privado do titular no cofre (imagem continua indo à IA: foto de recibo).
   if (event.type === "document") {
@@ -269,7 +300,18 @@ async function handleInbound(deps: IngestDeps, event: InboundMessage): Promise<R
     );
     if (result.duplicate) return null; // já respondido anteriormente
     if (result.suppressed) return null; // atendimento humano, pausado ou sugestão de copiloto: nada é enviado
-    return { text: result.reply, confirm: result.outcomes.some((o) => o.status === "awaiting_confirmation") };
+    // V5 §3: operação sensível vira link de aprovação no app (o "sim" do canal não vale para ela).
+    const appApprovals = result.outcomes.filter((o) => o.status === "awaiting_confirmation" && (o.data as { requiresAppApproval?: boolean } | undefined)?.requiresAppApproval && o.executionId);
+    const links: string[] = [];
+    for (const o of appApprovals) {
+      const { token } = await createApprovalLink(deps.db, ctx, o.executionId!, ctx.now);
+      links.push(`${env.appUrl().replace(/\/+$/, "")}/app/aprovar/${token}`);
+    }
+    const channelConfirm = result.outcomes.some((o) => o.status === "awaiting_confirmation" && !appApprovals.includes(o));
+    const linkText = links.length
+      ? `\n\n🔒 Por segurança, aprove no app (vale 15 min, uso único):\n${links.join("\n")}`
+      : "";
+    return { text: result.reply + linkText, confirm: channelConfirm };
   } catch (e) {
     return { text: e instanceof Error && /mídia|grande|vazia|áudio estão desativadas/.test(e.message) ? e.message : "Não consegui processar sua mensagem agora." };
   }

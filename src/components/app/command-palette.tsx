@@ -101,7 +101,7 @@ export function CommandPalette() {
             aria-controls={listId}
             aria-activedescendant={hits[active] ? `${listId}-${active}` : undefined}
             aria-autocomplete="list"
-            aria-label="Buscar no Appassessor"
+            aria-label="Buscar no App Assessor"
             value={term}
             onChange={(e) => setTerm(e.target.value)}
             onKeyDown={(e) => {

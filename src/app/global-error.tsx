@@ -8,7 +8,7 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
   return (
     <html lang="pt-BR">
       <body style={{ margin: 0, minHeight: "100dvh", display: "grid", placeItems: "center", background: "#0B1F4B", color: "#F3F6FC", fontFamily: "Inter, Segoe UI, Arial, sans-serif" }}>
-        <title>Erro · Appassessor</title>
+        <title>Erro · App Assessor</title>
         <main style={{ maxWidth: 420, padding: 24, textAlign: "center" }}>
           <svg viewBox="6 12 152 116" width="56" height="44" aria-hidden>
             <path fill="#FFFFFF" d="M22 116 66 24 Q70 16 79 16 H88 Q97 16 101 25 L145 116 H116 L83 47 51 116Z" />

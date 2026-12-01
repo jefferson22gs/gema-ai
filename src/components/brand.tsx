@@ -3,7 +3,7 @@ import { BRAND } from "@/lib/brand";
 import { cn } from "@/lib/utils";
 
 /*
- * Logotipo oficial Appassessor — paths copiados de Appassessor/01-logos/principal.svg (kit v1.0, texto em curvas).
+ * Logotipo oficial App Assessor — paths copiados de Appassessor/01-logos/principal.svg (kit v1.0, texto em curvas).
  * O "A" e o wordmark usam currentColor (navy no tema claro, branco no escuro, como as versões
  * principal/negativo do kit); o arco azul e a seta verde mantêm as cores oficiais em qualquer tema.
  */
@@ -24,7 +24,7 @@ export function BrandMark({ className, title }: { className?: string; title?: st
   );
 }
 
-/** Logotipo horizontal completo (símbolo + "Appassessor"), proporção do arquivo oficial. */
+/** Logotipo horizontal completo (símbolo + "App Assessor"), proporção do arquivo oficial. */
 export function BrandLogo({ className }: { className?: string }) {
   return (
     <svg viewBox="18 24 600 114" role="img" aria-label={BRAND.name} className={cn("h-7 w-auto text-fg", className)}>
@@ -38,10 +38,15 @@ export function BrandLogo({ className }: { className?: string }) {
   );
 }
 
+/**
+ * Cabeçalho: símbolo oficial + nome em Inter. O wordmark vetorial do kit (BrandLogo) diz "Appassessor" numa palavra
+ * só; com o nome oficial "App Assessor" (duas palavras) o texto é renderizado para ficar sempre igual ao nome.
+ */
 export function Logo({ href = "/", compact = false }: { href?: string; compact?: boolean }) {
   return (
-    <Link href={href} className="inline-flex items-center text-fg" aria-label={`${BRAND.name} — início`}>
-      {compact ? <BrandMark className="size-8" /> : <BrandLogo className="h-7" />}
+    <Link href={href} className="inline-flex items-center gap-2 text-fg" aria-label={`${BRAND.name} — início`}>
+      <BrandMark className="size-8" />
+      {compact ? null : <span className="text-[17px] font-bold tracking-tight">{BRAND.name}</span>}
     </Link>
   );
 }

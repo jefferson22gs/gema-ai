@@ -1,6 +1,6 @@
 {
-  "name": "Appassessor — Sua vida. Sua inteligência. Tudo conectado.",
-  "short_name": "Appassessor",
+  "name": "App Assessor",
+  "short_name": "App Assessor",
   "description": "Agenda, finanças, tarefas e briefings com um assessor executivo de IA. Desenvolvido pela Código Base.",
   "id": "/app",
   "start_url": "/app",

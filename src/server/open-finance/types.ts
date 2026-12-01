@@ -68,7 +68,7 @@ export interface WebhookEvent {
 
 export interface BankProvider {
   readonly name: "pluggy" | "belvo";
-  /** Token curto para abrir o widget oficial de conexão (o Appassessor nunca vê a senha bancária). */
+  /** Token curto para abrir o widget oficial de conexão (o App Assessor nunca vê a senha bancária). */
   createConnectToken(input: { clientUserId: string; itemId?: string; webhookUrl?: string }): Promise<{ token: string; expiresInSeconds: number }>;
   listInstitutions(input: { openFinanceOnly?: boolean; sandbox?: boolean; name?: string }): Promise<ProviderInstitution[]>;
   getItem(itemId: string): Promise<ProviderItem>;

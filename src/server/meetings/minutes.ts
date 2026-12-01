@@ -1,7 +1,7 @@
 /**
  * AG-03 — Ata/transcrição de reunião FORNECIDA pelo usuário → decisões e itens de ação (sem I/O, sem IA).
  *
- * O Appassessor não entra em reuniões nem grava ninguém: processa só o texto que o titular cola ou envia.
+ * O App Assessor não entra em reuniões nem grava ninguém: processa só o texto que o titular cola ou envia.
  * Esta camada é determinística e só reconhece o que está ESCRITO de forma explícita — marcadores comuns em atas
  * ("- [ ] tarefa", "Ação:", "TODO", "Decisão:", "Decidido:") e prazos em português ("até sexta", "até 15/12", "amanhã").
  * Resumo livre e itens implícitos ("fulano vai ver isso") dependem do modelo (BLK-04) e sempre passam por revisão.

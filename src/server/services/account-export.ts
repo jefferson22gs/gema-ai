@@ -82,7 +82,7 @@ export async function buildAccountExport(q: Queryable, userId: string, now = new
   return {
     format: "gema-ai-export/v2",
     exported_at: now.toISOString(),
-    notice: "Dados pessoais do titular em todas as áreas do Appassessor. Arquivos enviados são baixados individualmente pelos links em 'files' (válidos por 1 hora).",
+    notice: "Dados pessoais do titular em todas as áreas do App Assessor. Arquivos enviados são baixados individualmente pelos links em 'files' (válidos por 1 hora).",
     profile,
     counts,
     tables,

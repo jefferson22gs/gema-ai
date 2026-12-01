@@ -3,7 +3,7 @@ import { TOOLS } from "./tools";
 import { BRAND } from "@/lib/brand";
 
 /**
- * Catálogo de agentes especializados do Appassessor. Cada agente tem identidade, foco, instruções
+ * Catálogo de agentes especializados do App Assessor. Cada agente tem identidade, foco, instruções
  * próprias e acesso SOMENTE às ferramentas do seu domínio (mais as de orquestração).
  * O orquestrador recebe todas as ferramentas e é usado para pedidos compostos/ambíguos.
  */

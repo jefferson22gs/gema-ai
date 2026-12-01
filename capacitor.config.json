@@ -1,6 +1,6 @@
 {
   "appId": "br.com.codigobase.gemaai",
-  "appName": "Appassessor",
+  "appName": "App Assessor",
   "webDir": "public",
   "server": {
     "url": "https://REPLACE_WITH_PRODUCTION_DOMAIN/app",

@@ -1,7 +1,7 @@
-# Identidade visual — Appassessor
+# Identidade visual — App Assessor
 
-**Appassessor** · *Sua vida. Sua inteligência. Tudo conectado.* · appassessor.com.br · desenvolvido pela **Código Base**.
-Rebranding aplicado em 30/11/2026 a partir do kit oficial `Appassessor/` (fora do git; ver `.gitignore`).
+**App Assessor** · *Seu assessor pessoal, financeiro e empresarial, sempre com você.* · appassessor.com.br · desenvolvido pela **Código Base**.
+Rebranding aplicado em 30/11/2026 a partir do kit oficial `App Assessor/` (fora do git; ver `.gitignore`).
 
 ## Fonte única
 
@@ -56,5 +56,5 @@ erro global, carregamento do painel, tela offline, temas claro e escuro.
 ## Pendências externas
 
 - Domínio `appassessor.com.br` na Vercel e DNS na Cloudflare (inclusive DKIM/SPF do Resend): aguardam autorização.
-- Remetente de e-mail sugerido: `Appassessor <no-reply@appassessor.com.br>` (depende do domínio verificado no Resend).
+- Remetente de e-mail sugerido: `App Assessor <no-reply@appassessor.com.br>` (depende do domínio verificado no Resend).
 - `capacitor.config.json` mantém `REPLACE_WITH_PRODUCTION_DOMAIN` até o domínio estar ativo.

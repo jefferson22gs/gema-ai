@@ -79,12 +79,14 @@ describe("documento recebido pelo WhatsApp (WA-06)", () => {
     expect(sent[0]).toMatch(/armazenamento de documentos não está configurado/);
   });
 
-  it("número não vinculado: nada é gravado nem respondido", async () => {
+  it("número não vinculado: nada é gravado nem enviado ao armazenamento (só orientação de vínculo)", async () => {
     const { provider, sent } = evolution();
     const raw = JSON.stringify({ event: "messages.upsert", instance: "gema-ai", data: { key: { id: "DOC-4", remoteJid: "5521999990000@s.whatsapp.net", fromMe: false }, message: { documentMessage: { mimetype: "application/pdf", fileName: "y.pdf" }, base64: PDF } } });
     const ev = (await provider.receive(raw, new Headers({ "x-evo-secret": "s" }))).events[0];
+    const objectsBefore = objects.size;
     await processInboundEvent({ db, provider, model: null, google: null, putObject: put, removeObject: remove }, ev);
-    expect(sent).toEqual([]);
+    expect(sent.every((s) => /crie sua conta/.test(JSON.stringify(s)))).toBe(true); // nenhuma resposta além da orientação
+    expect(objects.size).toBe(objectsBefore); // arquivo nunca chega ao bucket
     expect((await pg.query("select 1 from documents where file_name = 'y.pdf'")).rows).toEqual([]);
   });
 

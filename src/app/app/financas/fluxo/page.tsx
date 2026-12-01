@@ -70,7 +70,7 @@ async function Cashflow({ searchParams }: { searchParams: PageProps<"/app/financ
         </Card>
 
         <Card>
-          <CardHeader title={<span className="flex items-center gap-2"><HeartPulse className="size-4 text-gold" />Saúde financeira</span>} description="Indicador educacional do Appassessor — não é score de crédito." />
+          <CardHeader title={<span className="flex items-center gap-2"><HeartPulse className="size-4 text-gold" />Saúde financeira</span>} description="Indicador educacional do App Assessor — não é score de crédito." />
           <CardBody>
             {health ? (
               <div className="space-y-4">

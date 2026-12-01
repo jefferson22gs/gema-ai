@@ -39,7 +39,7 @@ export function PushToggle({ vapidPublicKey }: { vapidPublicKey: string | null }
   if (!vapidPublicKey) return <Alert tone="neutral">Notificações push não configuradas nesta instalação.</Alert>;
   if (state === "loading") return <p className="text-sm text-muted">Verificando este aparelho…</p>;
   if (state === "unsupported") return <Alert tone="neutral">Este navegador não suporta notificações push. Você continua recebendo avisos no painel e por e-mail.</Alert>;
-  if (state === "ios-install") return <Alert tone="neutral" title="iPhone/iPad">Instale o Appassessor na tela inicial (Compartilhar → Adicionar à Tela de Início) e abra por lá para ativar notificações.</Alert>;
+  if (state === "ios-install") return <Alert tone="neutral" title="iPhone/iPad">Instale o App Assessor na tela inicial (Compartilhar → Adicionar à Tela de Início) e abra por lá para ativar notificações.</Alert>;
   if (state === "denied") return <Alert tone="warning">As notificações foram bloqueadas neste navegador. Libere nas configurações do site e recarregue.</Alert>;
 
   const enable = async () => {

@@ -447,7 +447,7 @@ export function netWorth(i: NetWorthInput): NetWorth {
     liquid += b.balanceCents;
   }
   if (i.registeredCashCents !== null) {
-    assets.push({ group: ASSET_GROUP.cash, label: "Contas registradas no Appassessor", cents: i.registeredCashCents, note: "saldo de abertura + lançamentos pagos" });
+    assets.push({ group: ASSET_GROUP.cash, label: "Contas registradas no App Assessor", cents: i.registeredCashCents, note: "saldo de abertura + lançamentos pagos" });
     liquid += i.registeredCashCents;
   }
   for (const a of i.assets) {
@@ -528,6 +528,6 @@ export function financialHealth(i: HealthInputs): HealthScore {
   return {
     score: components.reduce((s, c) => s + c.points, 0),
     components,
-    disclaimer: "Indicador educacional do Appassessor calculado com os seus registros. Não é score de crédito nem recomendação de investimento.",
+    disclaimer: "Indicador educacional do App Assessor calculado com os seus registros. Não é score de crédito nem recomendação de investimento.",
   };
 }

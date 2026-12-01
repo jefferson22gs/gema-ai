@@ -5,13 +5,13 @@ import { Card, CardBody, CardHeader, PageHeader } from "@/components/ui/primitiv
 import { LIMITS, tracksWithAgents } from "@/server/ai/capabilities";
 import { TOOLS } from "@/server/ai/tools";
 
-export const metadata: Metadata = { title: "O que posso pedir ao Appassessor?" };
+export const metadata: Metadata = { title: "O que posso pedir ao App Assessor?" };
 
 export default function PedidosPage() {
   const tracks = tracksWithAgents();
   return (
     <>
-      <PageHeader title="O que posso pedir ao Appassessor?" description="Exemplos reais, cada um ligado a uma ação que o sistema executa de verdade. Toque para levar ao assistente e revisar antes de enviar." />
+      <PageHeader title="O que posso pedir ao App Assessor?" description="Exemplos reais, cada um ligado a uma ação que o sistema executa de verdade. Toque para levar ao assistente e revisar antes de enviar." />
       <div className="grid gap-4 lg:grid-cols-2">
         {tracks.map((t) => (
           <Card key={t.agent}>
@@ -36,7 +36,7 @@ export default function PedidosPage() {
           </Card>
         ))}
         <Card className="lg:col-span-2">
-          <CardHeader title="O que o Appassessor não faz" />
+          <CardHeader title="O que o App Assessor não faz" />
           <CardBody>
             <ul className="space-y-2 text-sm text-muted">
               {LIMITS.map((l) => <li key={l} className="flex gap-2"><ShieldCheck className="mt-0.5 size-4 shrink-0 text-success" aria-hidden />{l}</li>)}

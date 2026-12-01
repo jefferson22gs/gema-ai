@@ -52,7 +52,7 @@ beforeEach(() => {
 
 describe("Central de Conversas (atendimento humano — teste 59)", () => {
   it("modo IA responde automaticamente", async () => {
-    const m = inbound("I-1", "oi");
+    const m = inbound("I-1", "qual meu saldo hoje");
     await ingestWebhook({ db, provider, model, google: null }, m.raw, m.headers);
     expect(sent).toEqual(["resposta automática da IA"]);
     const [c] = await db.asUser(user.id, (q) => listInbox(q, user.personalWorkspaceId));

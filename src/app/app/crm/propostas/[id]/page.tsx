@@ -88,7 +88,7 @@ async function Content({ params }: { params: PageProps<"/app/crm/propostas/[id]"
                 <div className="flex justify-between"><dt className="text-muted">Desconto</dt><dd className="tabular-nums">{formatCents(Number(p.discount_cents))}</dd></div>
                 <div className="flex justify-between text-base font-semibold"><dt>Total</dt><dd className="tabular-nums">{formatCents(Number(p.total_cents))}</dd></div>
               </dl>
-              <p className="mt-3 text-[11px] text-subtle">Total calculado pelo Appassessor em centavos (quantidade × preço, arredondado no centavo).</p>
+              <p className="mt-3 text-[11px] text-subtle">Total calculado pelo App Assessor em centavos (quantidade × preço, arredondado no centavo).</p>
             </CardBody>
           </Card>
 

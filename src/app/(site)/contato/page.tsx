@@ -7,7 +7,7 @@ export default function Contato() {
   const email = process.env.NEXT_PUBLIC_CONTACT_EMAIL;
   const dpo = process.env.NEXT_PUBLIC_DPO_EMAIL;
   return (
-    <ProsePage eyebrow="Contato" title="Fale com a equipe do Appassessor">
+    <ProsePage eyebrow="Contato" title="Fale com a equipe do App Assessor">
       <section>
         <h2>Suporte e comercial</h2>
         <p>{email ? <a className="text-gold underline" href={`mailto:${email}`}>{email}</a> : "Canal de contato a ser publicado pelo operador (NEXT_PUBLIC_CONTACT_EMAIL)."}</p>

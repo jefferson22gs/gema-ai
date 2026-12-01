@@ -1,11 +1,12 @@
 {
   "summary": {
-    "generatedAt": "2026-11-30T19:50:20.453Z",
-    "total": 92,
+    "generatedAt": "2026-12-01T09:02:05.260Z",
+    "total": 99,
     "byStatus": {
-      "Testada": 75,
+      "Testada": 78,
       "Implementada": 12,
       "Pendente": 3,
+      "Em implementação": 4,
       "Bloqueada externamente": 2
     },
     "executableNow": [
@@ -22,6 +23,10 @@
       "MAIL-02",
       "RES-01",
       "APP-01",
+      "UX-07",
+      "WA-11",
+      "ADM-WA",
+      "ADM-INT",
       "OPS-01",
       "HML-04"
     ],
@@ -1286,6 +1291,114 @@
       "blocker": "BLK-12",
       "executable": true,
       "needsCredentialForHomologation": true
+    },
+    {
+      "id": "UX-07",
+      "module": "Site",
+      "description": "Redesign da experiência pública (V6): home completa com catálogo comercial de disponibilidade, assessores reais, planos do banco, FAQ de 30 perguntas, cabeçalho/menu mobile acessível e rodapé institucional",
+      "priority": "P1",
+      "dependsOn": [
+        "UX-04"
+      ],
+      "acceptance": "Sem promessa de integração não homologada; sem overflow de 320 a 1920 px",
+      "status": "Em implementação",
+      "evidence": "Home, navegação e rodapé entregues; src/lib/marketing/catalog.ts; tests/unit/marketing-claims.test.ts e E2E público (axe) verdes; overflow 0 em 8 larguras e 2 temas (scripts/landing-audit.mjs). Restam mega menu, /recursos e /planos no novo visual, capturas do /demo como mídia, analytics com consentimento (exige autorização), Lighthouse medido, UTM no cadastro (docs/PUBLIC_EXPERIENCE_V6.md)",
+      "commit": null,
+      "blocker": null,
+      "executable": true,
+      "needsCredentialForHomologation": false
+    },
+    {
+      "id": "BRAND-02",
+      "module": "Marca",
+      "description": "Nome oficial \"App Assessor\" + slogan \"Seu assessor pessoal, financeiro e empresarial, sempre com você.\"",
+      "priority": "P0",
+      "dependsOn": [
+        "BRAND-01"
+      ],
+      "acceptance": "IDs técnicos preservados",
+      "status": "Testada",
+      "evidence": "tests/unit/brand.test.ts (nome, slogan, PWA, e-mail, assistente); 62 arquivos; imagem OG regerada; cabeçalho com símbolo oficial + nome em Inter (wordmark vetorial do kit diz \"Appassessor\")",
+      "commit": null,
+      "blocker": null,
+      "executable": false,
+      "needsCredentialForHomologation": false
+    },
+    {
+      "id": "WA-10",
+      "module": "WhatsApp",
+      "description": "Número único para todos os assinantes: vínculo em 1 clique, orientação a número desconhecido (1×/24 h, sem dado), boas-vindas e menu de 15 opções com fallback em texto",
+      "priority": "P0",
+      "dependsOn": [
+        "WA-04"
+      ],
+      "acceptance": "Isolamento com clientes simultâneos",
+      "status": "Testada",
+      "evidence": "tests/integrations/whatsapp-multitenant.test.ts (3 clientes paralelos: despesas, respostas, memória, fila, menu; sabotagem da resolução do titular derruba 4 de 6), tests/unit/whatsapp-menu.test.ts",
+      "commit": null,
+      "blocker": "BLK-03",
+      "executable": false,
+      "needsCredentialForHomologation": true
+    },
+    {
+      "id": "WA-11",
+      "module": "Segurança",
+      "description": "Aprovação em níveis: nível 3 pelo WhatsApp só via link autenticado no app (uso único, 15 min, titular certo, conteúdo imutável); nível 4 bloqueado",
+      "priority": "P0",
+      "dependsOn": [
+        "AI-04"
+      ],
+      "acceptance": "Expirado, reutilizado, usuário errado, \"sim\" no canal",
+      "status": "Em implementação",
+      "evidence": "Núcleo e tela implementados; testes approval-links.test.ts e approval-boundaries.test.ts. Revisão local reproduziu e corrigiu bypass de viaApp com contexto WhatsApp, leitura fora do workspace ativo, resumo acessível após revogação e janela entre INSERT e proteção. 89 testes dirigidos aprovados. Restam notificação do resultado pelo WhatsApp, autenticação reforçada conforme operação, revisão independente e E2E autenticado; não homologada.",
+      "commit": null,
+      "blocker": null,
+      "executable": true,
+      "needsCredentialForHomologation": false
+    },
+    {
+      "id": "ADM-WA",
+      "module": "Super Admin",
+      "description": "Central do WhatsApp (visão geral, conexão/QR administrativo, clientes vinculados mascarados, filas e dead letter, atendimento, configurações, segurança)",
+      "priority": "P1",
+      "dependsOn": [
+        "WA-10"
+      ],
+      "acceptance": "Sem leitura de conversas privadas",
+      "status": "Em implementação",
+      "evidence": "Central em /super-admin/whatsapp: agregados, sessão/QR administrativo, clientes mascarados, filas, revogação auditada; conectar, desconectar e revogar exigem papel super_admin (support só consulta). 6 testes de serviço (tests/db/whatsapp-central.test.ts). Restam inbox autorizada integrada, teste controlado de envio, configurações editáveis e validação com o motor Whaileys real (BLK-03).",
+      "commit": null,
+      "blocker": "BLK-03",
+      "executable": true,
+      "needsCredentialForHomologation": true
+    },
+    {
+      "id": "ADM-INT",
+      "module": "Super Admin",
+      "description": "Central de Integrações com teste de conexão somente leitura e rotação",
+      "priority": "P1",
+      "dependsOn": [],
+      "acceptance": "Nunca exibe segredo",
+      "status": "Em implementação",
+      "evidence": "Central inicial com verificações de provedores e instruções; 3 testes unitários. Google só verifica presença de configuração, não conexão real. Restam histórico persistente de verificações, cobertura de todos os provedores e validação externa. Não homologada.",
+      "commit": null,
+      "blocker": null,
+      "executable": true,
+      "needsCredentialForHomologation": false
+    },
+    {
+      "id": "FIN-15",
+      "module": "Financeiro",
+      "description": "Categorias próprias pela conversa e pelo serviço (criar, renomear, excluir movendo para Outros) — lacuna F8",
+      "priority": "P2",
+      "dependsOn": [],
+      "acceptance": "Padrão protegida; isolamento",
+      "status": "Testada",
+      "evidence": "tests/db/categories.test.ts (6)",
+      "commit": null,
+      "blocker": null,
+      "executable": false,
+      "needsCredentialForHomologation": false
     },
     {
       "id": "BRAND-01",

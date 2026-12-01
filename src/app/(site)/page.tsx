@@ -1,158 +1,347 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Briefcase, CalendarClock, CheckCircle2, FileText, Landmark, MessageSquareText, ShieldCheck, Sparkles, Users, Wallet } from "lucide-react";
-import { Badge, buttonVariants } from "@/components/ui/primitives";
+import { connection } from "next/server";
+import { Suspense } from "react";
+import {
+  ArrowRight, BellRing, Briefcase, CalendarClock, CheckCircle2, FileText, Home as HomeIcon, Landmark, Lock, MessageCircle, Smartphone,
+  Sparkles, Users, Wallet,
+} from "lucide-react";
+import { BrandMark } from "@/components/brand";
+import { WhatsAppPreview } from "@/components/site/whatsapp-preview";
+import { Skeleton, buttonVariants } from "@/components/ui/primitives";
+import { db, isDatabaseConfigured } from "@/lib/db";
+import { AVAILABILITY, COMMERCIAL_FAQ, COMMERCIAL_FEATURES, FEATURE_GROUPS } from "@/lib/marketing/catalog";
+import { formatCents } from "@/lib/money";
+import { AGENTS } from "@/server/ai/agents";
+import { listPublicPlans } from "@/server/billing/plans";
 
 export const metadata: Metadata = {
-  title: "Appassessor — Sua vida. Sua inteligência. Tudo conectado.",
+  title: { absolute: "App Assessor | Seu assessor pessoal e financeiro com inteligência artificial" },
+  description: "Organize finanças, agenda, tarefas, documentos, família e empresa com o App Assessor, uma equipe de assessores com inteligência artificial.",
   alternates: { canonical: "/" },
 };
 
-const useCases = [
-  { icon: Wallet, title: "Finanças pessoais", text: "Gastos por mensagem, orçamento, cartões com faturas e parcelas, metas, dívidas e fluxo de caixa projetado." },
-  { icon: Landmark, title: "Open Finance", text: "Conecte bancos pelo fluxo oficial, só para leitura. O Appassessor nunca pede sua senha bancária nem movimenta dinheiro." },
-  { icon: CalendarClock, title: "Agenda executiva", text: "Compromissos com detecção de conflitos, fuso horário correto e integração com Google Agenda." },
-  { icon: CheckCircle2, title: "Tarefas e projetos", text: "Prioridades, prazos e lembretes recorrentes que respeitam seu horário local." },
-  { icon: Users, title: "Família", text: "Workspace familiar com papéis e convites. O que é pessoal continua pessoal." },
-  { icon: Briefcase, title: "Empresa", text: "Workspace empresarial com permissões por módulo para equipe, financeiro e contador." },
-  { icon: FileText, title: "Documentos", text: "Comprovantes em armazenamento privado, com extração revisada por você antes de lançar." },
-  { icon: MessageSquareText, title: "Painel e WhatsApp", text: "Converse pelo painel ou pelo WhatsApp, depois de vincular seu número com um código de uso único." },
-];
+const BEFORE = ["Anotações espalhadas", "Planilhas desatualizadas", "Compromissos esquecidos", "Gastos sem categoria", "Documentos perdidos", "Vários aplicativos"];
+const AFTER = ["Informações centralizadas", "Finanças organizadas", "Lembretes no horário", "Agenda com conflitos avisados", "Documentos com busca", "Um assistente para pedir"];
 
-const agents = [
-  ["Financeiro", "lançamentos, cartões, simulações"],
-  ["Agenda", "compromissos e conflitos"],
-  ["Tarefas", "prioridades e prazos"],
-  ["Planejamento", "metas, dívidas, fluxo de caixa"],
-  ["Documentos", "comprovantes e extração"],
-  ["Automações", "rotinas e alertas"],
+const PROFILES = [
+  { icon: Wallet, title: "Quem quer organizar as finanças", text: "Despesas, cartões, orçamento e metas, com projeções separadas do que já aconteceu.", href: "/planos" },
+  { icon: CalendarClock, title: "Profissionais com rotina cheia", text: "Compromissos, conflitos, tarefas e prazos numa visão só.", href: "/planos" },
+  { icon: Users, title: "Famílias", text: "Despesas divididas, listas compartilhadas e o que é pessoal continua pessoal.", href: "/planos" },
+  { icon: Briefcase, title: "Autônomos e pequenas empresas", text: "Clientes, propostas, contas a pagar e receber e DRE gerencial.", href: "/planos" },
 ] as const;
 
-export default function Home() {
+const SECURITY = [
+  "Suas informações ficam separadas das de outras contas e workspaces",
+  "Permissões por pessoa e por módulo em espaços compartilhados",
+  "Documentos em armazenamento privado, com acesso por link temporário",
+  "Ações sensíveis pedem a sua confirmação; pagamentos e transferências não são feitos pelo assistente",
+  "Open Finance, quando disponível, somente leitura e revogável",
+  "Exportação e exclusão dos seus dados em Configurações",
+];
+
+/** Agentes reais do catálogo do assistente (src/server/ai/agents.ts). */
+const AGENT_STATUS: Record<string, string> = { available: "Beta", partial: "Beta parcial", planned: "Em breve" };
+
+async function PlanPeek() {
+  await connection();
+  if (!isDatabaseConfigured()) return <p className="text-sm text-[#c9d6f2]">Consulte os planos vigentes na página de planos.</p>;
+  const plans = await db.asService((q) => listPublicPlans(q)).catch(() => []);
+  if (!plans.length) return <p className="text-sm text-[#c9d6f2]">Consulte os planos vigentes na página de planos.</p>;
   return (
-    <>
-      <section className="relative overflow-hidden">
-        <div aria-hidden className="pointer-events-none absolute inset-x-0 -top-40 mx-auto h-96 max-w-3xl rounded-full bg-gold/10 blur-3xl" />
-        <div aria-hidden className="pointer-events-none absolute -right-32 top-24 size-80 rounded-full bg-[var(--brand-green)]/10 blur-3xl" />
-        <div className="relative mx-auto grid max-w-6xl gap-12 px-4 pb-20 pt-16 sm:px-6 lg:grid-cols-[1.1fr_0.9fr] lg:pt-24">
+    <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      {plans.map((p) => (
+        <li key={p.id} className={`rounded-2xl border p-5 ${p.highlight ? "border-[#86efac]/60 bg-white/[0.06]" : "border-white/15"}`}>
+          <p className="text-sm font-semibold text-white">{p.name}</p>
+          <p className="mt-2 text-2xl font-semibold tabular-nums text-white">{formatCents(p.price_cents)}<span className="text-sm font-normal text-[#c9d6f2]">/mês</span></p>
+          <p className="mt-2 text-sm leading-snug text-[#c9d6f2]">{p.description}</p>
+          {p.highlight ? <p className="mt-3 text-xs font-medium text-[#86efac]">Recomendado para uma rotina completa</p> : null}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Eyebrow({ children, dark }: { children: React.ReactNode; dark?: boolean }) {
+  return <p className={`text-xs font-semibold uppercase tracking-[0.22em] ${dark ? "text-[#86efac]" : "text-gold"}`}>{children}</p>;
+}
+
+export default function Home() {
+  const groups = FEATURE_GROUPS.map((g) => ({ g, items: COMMERCIAL_FEATURES.filter((f) => f.module === g) })).filter((x) => x.items.length);
+  const agents = AGENTS.filter((a) => a.key !== "orchestrator");
+  return (
+    <div className="landing">
+      {/* 1. Abertura — tese: uma conversa que vira registro organizado */}
+      <section className="landing-dark relative overflow-hidden">
+        <div aria-hidden className="landing-glow" />
+        <div className="relative mx-auto grid max-w-6xl gap-12 px-4 pb-20 pt-14 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:pb-28 lg:pt-20">
           <div className="rise">
-            <Badge tone="gold">Assessor executivo de IA · PT-BR</Badge>
-            <h1 className="text-balance mt-5 text-4xl font-semibold leading-[1.06] tracking-tight sm:text-5xl lg:text-[3.4rem]">
-              Sua vida. Sua inteligência. <span className="text-gold">Tudo conectado.</span>
-            </h1>
-            <p className="mt-4 text-lg font-medium text-fg/90">Agenda, finanças, tarefas e documentos com a discrição de um assessor executivo.</p>
-            <p className="mt-5 max-w-xl text-base leading-relaxed text-muted sm:text-lg">
-              Diga o que precisa — “gastei 85 no almoço”, “marca reunião amanhã às 10” — e o Appassessor registra, confere conflitos e pede confirmação
-              antes de qualquer ação sensível.
+            <Eyebrow dark>Sua nova equipe de assessores inteligentes</Eyebrow>
+            <h1 className="landing-h1 mt-5">Sua vida mais leve.<br /><span className="text-[#86efac]">Sua rotina sob controle.</span></h1>
+            <p className="mt-6 max-w-xl text-lg leading-relaxed text-[#c9d6f2]">
+              Uma equipe de inteligência artificial para organizar finanças, compromissos, tarefas, documentos, família e empresa.
+              Você pede do seu jeito; o App Assessor registra, confere e pede sua confirmação quando importa.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Link href="/cadastro" className={buttonVariants({ size: "lg" })}>
-                Começar teste grátis <ArrowRight />
-              </Link>
-              <Link href="/demo" className={buttonVariants({ variant: "secondary", size: "lg" })}>Ver demonstração</Link>
+              <Link href="/cadastro" className="landing-cta">Quero meu assessor inteligente <ArrowRight className="size-4" /></Link>
+              <Link href="/demo" className="landing-cta-ghost">Ver demonstração</Link>
             </div>
-            <p className="mt-4 text-xs text-subtle">Sem cartão no teste. Cobrança só será ativada após configuração do provedor de pagamento.</p>
+            <p className="mt-4 text-sm text-[#9fb2d6]">A demonstração é gratuita e não precisa de cadastro.</p>
           </div>
+          <div className="rise [animation-delay:120ms]" id="produto">
+            <WhatsAppPreview />
+          </div>
+        </div>
+      </section>
 
-          <figure aria-label="Demonstração ilustrativa de conversa" className="rise rounded-2xl border border-border bg-surface p-5 shadow-card [animation-delay:120ms]">
-            <figcaption className="mb-4 flex items-center justify-between text-xs text-subtle">
-              <span>Demonstração ilustrativa</span>
-              <Badge>exemplo</Badge>
-            </figcaption>
-            <div className="space-y-3 text-sm">
-              <p className="ml-auto max-w-[85%] rounded-2xl rounded-br-sm bg-gold-soft px-4 py-2.5 text-fg">Gastei 85 no almoço e 40 no combustível</p>
-              <div className="max-w-[90%] rounded-2xl rounded-bl-sm border border-border bg-bg-elevated px-4 py-3">
-                <p className="text-fg">✓ 2 despesas registradas, total R$ 125,00</p>
-                <p className="mt-1 text-xs text-muted">Almoço R$ 85,00 (Alimentação) · Combustível R$ 40,00 (Combustível)</p>
+      {/* 2. Benefícios imediatos */}
+      <section aria-label="Benefícios" className="border-b border-border bg-bg">
+        <ul className="mx-auto grid max-w-6xl grid-cols-2 gap-x-6 gap-y-5 px-4 py-8 text-sm sm:px-6 md:grid-cols-3 lg:grid-cols-6">
+          {[[Sparkles, "Uma equipe de IA"], [Wallet, "Controle financeiro"], [CalendarClock, "Agenda organizada"], [FileText, "Documentos à mão"], [Smartphone, "Celular e computador"], [Lock, "Privacidade e controle"]].map(([Icon, t]) => {
+            const I = Icon as typeof Sparkles;
+            return <li key={t as string} className="flex items-center gap-2.5 text-fg"><I className="size-4 shrink-0 text-gold" aria-hidden />{t as string}</li>;
+          })}
+        </ul>
+      </section>
+
+      {/* 3. Dor → solução */}
+      <section className="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:py-28" aria-labelledby="carga">
+        <div className="max-w-3xl">
+          <Eyebrow>Por que existe</Eyebrow>
+          <h2 id="carga" className="landing-h2 mt-4">Você não precisa carregar tudo na cabeça.</h2>
+          <p className="mt-5 text-lg leading-relaxed text-muted">
+            Contas para pagar, compromissos para lembrar, gastos para acompanhar, documentos para achar, uma família para cuidar e, às vezes,
+            uma empresa para administrar. O App Assessor reúne isso em um só lugar e ajuda a organizar, acompanhar e executar.
+          </p>
+        </div>
+        <div className="mt-12 grid gap-px overflow-hidden rounded-2xl border border-border bg-border md:grid-cols-2">
+          <div className="bg-bg-elevated p-7">
+            <p className="text-sm font-semibold text-subtle">Antes</p>
+            <ul className="mt-4 space-y-3">{BEFORE.map((b) => <li key={b} className="text-muted line-through decoration-[#94a3b8]/60">{b}</li>)}</ul>
+          </div>
+          <div className="bg-surface p-7">
+            <p className="text-sm font-semibold text-gold">Com o App Assessor</p>
+            <ul className="mt-4 space-y-3">{AFTER.map((a) => <li key={a} className="flex items-center gap-2.5 text-fg"><CheckCircle2 className="size-4 shrink-0 text-success" aria-hidden />{a}</li>)}</ul>
+          </div>
+        </div>
+        <p className="mt-8 text-lg font-medium text-fg">Menos preocupação com a organização. Mais tempo para o que importa.</p>
+      </section>
+
+      {/* 4. WhatsApp — arquitetura do número único */}
+      <section id="whatsapp" className="border-y border-border bg-bg-elevated" aria-labelledby="wa-h">
+        <div className="mx-auto grid max-w-6xl gap-12 px-4 py-20 sm:px-6 lg:grid-cols-2 lg:py-28">
+          <div>
+            <Eyebrow>WhatsApp · {AVAILABILITY.validation}</Eyebrow>
+            <h2 id="wa-h" className="landing-h2 mt-4">Um assessor inteiro dentro do seu WhatsApp.</h2>
+            <p className="mt-5 text-lg leading-relaxed text-muted">Mande uma mensagem, um áudio ou uma foto. Sem aprender um sistema novo.</p>
+            <p className="mt-4 rounded-xl border border-border bg-surface p-4 text-sm text-muted">
+              O canal de produção do WhatsApp está em homologação. Até lá, use o assistente pelo painel; a conversa ao lado é uma simulação.
+            </p>
+          </div>
+          <ol className="space-y-5">
+            {[
+              ["Um número oficial para todos", "Você não conecta o seu WhatsApp por QR Code. Só manda mensagem para o número do App Assessor."],
+              ["Vínculo seguro em um toque", "O app abre o WhatsApp com um código de uso único. Enviar a mensagem comprova que o número é seu."],
+              ["Conversa só sua", "Cada pessoa é reconhecida pelo número vinculado e conversa apenas sobre os próprios dados."],
+              ["Tudo aparece no painel", "O que você registra pela conversa entra no financeiro, na agenda ou nas tarefas da sua conta."],
+              ["Ações sensíveis pedem o app", "Para operações sensíveis, um link de aprovação abre no app e exige o seu login."],
+            ].map(([t, d], i) => (
+              <li key={t} className="grid grid-cols-[2rem_1fr] gap-3">
+                <span className="mt-0.5 text-sm font-semibold tabular-nums text-gold">{i + 1}</span>
+                <div><p className="font-semibold text-fg">{t}</p><p className="mt-1 text-muted">{d}</p></div>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      {/* 5. Assessores — catálogo real */}
+      <section id="assessores" className="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:py-28" aria-labelledby="ag-h">
+        <div className="max-w-3xl">
+          <Eyebrow>Sua equipe</Eyebrow>
+          <h2 id="ag-h" className="landing-h2 mt-4">Você não precisa contratar uma equipe inteira.</h2>
+          <p className="mt-5 text-lg text-muted">Uma conversa → o App Assessor entende → chama o especialista certo → usa as ferramentas daquela área → devolve o resultado.</p>
+        </div>
+        <ul className="mt-12 grid gap-px overflow-hidden rounded-2xl border border-border bg-border sm:grid-cols-2 lg:grid-cols-3">
+          {agents.map((a) => (
+            <li key={a.key} className="bg-surface p-6">
+              <div className="flex items-center justify-between gap-2">
+                <p className="font-semibold text-fg">{a.name} <span className="font-normal text-subtle">· {a.title}</span></p>
+                <span className="rounded-full border border-border px-2 py-0.5 text-[11px] text-subtle">{AGENT_STATUS[a.status]}</span>
               </div>
-              <p className="ml-auto max-w-[85%] rounded-2xl rounded-br-sm bg-gold-soft px-4 py-2.5 text-fg">Marca reunião com o fornecedor amanhã às 10</p>
-              <div className="max-w-[90%] rounded-2xl rounded-bl-sm border border-border bg-bg-elevated px-4 py-3">
-                <p className="text-fg">⏸ Conflito com “Dentista” às 10:30. Confirma criar mesmo assim?</p>
-                <div className="mt-2 flex gap-2 text-xs">
-                  <span className="rounded-md bg-gold px-2 py-1 font-medium text-on-gold">Confirmar</span>
-                  <span className="rounded-md border border-border px-2 py-1 text-muted">Cancelar</span>
-                </div>
+              <p className="mt-2 text-sm leading-relaxed text-muted">{a.description}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {/* 6. Ecossistema — catálogo comercial com disponibilidade */}
+      <section className="landing-dark" aria-labelledby="eco-h">
+        <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:py-28">
+          <Eyebrow dark>Tudo num lugar</Eyebrow>
+          <h2 id="eco-h" className="landing-h2 mt-4 text-white">Tudo o que você precisa, com o status de cada coisa.</h2>
+          <p className="mt-5 max-w-2xl text-lg text-[#c9d6f2]">Mostramos o que já dá para usar e o que ainda depende de homologação com parceiros. Sem promessa antes da hora.</p>
+          <div className="mt-12 grid gap-10 md:grid-cols-2 lg:grid-cols-3">
+            {groups.map(({ g, items }) => (
+              <div key={g}>
+                <p className="text-sm font-semibold text-[#86efac]">{g}</p>
+                <ul className="mt-3 divide-y divide-white/10 border-y border-white/10">
+                  {items.map((f) => (
+                    <li key={f.id} className="py-3">
+                      <div className="flex items-baseline justify-between gap-3">
+                        <p className="font-medium text-white">{f.name}</p>
+                        <span className="shrink-0 text-[11px] text-[#9fb2d6]">{AVAILABILITY[f.status]}</span>
+                      </div>
+                      <p className="mt-1 text-sm text-[#c9d6f2]">{f.benefit}</p>
+                    </li>
+                  ))}
+                </ul>
               </div>
-            </div>
+            ))}
+          </div>
+          <Link href="/recursos" className="landing-cta-ghost mt-12">Ver todas as funcionalidades <ArrowRight className="size-4" /></Link>
+        </div>
+      </section>
+
+      {/* 7. Finanças, agenda e proatividade — demonstração real */}
+      <section className="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:py-28" aria-labelledby="dem-h">
+        <div className="grid gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
+          <div>
+            <Eyebrow>Entenda seu dinheiro</Eyebrow>
+            <h2 id="dem-h" className="landing-h2 mt-4">Não precisa imaginar. Experimente.</h2>
+            <p className="mt-5 text-lg leading-relaxed text-muted">
+              A demonstração usa o mesmo motor de cálculo do produto com dados fictícios: saldo projetado, despesas por categoria, cartões com
+              simulação de parcelas, metas e agenda com conflitos. Nada é gravado e nenhuma mensagem é enviada.
+            </p>
+            <ul className="mt-6 space-y-2 text-muted">
+              {["Quanto gastei este mês?", "Qual será o impacto de uma nova parcela?", "Quanto falta para minha meta?", "Quais contas vencem nesta semana?"].map((q) => (
+                <li key={q} className="flex gap-2.5"><MessageCircle className="mt-1 size-4 shrink-0 text-gold" aria-hidden />“{q}”</li>
+              ))}
+            </ul>
+            <Link href="/demo" className={buttonVariants({ size: "lg", className: "mt-8" })}>Abrir a demonstração <ArrowRight /></Link>
+          </div>
+          <figure className="rounded-2xl border border-border bg-surface p-5 shadow-card">
+            <figcaption className="mb-4 flex items-center justify-between text-xs text-subtle"><span>Briefing do dia · ilustrativo</span><BellRing className="size-4" aria-hidden /></figcaption>
+            <p className="text-lg font-semibold text-fg">Bom dia! Hoje você tem:</p>
+            <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+              {[[CalendarClock, "3 compromissos", "o primeiro às 9h"], [CheckCircle2, "2 tarefas prioritárias", "uma vence hoje"], [Wallet, "1 conta a vencer", "luz · hoje"], [Landmark, "1 meta para acompanhar", "Reserva · 62%"]].map(([Icon, t, d]) => {
+                const I = Icon as typeof Sparkles;
+                return (
+                  <li key={t as string} className="rounded-xl border border-border bg-bg-elevated p-4">
+                    <I className="size-4 text-gold" aria-hidden />
+                    <p className="mt-2 font-medium text-fg">{t as string}</p>
+                    <p className="text-sm text-muted">{d as string}</p>
+                  </li>
+                );
+              })}
+            </ul>
+            <p className="mt-4 text-xs text-subtle">Exemplo de briefing com dados fictícios. A entrega automática depende dos canais configurados.</p>
           </figure>
         </div>
       </section>
 
-      <section className="border-y border-border bg-bg-elevated" aria-labelledby="casos">
-        <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
-          <h2 id="casos" className="text-2xl font-semibold tracking-tight sm:text-3xl">Um assessor para cada parte da rotina</h2>
-          <p className="mt-2 max-w-2xl text-muted">Para pessoas, famílias e profissionais — com ferramentas e permissões por workspace.</p>
-          <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {useCases.map(({ icon: Icon, title, text }) => (
-              <article key={title} className="rounded-xl border border-border bg-surface p-5">
-                <Icon className="size-5 text-gold" aria-hidden />
-                <h3 className="mt-4 font-medium">{title}</h3>
-                <p className="mt-1.5 text-sm leading-relaxed text-muted">{text}</p>
-              </article>
-            ))}
+      {/* 8. Família e empresa */}
+      <section className="border-y border-border bg-bg-elevated" aria-label="Família e empresa">
+        <div className="mx-auto grid max-w-6xl px-4 sm:px-6 lg:grid-cols-2">
+          <div id="familia" className="py-16 lg:pr-12 lg:py-24">
+            <HomeIcon className="size-6 text-gold" aria-hidden />
+            <h2 className="landing-h3 mt-4">Uma família mais organizada começa aqui.</h2>
+            <p className="mt-4 text-muted">Despesas divididas, listas de compras, agenda e metas compartilhadas — com cada pessoa no próprio acesso e o que é pessoal continuando privado.</p>
+            <Link href="/planos" className={buttonVariants({ variant: "link", className: "mt-4 px-0" })}>Conhecer o plano Família <ArrowRight /></Link>
+          </div>
+          <div id="empresa" className="border-t border-border py-16 lg:border-l lg:border-t-0 lg:pl-12 lg:py-24">
+            <Briefcase className="size-6 text-gold" aria-hidden />
+            <h2 className="landing-h3 mt-4">Mais controle sobre o seu negócio.</h2>
+            <p className="mt-4 text-muted">Clientes e oportunidades, propostas, contas a pagar e receber, fornecedores e DRE gerencial, separados das finanças pessoais.</p>
+            <Link href="/planos" className={buttonVariants({ variant: "link", className: "mt-4 px-0" })}>Conhecer o App Assessor Business <ArrowRight /></Link>
           </div>
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-4 pt-20 sm:px-6" aria-labelledby="agentes">
-        <div className="grid gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
+      {/* 9. Para quem */}
+      <section id="para-quem" className="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:py-28" aria-labelledby="pq-h">
+        <Eyebrow>Para quem é</Eyebrow>
+        <h2 id="pq-h" className="landing-h2 mt-4">Feito para rotinas reais.</h2>
+        <ul className="mt-12 grid gap-6 sm:grid-cols-2">
+          {PROFILES.map(({ icon: Icon, title, text, href }) => (
+            <li key={title} className="flex gap-4">
+              <Icon className="mt-1 size-5 shrink-0 text-gold" aria-hidden />
+              <div><p className="font-semibold text-fg">{title}</p><p className="mt-1 text-muted">{text}</p>
+                <Link href={href} className="mt-2 inline-flex items-center gap-1 text-sm text-gold hover:underline">Ver o plano indicado <ArrowRight className="size-3.5" /></Link></div>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {/* 10. Dispositivos */}
+      <section id="dispositivos" className="border-y border-border bg-bg-elevated" aria-labelledby="dv-h">
+        <div className="mx-auto grid max-w-6xl gap-10 px-4 py-20 sm:px-6 lg:grid-cols-2">
           <div>
-            <Sparkles className="size-6 text-gold" aria-hidden />
-            <h2 id="agentes" className="mt-4 text-2xl font-semibold tracking-tight sm:text-3xl">Agentes especializados, uma conversa só</h2>
-            <p className="mt-3 text-muted">
-              Você fala com o Appassessor; ele encaminha o pedido ao agente certo, que só tem acesso às ferramentas da própria área. Contas oficiais
-              (saldos, parcelas, projeções) são feitas por um motor financeiro determinístico, não pela IA.
-            </p>
-            <Link href="/demo" className={buttonVariants({ variant: "link", className: "mt-4" })}>Experimentar na demonstração <ArrowRight /></Link>
+            <Eyebrow>Em todos os dispositivos</Eyebrow>
+            <h2 id="dv-h" className="landing-h2 mt-4">Seu assessor acompanha você.</h2>
+            <p className="mt-5 text-muted">Use pelo navegador no computador ou instale no celular como aplicativo (PWA), sem loja de aplicativos.</p>
+          </div>
+          <dl className="grid gap-4 sm:grid-cols-2">
+            <div className="rounded-xl border border-border bg-surface p-5"><dt className="font-semibold text-fg">iPhone</dt><dd className="mt-2 text-sm text-muted">Abra no Safari → Compartilhar → Adicionar à Tela de Início.</dd></div>
+            <div className="rounded-xl border border-border bg-surface p-5"><dt className="font-semibold text-fg">Android</dt><dd className="mt-2 text-sm text-muted">Abra no Chrome → menu → Instalar aplicativo.</dd></div>
+          </dl>
+        </div>
+      </section>
+
+      {/* 11. Segurança */}
+      <section className="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:py-28" aria-labelledby="sg-h">
+        <div className="grid gap-12 lg:grid-cols-[0.8fr_1.2fr]">
+          <div>
+            <Lock className="size-6 text-gold" aria-hidden />
+            <h2 id="sg-h" className="landing-h2 mt-4">Sua vida é pessoal. Seus dados também.</h2>
+            <p className="mt-5 text-muted">Organizar suas informações sem tirar de você o controle sobre elas.</p>
+            <Link href="/seguranca" className={buttonVariants({ variant: "link", className: "mt-4 px-0" })}>Como protegemos seus dados <ArrowRight /></Link>
           </div>
           <ul className="grid gap-3 sm:grid-cols-2">
-            {agents.map(([name, scope]) => (
-              <li key={name} className="rounded-lg border border-border bg-surface px-4 py-3">
-                <p className="text-sm font-medium">Agente {name}</p>
-                <p className="text-xs text-muted">{scope}</p>
-              </li>
-            ))}
+            {SECURITY.map((s) => <li key={s} className="flex gap-3 rounded-xl border border-border bg-surface p-4 text-sm text-muted"><CheckCircle2 className="mt-0.5 size-4 shrink-0 text-success" aria-hidden />{s}</li>)}
           </ul>
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-4 py-20 sm:px-6" aria-labelledby="principios">
-        <div className="grid gap-10 lg:grid-cols-2">
-          <div>
-            <ShieldCheck className="size-6 text-gold" aria-hidden />
-            <h2 id="principios" className="mt-4 text-2xl font-semibold tracking-tight sm:text-3xl">Ações com confirmação. Dados com isolamento.</h2>
-            <p className="mt-3 text-muted">
-              A IA interpreta o pedido; quem executa é o sistema, com validação, permissões por workspace e trilha de auditoria. Nada de transferências,
-              mensagens a terceiros ou exclusões críticas sem o seu “sim”.
-            </p>
-            <Link href="/seguranca" className={buttonVariants({ variant: "link", className: "mt-4" })}>Ver práticas de segurança <ArrowRight /></Link>
+      {/* 12. Planos — fonte: banco */}
+      <section className="landing-dark" aria-labelledby="pl-h">
+        <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:py-24">
+          <Eyebrow dark>Planos</Eyebrow>
+          <h2 id="pl-h" className="landing-h2 mt-4 text-white">Escolha a inteligência que combina com sua rotina.</h2>
+          <div className="mt-10"><Suspense fallback={<Skeleton className="h-40" />}><PlanPeek /></Suspense></div>
+          <p className="mt-6 text-sm text-[#9fb2d6]">Integrações listadas num plano seguem o status de homologação mostrado acima.</p>
+          <Link href="/planos" className="landing-cta mt-8">Comparar planos em detalhe <ArrowRight className="size-4" /></Link>
+        </div>
+      </section>
+
+      {/* 13. Perguntas */}
+      <section id="perguntas" className="mx-auto max-w-3xl px-4 py-20 sm:px-6 lg:py-28" aria-labelledby="faq-h">
+        <h2 id="faq-h" className="landing-h2">Perguntas frequentes</h2>
+        <div className="mt-8 divide-y divide-border border-y border-border">
+          {COMMERCIAL_FAQ.map(([q, a]) => (
+            <details key={q} className="group py-4">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-medium text-fg marker:hidden">
+                {q}<span aria-hidden className="text-gold transition-transform group-open:rotate-45">+</span>
+              </summary>
+              <p className="mt-3 text-muted">{a}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+
+      {/* 14. Fechamento */}
+      <section className="landing-dark relative overflow-hidden" aria-labelledby="fim-h">
+        <div aria-hidden className="landing-glow" />
+        <div className="relative mx-auto max-w-4xl px-4 py-24 text-center sm:px-6">
+          <BrandMark className="mx-auto size-12 text-white" />
+          <h2 id="fim-h" className="landing-h2 mt-6 text-white">Uma nova forma de organizar sua vida começa agora.</h2>
+          <p className="mx-auto mt-5 max-w-2xl text-lg text-[#c9d6f2]">Mais clareza nas finanças. Mais organização na rotina. Mais tempo para viver.</p>
+          <div className="mt-9 flex flex-wrap justify-center gap-3">
+            <Link href="/cadastro" className="landing-cta">Quero meu App Assessor <ArrowRight className="size-4" /></Link>
+            <Link href="/demo" className="landing-cta-ghost">Experimentar a demonstração</Link>
           </div>
-          <ul className="space-y-3 text-sm">
-            {[
-              "Isolamento por workspace com Row Level Security no banco",
-              "Tokens de integrações criptografados e revogáveis",
-              "Mensagens de WhatsApp aceitas só de números verificados; saldos ocultos no canal por padrão",
-              "Open Finance somente leitura, com consentimento revogável a qualquer momento",
-              "Transferências e pagamentos nunca executados pela IA",
-              "Exportação e exclusão de dados conforme a LGPD",
-              "Limites de uso e custo para evitar surpresas",
-            ].map((t) => (
-              <li key={t} className="flex gap-3 rounded-lg border border-border bg-surface px-4 py-3">
-                <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-success" aria-hidden />
-                <span className="text-muted">{t}</span>
-              </li>
-            ))}
-          </ul>
         </div>
       </section>
-
-      <section className="mx-auto max-w-6xl px-4 pb-24 sm:px-6">
-        <div className="rounded-2xl border border-gold/30 bg-gradient-to-br from-gold-soft to-transparent px-6 py-12 text-center sm:px-12">
-          <h2 className="text-balance text-2xl font-semibold tracking-tight sm:text-3xl">Comece pelo essencial. Evolua no seu ritmo.</h2>
-          <p className="mx-auto mt-3 max-w-xl text-muted">Crie sua conta, escolha o workspace e conecte apenas as integrações que fizerem sentido.</p>
-          <Link href="/cadastro" className={buttonVariants({ size: "lg", className: "mt-7" })}>Criar conta</Link>
-        </div>
-      </section>
-    </>
+    </div>
   );
 }

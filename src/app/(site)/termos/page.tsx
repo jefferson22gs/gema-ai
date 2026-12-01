@@ -10,7 +10,7 @@ export default function Termos() {
       <Alert tone="warning" title="Documento em revisão">Minuta técnica a ser revisada por assessoria jurídica antes do lançamento comercial.</Alert>
       <section>
         <h2>O serviço</h2>
-        <p>O Appassessor é uma ferramenta de organização pessoal e profissional assistida por IA. Não presta consultoria financeira, jurídica ou contábil regulamentada.</p>
+        <p>O App Assessor é uma ferramenta de organização pessoal e profissional assistida por IA. Não presta consultoria financeira, jurídica ou contábil regulamentada.</p>
       </section>
       <section>
         <h2>Responsabilidades do usuário</h2>

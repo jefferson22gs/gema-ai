@@ -2,6 +2,32 @@
 
 ## [Não lançado]
 
+### Nova página inicial (V6, em andamento)
+- Página inicial redesenhada: abertura com prévia de conversa por abas (identificada como demonstração ilustrativa),
+  antes e depois, como funciona o WhatsApp de número único, os assessores, todas as funcionalidades com o status de
+  cada uma (Beta ou Em homologação), briefing de exemplo, família e empresa, instalação no celular, segurança,
+  planos com os valores vigentes e 30 perguntas frequentes.
+- Novo cabeçalho com menu no celular e rodapé institucional. Nada é anunciado como disponível antes de estar homologado.
+- Super Admin: conectar, desconectar o número central e revogar vínculos agora exige o perfil de super administrador.
+
+### Revisão local das aprovações V5 (em implementação)
+- Aprovação pelo app exige contexto de painel; a opção interna `viaApp` não basta se a origem for WhatsApp.
+- O resumo do link respeita RLS, vínculo atual e workspace ativo; vínculo revogado não permite consultar nem consumir.
+- A exigência de aprovação no app nasce junto com a operação, sem janela entre duas transações.
+- Regressões cobrem tentativas indevidas e dois cliques simultâneos. Revisão independente interrompida pela API;
+  este lote ainda não foi publicado e não representa homologação completa da V5.
+
+### App Assessor: número único no WhatsApp e aprovação segura
+- Nome oficial **App Assessor**, slogan "Seu assessor pessoal, financeiro e empresarial, sempre com você."
+- Um único número de WhatsApp atende todos os assinantes. Vínculo em 1 clique: o app abre o WhatsApp com a mensagem
+  e o código prontos; é só enviar. Depois, boas-vindas com exemplos e um menu com 15 opções ("menu" a qualquer hora).
+- Quem ainda não tem conta e manda mensagem recebe uma orientação de cadastro (no máximo 1 vez por dia), sem dado.
+- Operações sensíveis pedidas no WhatsApp (ex.: salvar contato, excluir categoria) chegam com um link de aprovação:
+  abre no app, exige login, vale 15 minutos e uma vez só. Responder "sim" no WhatsApp não aprova essas operações.
+- Categorias próprias: crie, renomeie e exclua pela conversa (excluir move os lançamentos para "Outros").
+- Super Admin: central do WhatsApp (status, conexão do número, clientes vinculados, filas, segurança) e Central de
+  Integrações com teste de conexão — sem exibir conversas nem chaves.
+
 ### Correções de confiabilidade e privacidade (revisão HML-02)
 - Webhooks do WhatsApp, Resend e Open Finance: o registro de "já recebido" e o efeito agora gravam juntos. Uma
   falha no meio não faz mais o evento ser descartado como repetido na reentrega.
@@ -15,8 +41,8 @@
 - Com um atendente na conversa, responder "sim" no WhatsApp não aprova mais uma ação pendente da IA.
 - Um documento não pode mais apontar para o arquivo de outra pessoa no armazenamento.
 
-### Rebranding: Appassessor
-- O produto passa a se chamar **Appassessor** — *Sua vida. Sua inteligência. Tudo conectado.* (appassessor.com.br,
+### Rebranding: App Assessor
+- O produto passa a se chamar **App Assessor** — *Sua vida. Sua inteligência. Tudo conectado.* (appassessor.com.br,
   desenvolvido pela Código Base). Logotipo e ícones oficiais do kit, paleta navy/azul/verde, tipografia Inter.
 - Atualizados: site, login e cadastro, painel, Super Admin, assistente, mensagens do WhatsApp, PWA e ícones,
   e-mails, relatórios em PDF, SEO e imagem de compartilhamento, termos, privacidade, telas de erro, 404 e carregamento.
@@ -29,7 +55,7 @@
 - Cobranças (`/app/cobrancas`): gerar PIX ou boleto para um título a receber da empresa, com confirmação explícita;
   valor e cliente vêm do título (não podem ser alterados no pedido). A baixa só acontece quando o Asaas confirma o
   pagamento, sem duplicar; estorno reabre o título. O Asaas não envia nada ao seu cliente automaticamente.
-- Assinatura do Appassessor pelo Asaas: checkout, troca de plano que só vale após o pagamento do novo valor.
+- Assinatura do App Assessor pelo Asaas: checkout, troca de plano que só vale após o pagamento do novo valor.
 - Tudo pronto em contrato; uso real depende da conta Asaas (BLK-06).
 
 ### Gmail e Google Drive

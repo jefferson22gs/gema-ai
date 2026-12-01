@@ -16,9 +16,24 @@ entrada em `BLOCKERS.md`, e o trabalho segue.
 9. Demais P1/P2 conforme backlog.
 
 ## Próxima tarefa executável
-**Rebranding Appassessor** aplicado (30/11/2026): marca, paleta, Inter, logos/ícones oficiais, PWA, e-mails, PDF, SEO/OG, 404/erro/loading; pipeline 697 vitest + 52 E2E; revisão visual em `docs/screenshots/brand/`. Detalhes: `docs/BRAND.md`. Pendente de autorização: domínio na Vercel, DNS Cloudflare/Resend, remote GitHub Locakar, migrations no Supabase novo. Em seguida: defeitos HML-02 #3–#9.
+**Estado (30/11/2026, noite):** produção ativa em https://appassessor.com.br (Vercel + Supabase, SSL, cron 5 min via pg_cron).
+V5 entregue em código e testes: nome App Assessor (BRAND-02), número único com vínculo em 1 clique, menu e orientação a
+desconhecidos (WA-10), aprovação por nível com link autenticado (WA-11), central do WhatsApp (ADM-WA) e de integrações
+(ADM-INT), categorias próprias (FIN-15). WA-11, ADM-WA e ADM-INT permanecem **Em implementação**, não concluídas.
+Revisão independente interrompida por limite da API (sem parecer). Revisão local das aprovações reproduziu e corrigiu
+quatro falhas: viaApp aceitando contexto WhatsApp, workspace ignorado, membro revogado lendo resumo e proteção gravada
+em transação separada da operação. Regressões em `tests/db/approval-boundaries.test.ts`; 89 testes dirigidos passaram.
+Pipeline completo atualizado em execução; o anterior passou com 756 Vitest e 52 E2E, antes dessas correções.
 
-**HML-02 #3–#9 corrigidos** (30/11/2026) com prova vermelho/verde por item. **Segunda revisão independente sem bloqueador** (médios corrigidos; baixos em HML-04). **Supabase Appassessor migrado** (44 migrations, RLS em 109 tabelas, advisor sem erro; grants de anon endurecidos). **Próxima ação, depende do usuário:** `DATABASE_URL` do projeto novo; token Cloudflare válido + zona `appassessor.com.br`; PAT GitHub com Contents:write no repo Locakar; chave Resend nova (ver BLOCKERS). Com isso: push, projeto Vercel com envs, DNS e deploy. Executável sem ninguém: segunda revisão independente (falhou por limite de API), OPS-01, DRV-02, MAIL-02.
+**Próximas executáveis sem credencial (ordem):**
+1. Fechar WA-11: resultado auditado/notificado ao WhatsApp, retorno ao link após login e testes E2E autenticados; revisar permissões granulares das ações administrativas. Revisão independente continua pendente (não repetir chamadas enquanto houver limite da API).
+2. Lacunas da matriz: gráficos salvos (F10), XLSX pelo WhatsApp, avisar participantes ao remarcar (A6), linha do tempo (O6).
+3. Realtime do painel para refletir operações do WhatsApp (V5 §7) — hoje reflete no próximo carregamento.
+4. Teste de carga controlado da fila (V5 §8), sem prometer capacidade.
+5. HML-04 (achados baixos).
+
+**Bloqueado por terceiros (ver BLOCKERS):** chave Resend (e-mail de cadastro/senha), PAT GitHub com escrita no repo Locakar,
+token Cloudflare com permissão na zona, instância/número do WhatsApp (decisão de onde hospedar), Google OAuth, Pluggy, Asaas.
 
 ### Registro histórico anterior (não representa a fila atual)
 **WA-06** concluída (CSV/OFX pelo canal com prévia no painel); XLSX fica como melhoria. Em paralelo: PAY-01/SAAS-02 e MAIL-01/DRV-01 por agentes. RLS antes do Storage, limpeza em falha, concorrência e isolamento

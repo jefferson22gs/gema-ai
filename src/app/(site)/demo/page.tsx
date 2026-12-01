@@ -10,7 +10,7 @@ import { localDateString } from "@/lib/time";
 
 export const metadata: Metadata = {
   title: "Demonstração",
-  description: "Explore o Appassessor com dados fictícios: finanças, cartões, metas, agenda e assistente — sem criar conta.",
+  description: "Explore o App Assessor com dados fictícios: finanças, cartões, metas, agenda e assistente — sem criar conta.",
   alternates: { canonical: "/demo" },
 };
 
@@ -24,7 +24,7 @@ export default function Demo() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
       <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-gold"><FlaskConical className="size-4" aria-hidden />Demonstração</p>
-      <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">Veja o Appassessor funcionando</h1>
+      <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">Veja o App Assessor funcionando</h1>
       <p className="mt-3 max-w-2xl text-muted">Navegue pelos módulos com o cenário de {DEMO_PERSONA}. Os cálculos usam o mesmo motor do produto.</p>
       <div className="mt-6">
         <Alert tone="warning" title="Dados fictícios">

@@ -4,6 +4,7 @@ import type { AiModel } from "../ai/model";
 import { handleUserMessage, type IncomingUserMessage } from "../ai/orchestrator";
 import type { GoogleGateway } from "../integrations/google/types";
 import { logWebhook, logWebhookInTransaction, markWebhook } from "../webhooks/log";
+import { acceptsInbound } from './routing';
 import { consumeLinkCode, extractLinkCode, type InboundLinkResult } from "./verification";
 import { enqueue } from "../jobs/queue";
 import { isEntitled } from "../billing/plans";
@@ -97,6 +98,8 @@ const MAX_CLOCK_SKEW_MS = 5 * 60_000;
 
 export async function acceptWebhook(deps: Pick<IngestDeps, "db" | "provider">, rawBody: string, headers: Headers): Promise<{ status: "rejected" | "ignored" | "duplicate" | "queued"; queued: number }> {
   const received = await deps.provider.receive(rawBody, headers);
+  // Só o motor escolhido pode gerar respostas; recibos de envios antigos continuam válidos.
+  if (received.verified && !acceptsInbound(deps.provider.name)) received.events = [];
   if (!received.verified) {
     await logWebhook(deps.db, { provider: deps.provider.name, providerEventId: null, signatureValid: false, status: "rejected", reason: received.reason });
     return { status: "rejected", queued: 0 };
@@ -128,6 +131,7 @@ export async function acceptWebhook(deps: Pick<IngestDeps, "db" | "provider">, r
 
 /** Processa um evento já verificado (worker da fila ou modo síncrono) e responde pelo canal. */
 export async function processInboundEvent(deps: IngestDeps, event: InboundMessage): Promise<IngestOutcome["replies"][number] | null> {
+  if (!acceptsInbound(deps.provider.name) || event.provider !== deps.provider.name) return null;
   const reply = await handleInbound(deps, event);
   if (!reply) return null;
   const sent = reply.confirm
@@ -147,6 +151,7 @@ export async function processInboundEvent(deps: IngestDeps, event: InboundMessag
 
 /** Reenvio da resposta já gerada (job `whatsapp.reply`). Falha lança erro ⇒ a fila aplica backoff e dead-letter. */
 export async function sendQueuedReply(provider: MessagingProvider, payload: { to: string; text: string; confirm: boolean }): Promise<void> {
+  if (!acceptsInbound(provider.name)) return;
   const sent = payload.confirm
     ? await provider.sendInteractiveIfSupported(payload.to, payload.text, CONFIRM_BUTTONS)
     : await provider.sendText(payload.to, payload.text);
@@ -159,6 +164,8 @@ async function verifyAndLog(
   headers: Headers,
 ): Promise<{ status: "rejected" | "ignored" | "duplicate"; reason?: string } | { status: "accepted"; events: InboundMessage[]; logId: number | null; reason?: string }> {
   const received = await deps.provider.receive(rawBody, headers);
+  // Só o motor escolhido pode gerar respostas; recibos de envios antigos continuam válidos.
+  if (received.verified && !acceptsInbound(deps.provider.name)) received.events = [];
   if (!received.verified) {
     await logWebhook(deps.db, { provider: deps.provider.name, providerEventId: null, signatureValid: false, status: "rejected", reason: received.reason });
     return { status: "rejected", reason: received.reason };

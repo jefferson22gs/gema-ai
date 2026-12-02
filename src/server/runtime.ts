@@ -65,7 +65,15 @@ export function whaileysProvider(): WhaileysProvider | null {
  * Cada número verificado fica vinculado ao provedor que enviou o código (channel_accounts.provider).
  */
 export function primaryWhatsApp(): MessagingProvider | null {
-  return metaProvider() ?? whaileysProvider() ?? evolutionProvider();
+  // Códigos de vínculo e saída precisam usar o mesmo motor do número pareado.
+  // Com escolha explícita, não emita códigos em outro provedor se faltarem credenciais.
+  switch (process.env.WHATSAPP_PRIMARY_PROVIDER?.trim()) {
+    case 'evolution': return evolutionProvider();
+    case 'baileys_whaileys': return whaileysProvider();
+    case 'meta_cloud': return metaProvider();
+    case undefined: case '': return metaProvider() ?? whaileysProvider() ?? evolutionProvider();
+    default: return null;
+  }
 }
 
 export function aiModel() {

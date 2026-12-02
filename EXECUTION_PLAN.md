@@ -29,6 +29,8 @@ Pipeline completo atualizado em execução; o anterior passou com 756 Vitest e 5
 
 **02/12/2026:** Owner Control Center (ADM-V7) implementado e testado; pendências externas em docs/admin/PRODUCTION_CHECKLIST.md (WhatsApp sem pareamento — motor da VM não gera QR; Resend sem domínio verificado; segredo do webhook Pluggy; Asaas). Revisão independente do V7 não concluída (limite da API).
 
+**02/12/2026 — WhatsApp/Mercado Pago:** Evolution `appassessor` é o motor principal configurado; sessão aguarda pareamento. Roteamento impede respostas e vínculos de outro motor. Mercado Pago está implementado apenas para homologação isolada; Asaas segue vigente.
+
 **Próximas executáveis sem credencial (ordem):**
 1. Fechar WA-11: resultado auditado/notificado ao WhatsApp, retorno ao link após login e testes E2E autenticados; revisar permissões granulares das ações administrativas. Revisão independente continua pendente (não repetir chamadas enquanto houver limite da API).
 2. Lacunas da matriz: gráficos salvos (F10), XLSX pelo WhatsApp, avisar participantes ao remarcar (A6), linha do tempo (O6).

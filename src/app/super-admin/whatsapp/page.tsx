@@ -8,7 +8,7 @@ import { formatDateTime } from "@/lib/time";
 import { auditAdminView } from "@/server/admin/queries";
 import { linkedClients, whatsappOverview, whatsappSecurityEvents } from "@/server/admin/whatsapp-central";
 import { listDeadJobs } from "@/server/admin/control";
-import { metaProvider, whaileysProvider } from "@/server/runtime";
+import { metaProvider, primaryWhatsApp, whaileysProvider } from "@/server/runtime";
 import { unknownSenderReply } from "@/server/messaging/ingest";
 import { requireAdminPermission } from "@/server/session";
 import { connectCentralAction, disconnectCentralAction, revokeChannelAction } from "./actions";
@@ -56,7 +56,7 @@ export default async function WhatsAppCentral({ searchParams }: PageProps<"/supe
 }
 
 async function Overview({ providers }: { providers: string[] }) {
-  const [o, health] = await Promise.all([whatsappOverview(db, providers), whaileysProvider()?.health() ?? metaProvider()?.health()]);
+  const [o, health] = await Promise.all([whatsappOverview(db, providers), primaryWhatsApp()?.health()]);
   return (
     <>
       <div data-tour="wa-overview" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -79,6 +79,14 @@ async function Overview({ providers }: { providers: string[] }) {
 }
 
 async function Connection() {
+  if (primaryWhatsApp()?.name === "evolution") {
+    const health = await primaryWhatsApp()?.health();
+    return (
+      <Alert tone={health?.status === "connected" ? "success" : "warning"} title={`Evolution: ${health?.status === "connected" ? "conectado" : "aguardando pareamento"}`}>
+        Este número é administrado no host Evolution. O QR não é armazenado nem exibido no painel.
+      </Alert>
+    );
+  }
   const wh = whaileysProvider();
   if (!wh) {
     return (

@@ -12,6 +12,8 @@ import { auditAdminView } from "@/server/admin/queries";
 import { listPublicPlans } from "@/server/billing/plans";
 import { requireAdminPermission } from "@/server/session";
 import { priceAction } from "../occ-actions";
+import { mpSandbox } from "@/server/billing/mercadopago";
+import { startMpTest } from "./mp-action";
 
 export const metadata: Metadata = { title: "Assinaturas" };
 const TABS: [SubTab, string][] = [["ativas", "Ativas"], ["testes", "Períodos de teste"], ["pagamentos", "Pagamentos"], ["inadimplencia", "Inadimplência"], ["cortesias", "Cortesias"], ["cancelamentos", "Cancelamentos"]];
@@ -34,6 +36,13 @@ async function Content({ tab }: { tab: SubTab }) {
         <Kpi label="MRR" value={formatCents(Number(v.summary.mrr))} help="Preço mensal × assinaturas ativas." />
       </div>
 
+      {s.adminRole === 'super_admin' ? <Section title="Mercado Pago · homologação" description="Teste isolado do Asaas. Não libera acesso pago nem recebe dinheiro real.">
+        {mpSandbox() ? <form action={startMpTest} className="grid gap-3">
+          <label>E-mail do comprador de teste <input name="payer" type="email" required className="rounded border border-border bg-bg p-2" /></label>
+          <label><input name="confirm" type="checkbox" required /> Confirmo a abertura de uma assinatura mensal de teste pelo preço vigente do plano.</label>
+          <button className="justify-self-start rounded bg-gold px-3 py-2 text-on-gold">Abrir checkout de teste</button>
+        </form> : <p>Não configurado. Cadastre as credenciais de teste no servidor para habilitar.</p>}
+      </Section> : null}
       <TabNav tour="subs-tabs" tabs={TABS} current={tab} base="/super-admin/assinaturas" />
       {tab === "pagamentos" ? (
         <Section tour="subs-table" title="Pagamentos de assinatura" description="Fonte: operações registradas pelo Asaas (sandbox até a homologação).">

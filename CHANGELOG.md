@@ -2,6 +2,10 @@
 
 ## [Não lançado]
 
+### WhatsApp central e Mercado Pago (homologação)
+- Evolution `appassessor` configurada como motor principal em produção; respostas, vínculos e reenvios só usam o motor escolhido.
+- Mercado Pago em sandbox isolado: checkout hospedado, webhook autenticado e reconciliação consultando o provedor. O Asaas continua sendo a cobrança vigente.
+
 ### Owner Control Center (novo Super Admin)
 - Menu lateral em 8 categorias (visão executiva, clientes e comercial, comunicação, IA, integrações, marketing,
   infraestrutura, administração), recolhível, com favoritos, busca Ctrl+K e versão para celular. Fim do menu horizontal.

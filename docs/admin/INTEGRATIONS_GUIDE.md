@@ -1,5 +1,7 @@
 # Guia de integrações
 
+**Liga/desliga (02/12/2026):** cada integração tem uma chave na Central de Integrações; o motor do WhatsApp, o número público e o e-mail principal são escolhidos no painel, sem deploy. Credenciais continuam no servidor.
+
 Chaves ficam **somente** nas variáveis de ambiente do servidor (Vercel → Settings → Environment Variables). O painel
 mostra situação, teste somente leitura e instruções; nunca exibe nem guarda segredo. Depois de alterar variável,
 republique e use “Testar conexões agora” em Integrações.

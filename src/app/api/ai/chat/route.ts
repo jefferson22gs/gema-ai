@@ -4,6 +4,7 @@ import { cancelExecution, confirmExecution } from "@/server/ai/executor";
 import { MAX_TEXT_CHARS, handleUserMessage } from "@/server/ai/orchestrator";
 import { clientIp, errorResponse, json, rateLimit, sameOrigin } from "@/server/http";
 import { aiModel, aiModelFactory, googleGateway } from "@/server/runtime";
+import { gated, gatedFactory, gatedModel } from "@/server/admin/switches";
 import { actorContext, getSession } from "@/server/session";
 
 const body = z.discriminatedUnion("action", [
@@ -29,14 +30,14 @@ export async function POST(req: Request) {
   if (!parsed.success) return json({ error: "Requisição inválida." }, 400);
 
   const ctx = actorContext(session);
-  const google = googleGateway();
+  const google = await gated("google", googleGateway());
   try {
     const input = parsed.data;
     if (input.action === "confirm") return json({ outcome: await confirmExecution({ db, ctx, google }, input.executionId) });
     if (input.action === "cancel") return json({ cancelled: await cancelExecution({ db, ctx, google }, input.executionId) });
     if (!input.text?.trim() && !input.media) return json({ error: "Mensagem vazia." }, 400);
     const result = await handleUserMessage(
-      { db, ctx, model: aiModel(), modelFactory: aiModelFactory(), google, assistantName: session.profile.assistant_name },
+      { db, ctx, model: await gatedModel(aiModel()), modelFactory: await gatedFactory(aiModelFactory()), google, assistantName: session.profile.assistant_name },
       { text: input.text, media: input.media, provider: "dashboard", providerMessageId: `${session.userId}:${input.clientMessageId}`, conversationId: input.conversationId },
     );
     return json(result);

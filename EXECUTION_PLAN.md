@@ -16,6 +16,9 @@ entrada em `BLOCKERS.md`, e o trabalho segue.
 9. Demais P1/P2 conforme backlog.
 
 ## Próxima tarefa executável
+
+Controles de integração (02/12): validar pareamento físico do chip pelo Owner e entrega do Resend com destinatário autorizado; não ativar cobrança real.
+
 **Estado (30/11/2026, noite):** produção ativa em https://appassessor.com.br (Vercel + Supabase, SSL, cron 5 min via pg_cron).
 V5 entregue em código e testes: nome App Assessor (BRAND-02), número único com vínculo em 1 clique, menu e orientação a
 desconhecidos (WA-10), aprovação por nível com link autenticado (WA-11), central do WhatsApp (ADM-WA) e de integrações

@@ -203,4 +203,39 @@ export class EvolutionProvider implements MessagingProvider {
   async disconnect(): Promise<void> {
     await this.call("DELETE", "/instance/logout");
   }
+
+  /**
+   * Sessão do número central para o Super Admin: estado e, quando a sessão não está aberta, o QR (data URL) ou o
+   * código de pareamento. O QR vence em ~40 s e é devolvido só para exibição imediata — nunca persistido nem logado.
+   * Usa apenas o token DESTA instância (a Evolution recusa o token em outras instâncias).
+   */
+  async session(): Promise<{ state: string; me: string | null; qr: string | null; pairingCode: string | null }> {
+    const { status, json } = await this.call("GET", "/instance/connectionState");
+    if (status >= 300) throw new Error(`HTTP ${status}`);
+    const state = (json.instance as { state?: string } | undefined)?.state ?? (json.state as string | undefined) ?? "desconhecido";
+    return { state, me: null, qr: null, pairingCode: null };
+  }
+
+  /** Gera QR (ou código de 8 dígitos com telefone) para parear o número central. */
+  async connect(phoneDigits?: string): Promise<{ qr: string | null; pairingCode: string | null }> {
+    const q = phoneDigits && /^\d{10,15}$/.test(phoneDigits) ? `?number=${phoneDigits}` : "";
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 15_000);
+    try {
+      const res = await this.fetchImpl(`${this.url("/instance/connect")}${q}`, { method: "GET", headers: { apikey: this.cfg.instanceToken }, signal: controller.signal });
+      if (res.status >= 300) throw new Error(`HTTP ${res.status}`);
+      const json = (await res.json().catch(() => ({}))) as { base64?: string; pairingCode?: string; qrcode?: { base64?: string; pairingCode?: string } };
+      const qr = json.base64 ?? json.qrcode?.base64 ?? null;
+      const pairingCode = json.pairingCode ?? json.qrcode?.pairingCode ?? null;
+      return { qr: typeof qr === "string" && qr.startsWith("data:image/") ? qr : null, pairingCode: typeof pairingCode === "string" ? pairingCode : null };
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  /** Reinicia apenas a sessão desta instância (não afeta outras instâncias do mesmo servidor). */
+  async restart(): Promise<void> {
+    const { status } = await this.call("POST", "/instance/restart");
+    if (status >= 300) throw new Error(`HTTP ${status}`);
+  }
 }

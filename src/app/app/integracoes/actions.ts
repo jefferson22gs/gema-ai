@@ -8,7 +8,8 @@ import { rateLimit } from "@/server/http";
 import { revokeGoogle } from "@/server/integrations/google/oauth";
 import { syncGoogleCalendar } from "@/server/integrations/google/sync";
 import { confirmPhoneVerification, createLinkCode, startPhoneVerification, unlinkChannel } from "@/server/messaging/verification";
-import { documentStorage, googleConfig, primaryWhatsApp } from "@/server/runtime";
+import { documentStorage, googleConfig, primaryWhatsAppFresh } from "@/server/runtime";
+import { cachedSetting } from "@/server/admin/settings";
 import { actorContext, requireSession } from "@/server/session";
 import { confirmBillSuggestion, dismissBillSuggestion, scanGmailForBills } from "@/server/services/gmail-bills";
 import { importDriveFile } from "@/server/services/drive-import";
@@ -17,7 +18,7 @@ import type { ActionState } from "../actions";
 
 export async function startWhatsAppVerification(_: ActionState, form: FormData): Promise<ActionState> {
   const s = await requireSession();
-  const provider = primaryWhatsApp();
+  const provider = await primaryWhatsAppFresh();
   if (!provider) return { error: "Canal WhatsApp não configurado nesta instalação." };
   if (!(await rateLimit(`wa-verify:${s.userId}`, 3, 3600))) return { error: "Limite de envios de código atingido. Tente mais tarde." };
   try {
@@ -30,7 +31,7 @@ export async function startWhatsAppVerification(_: ActionState, form: FormData):
 
 export async function confirmWhatsAppVerification(_: ActionState, form: FormData): Promise<ActionState> {
   const s = await requireSession();
-  const provider = primaryWhatsApp();
+  const provider = await primaryWhatsAppFresh();
   if (!provider) return { error: "Canal WhatsApp não configurado." };
   const code = z.string().regex(/^\d{6}$/).safeParse(String(form.get("code") ?? "").trim());
   if (!code.success) return { error: "Informe o código de 6 dígitos." };
@@ -50,11 +51,11 @@ export async function revokeWhatsApp(form: FormData) {
 /** Gera código de vinculação inbound (mostrado uma única vez ao usuário autenticado). */
 export async function createWhatsAppLinkCode(): Promise<{ code?: string; expiresAt?: string; number?: string | null; error?: string }> {
   const s = await requireSession();
-  const provider = primaryWhatsApp();
+  const provider = await primaryWhatsAppFresh();
   if (!provider) return { error: "Canal WhatsApp não configurado nesta instalação." };
   if (!(await rateLimit(`wa-link:${s.userId}`, 5, 3600))) return { error: "Limite de códigos atingido. Tente em 1 hora." };
   const r = await createLinkCode(db, s.userId, s.workspace.id, provider.name);
-  return { code: r.code, expiresAt: r.expiresAt.toISOString(), number: process.env.NEXT_PUBLIC_WHATSAPP_NUMBER?.trim() || null };
+  return { code: r.code, expiresAt: r.expiresAt.toISOString(), number: cachedSetting("whatsapp.public_number") || process.env.NEXT_PUBLIC_WHATSAPP_NUMBER?.trim() || null };
 }
 
 export async function updateWhatsAppPrivacy(form: FormData) {

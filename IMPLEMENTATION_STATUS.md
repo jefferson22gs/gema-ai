@@ -106,6 +106,9 @@
 | INS-01 | Insights | Feed de insights persistido (origem, cálculo, confiança, dispensar/criar tarefa) | P1 | FIN-08 | Insight com origem rastreável; testes | Testada | tests/unit/insight-generators.test.ts (6), tests/db/insights.test.ts (12: dedupe por período, origem/fórmula/entradas guardadas, confiança por base de dados, dispensar e criar tarefa, só o titular vê, cliente só altera status); /app/insights; job insights.schedule diário | — | — |
 
 ## Fase 9 — Comercial
+
+ADM-INT-02 · Testada localmente: controles operacionais, motor principal, pareamento por ação explícita do Owner. Não equivale a homologação dos provedores.
+
 | ID | Módulo | Descrição | Pri | Dep | Critério | Status | Evidência / Teste | Commit | Bloqueio |
 |---|---|---|---|---|---|---|---|---|---|
 | SAAS-01 | Planos | Planos editáveis no Super Admin (preço não fixo no código), entitlements por módulo, cupons, add-ons | P0 | — | Plano criado no admin aparece em /planos; limites aplicados | Testada | tests/db/saas-plans.test.ts (11), whatsapp-linking (entitlement); /super-admin/planos edita preço/limites/recursos/cupons; /planos lê do banco | — | — |

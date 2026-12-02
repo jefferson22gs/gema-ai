@@ -7,7 +7,7 @@ import { db } from "@/lib/db";
 import { isConfigured } from "@/lib/env";
 import { formatDateTime } from "@/lib/time";
 import { maskPii } from "@/lib/utils";
-import { primaryWhatsApp } from "@/server/runtime";
+import { primaryWhatsAppFresh } from "@/server/runtime";
 import { requireSession } from "@/server/session";
 import { confirmWhatsAppVerification, disconnectGoogle, revokeWhatsApp, startWhatsAppVerification, syncGoogleNow, updateWhatsAppPrivacy } from "./actions";
 import { WhatsAppLinkCode } from "@/components/app/whatsapp-link";
@@ -38,7 +38,7 @@ async function Integrations({ searchParams }: { searchParams: PageProps<"/app/in
     bills: await listBillSuggestions({ q, ctx: actorContext(s) }),
   }));
   const googleReady = isConfigured("google");
-  const wa = primaryWhatsApp();
+  const wa = await primaryWhatsAppFresh();
   const statusOf = (provider: string): Status => (googleReady ? integrations.find((i) => i.provider === provider)?.status ?? "revoked" : "not_configured");
   const verified = channels.find((c) => c.status === "verified");
   const pendingCode = channels.find((c) => c.status === "pending_verification");

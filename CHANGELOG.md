@@ -2,6 +2,14 @@
 
 ## [Não lançado]
 
+### Super Admin controla todas as integrações
+- Liga e desliga cada integração (Gemini, Google, Resend, Brevo, Asaas, Mercado Pago, Pluggy, Evolution, Whaileys,
+  Meta) direto na Central de Integrações, com efeito real em até 30 segundos e sem deploy. Desligar não apaga dados nem
+  credenciais; pagamentos já em andamento continuam sendo confirmados.
+- WhatsApp → Conexão mostra Evolution e Whaileys lado a lado: escolher o motor principal, gerar QR ou código de 8
+  dígitos, reiniciar só aquela sessão, ligar/desligar e desconectar (com confirmação). Tudo auditado.
+- Configurações da plataforma pelo painel: número público do WhatsApp e provedor principal de e-mail.
+
 ### WhatsApp central e Mercado Pago (homologação)
 - Evolution `appassessor` configurada como motor principal em produção; respostas, vínculos e reenvios só usam o motor escolhido.
 - Mercado Pago em sandbox isolado: checkout hospedado, webhook autenticado e reconciliação consultando o provedor. O Asaas continua sendo a cobrança vigente.

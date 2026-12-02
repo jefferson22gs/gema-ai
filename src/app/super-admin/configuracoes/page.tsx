@@ -12,7 +12,7 @@ import { activateVersionAction, toggleFlagAction } from "./actions";
  * Flags cadastradas que ainda não controlam nada no código (não há adaptador para desligar). Mostradas como
  * "sem efeito" para o administrador não achar que desligou algo. Ao ligar o controle no código, remover daqui.
  */
-const FLAGS_WITHOUT_EFFECT = new Set(["integration.google", "integration.agendafacil365", "integration.belvo"]);
+const FLAGS_WITHOUT_EFFECT = new Set(["integration.agendafacil365", "integration.belvo"]);
 
 export default async function Configuracoes() {
   const s = await requireAdminPermission("settings.manage");

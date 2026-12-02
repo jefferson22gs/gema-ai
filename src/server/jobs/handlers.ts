@@ -9,6 +9,7 @@ import { aiModel, aiModelFactory, bankProvider, documentStorage, evolutionProvid
 import { enqueue } from "./queue";
 import { processInboundEvent, sendQueuedReply } from "../messaging/ingest";
 import { DOCUMENT_JOB_HANDLERS } from "./document-handlers";
+import { gated, gatedFactory, gatedModel, loadAdminSettings } from "../admin/switches";
 import { PAYMENT_JOB_HANDLERS } from "./payment-handlers";
 import { AUTOMATION_JOB_HANDLERS } from "./automation-handlers";
 import type { InboundMessage, MessagingProvider } from "../messaging/types";
@@ -27,15 +28,17 @@ function providerByName(name: unknown): MessagingProvider | null {
 export const JOB_HANDLERS: Record<string, JobHandler> = {
   /** Mensagem de WhatsApp já verificada no webhook; processada fora do request (WA-05). */
   "whatsapp.inbound": async (payload) => {
-    const provider = providerByName(payload.provider);
-    if (!provider) throw new Error(`canal ${String(payload.provider)} não configurado`);
+    await loadAdminSettings();
+    const provider = await gated(String(payload.provider) as "evolution", providerByName(payload.provider));
+    if (!provider) throw new Error(`canal ${String(payload.provider)} não configurado ou desligado`);
     const raw = payload.event as InboundMessage & { timestamp: string };
     const storage = documentStorage();
-    await processInboundEvent({ db, provider, model: aiModel(), modelFactory: aiModelFactory(), google: googleGateway(), putObject: storage?.put, removeObject: storage?.remove }, { ...raw, timestamp: new Date(raw.timestamp) });
+    await processInboundEvent({ db, provider, model: await gatedModel(aiModel()), modelFactory: await gatedFactory(aiModelFactory()), google: await gated("google", googleGateway()), putObject: storage?.put, removeObject: storage?.remove }, { ...raw, timestamp: new Date(raw.timestamp) });
   },
   /** HML-02 #4: reenvio da resposta do assistente que falhou no envio (a ação NÃO é executada de novo). */
   "whatsapp.reply": async (payload) => {
-    const provider = providerByName(payload.provider);
+    await loadAdminSettings();
+    const provider = await gated(String(payload.provider) as "evolution", providerByName(payload.provider));
     if (!provider) throw new Error(`canal ${String(payload.provider)} não configurado`);
     // Número desvinculado entre a falha e o reenvio ⇒ não envia (a resposta pode conter dados financeiros).
     const [linked] = await db.asService((q) =>

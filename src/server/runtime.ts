@@ -11,6 +11,7 @@ import { WhaileysProvider } from "./messaging/whaileys";
 import { PluggyProvider } from "./open-finance/pluggy";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import type { PutObject } from "./services/documents";
+import { cachedSetting, loadPlatformSettings } from "./admin/settings";
 
 /** Composição das dependências reais de produção (cada uma null quando não configurada). */
 export function googleConfig(): GoogleOAuthConfig | null {
@@ -67,13 +68,33 @@ export function whaileysProvider(): WhaileysProvider | null {
 export function primaryWhatsApp(): MessagingProvider | null {
   // Códigos de vínculo e saída precisam usar o mesmo motor do número pareado.
   // Com escolha explícita, não emita códigos em outro provedor se faltarem credenciais.
-  switch (process.env.WHATSAPP_PRIMARY_PROVIDER?.trim()) {
+  switch (selectedWhatsAppProvider()) {
     case 'evolution': return evolutionProvider();
     case 'baileys_whaileys': return whaileysProvider();
     case 'meta_cloud': return metaProvider();
     case undefined: case '': return metaProvider() ?? whaileysProvider() ?? evolutionProvider();
     default: return null;
   }
+}
+
+/**
+ * Motor escolhido: configuração do Super Admin (platform_settings, carregada no request) tem prioridade sobre a
+ * variável de ambiente. "auto" ou vazio = ordem legada (Meta > Whaileys > Evolution).
+ */
+export function selectedWhatsAppProvider(): string | undefined {
+  const admin = cachedSetting("whatsapp.primary_provider");
+  if (admin && admin !== "auto") return admin;
+  if (admin === "auto") return undefined;
+  return process.env.WHATSAPP_PRIMARY_PROVIDER?.trim() || undefined;
+}
+
+/** Versão assíncrona: garante a configuração mais recente do painel antes de escolher o motor. */
+export async function primaryWhatsAppFresh(): Promise<MessagingProvider | null> {
+  await loadPlatformSettings(db);
+  const p = primaryWhatsApp();
+  if (!p) return null;
+  const { isEnabled } = await import('./admin/control');
+  return await isEnabled(db, `integration.${p.name}`, false) ? p : null;
 }
 
 export function aiModel() {

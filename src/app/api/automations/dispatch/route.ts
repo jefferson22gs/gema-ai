@@ -6,7 +6,7 @@ import { sendTransactionalEmail } from "@/server/email";
 import { json } from "@/server/http";
 import { dispatchOutbox } from "@/server/notifications/dispatcher";
 import { sendWebPush } from "@/server/notifications/push";
-import { documentStorage, primaryWhatsApp } from "@/server/runtime";
+import { documentStorage, primaryWhatsAppFresh } from "@/server/runtime";
 import { drainStorageDeletions } from "@/server/services/storage-cleanup";
 import { dispatchDueReminders } from "@/server/services/reminders";
 import { JOB_HANDLERS } from "@/server/jobs/handlers";
@@ -49,7 +49,7 @@ async function handle(req: Request) {
     await db.asService(q => generateCollectionReminders(q, collectionWorkspace, now));
   }
   const jobs = await runJobs(db, JOB_HANDLERS, now);
-  const outbox = await dispatchOutbox({ db, now, sendEmail: sendTransactionalEmail, whatsapp: primaryWhatsApp(), sendPush: sendWebPush() });
+  const outbox = await dispatchOutbox({ db, now, sendEmail: sendTransactionalEmail, whatsapp: await primaryWhatsAppFresh(), sendPush: sendWebPush() });
   const idempotencyPurged = await purgeExpiredIdempotencyKeys(db);
   // Retenção (LGPD): uma vez por dia (01h UTC) e só com a flag ligada (nasce desligada; ação irreversível).
   const retention = now.getUTCHours() === 1 && now.getUTCMinutes() < 10 && (await isEnabled(db, "lgpd.retention_purge", false)) ? await purgeByRetention(db, now) : null;

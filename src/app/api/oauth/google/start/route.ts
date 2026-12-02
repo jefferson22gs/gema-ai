@@ -4,6 +4,7 @@ import { env } from "@/lib/env";
 import { isGoogleProduct, startGoogleOAuth } from "@/server/integrations/google/oauth";
 import { rateLimit } from "@/server/http";
 import { googleConfig } from "@/server/runtime";
+import { integrationOn } from "@/server/admin/switches";
 import { getSession } from "@/server/session";
 
 export async function GET(req: Request) {
@@ -11,7 +12,7 @@ export async function GET(req: Request) {
   const session = await getSession();
   const base = env.appUrl();
   if (!session) return NextResponse.redirect(new URL("/entrar", base));
-  const cfg = googleConfig();
+  const cfg = (await integrationOn("google")) ? googleConfig() : null;
   if (!cfg) return NextResponse.redirect(new URL("/app/integracoes?google=nao_configurado", base));
   const product = new URL(req.url).searchParams.get("product");
   // Escopo incremental: cada produto (Agenda, Contatos, Gmail, Drive) pede só o próprio escopo quando o titular ativa.

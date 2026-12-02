@@ -8,10 +8,13 @@ import { formatDateTime } from "@/lib/time";
 import { auditAdminView } from "@/server/admin/queries";
 import { linkedClients, whatsappOverview, whatsappSecurityEvents } from "@/server/admin/whatsapp-central";
 import { listDeadJobs } from "@/server/admin/control";
-import { metaProvider, primaryWhatsApp, whaileysProvider } from "@/server/runtime";
+import { evolutionProvider, metaProvider, primaryWhatsApp, selectedWhatsAppProvider, whaileysProvider } from "@/server/runtime";
+import { isEnabled } from "@/server/admin/control";
+import { loadPlatformSettings } from "@/server/admin/settings";
 import { unknownSenderReply } from "@/server/messaging/ingest";
 import { requireAdminPermission } from "@/server/session";
-import { connectCentralAction, disconnectCentralAction, revokeChannelAction } from "./actions";
+import { EnginePair } from "@/components/admin/engine-pair";
+import { disconnectCentralAction, restartCentralAction, revokeChannelAction, selectEngineAction, toggleEngineAction } from "./actions";
 import { requeueJobAction } from "../monitoramento/actions";
 
 export const metadata: Metadata = { title: "WhatsApp central" };
@@ -45,7 +48,7 @@ export default async function WhatsAppCentral({ searchParams }: PageProps<"/supe
         ))}
       </nav>
       {tab === "visao" ? <Overview providers={providers} /> : null}
-      {tab === "conexao" ? <Connection /> : null}
+      {tab === "conexao" ? (s.adminRole === "super_admin" ? <Connection /> : <Alert>O pareamento do número central exige acesso de Owner.</Alert>) : null}
       {tab === "clientes" ? <Clients search={typeof sp.q === "string" ? sp.q : ""} /> : null}
       {tab === "filas" ? <Queues /> : null}
       {tab === "atendimento" ? <HumanCare /> : null}
@@ -78,60 +81,96 @@ async function Overview({ providers }: { providers: string[] }) {
   );
 }
 
-async function Connection() {
-  if (primaryWhatsApp()?.name === "evolution") {
-    const health = await primaryWhatsApp()?.health();
+async function EngineCard({ engine, title, active, enabled }: { engine: "evolution" | "baileys_whaileys"; title: string; active: boolean; enabled: boolean }) {
+  const provider = engine === "evolution" ? evolutionProvider() : whaileysProvider();
+  if (!provider) {
     return (
-      <Alert tone={health?.status === "connected" ? "success" : "warning"} title={`Evolution: ${health?.status === "connected" ? "conectado" : "aguardando pareamento"}`}>
-        Este número é administrado no host Evolution. O QR não é armazenado nem exibido no painel.
-      </Alert>
-    );
-  }
-  const wh = whaileysProvider();
-  if (!wh) {
-    return (
-      <Alert tone="warning" title="Número central não configurado">
-        Defina WHAILEYS_API_URL, WHAILEYS_INSTANCE, WHAILEYS_TOKEN e WHAILEYS_WEBHOOK_SECRET no ambiente do servidor (nunca no código) e o
-        NEXT_PUBLIC_WHATSAPP_NUMBER público. Webhook do motor: <code>/api/webhooks/whaileys</code>. Pendência registrada em BLOCKERS (BLK-03).
-      </Alert>
-    );
-  }
-  let session: Awaited<ReturnType<typeof wh.session>> | null = null;
-  let error: string | null = null;
-  try { session = await wh.session(); } catch (e) { error = e instanceof Error ? e.message : "erro"; }
-  const state = session?.state ?? "erro";
-  return (
-    <div className="grid gap-4 lg:grid-cols-2">
       <Card>
-        <CardHeader title="Sessão do número central" action={<StatusPill status={state === "open" ? "connected" : error ? "error" : "pending"} />} />
-        <CardBody className="space-y-3 text-sm">
-          <p>Estado: <strong>{state}</strong>{session?.me ? <> · número {session.me.replace(/\D/g, "").replace(/^(\d{4})\d+(\d{4})$/, "+$1 •••• $2")}</> : null}</p>
-          {error ? <Alert tone="danger">Motor indisponível: {error}</Alert> : null}
-          {session?.qr ? (
-            <div>
-              {/* eslint-disable-next-line @next/next/no-img-element -- data URL efêmera do motor, não é asset */}
-              <img src={session.qr} alt="QR Code do número central" className="size-56 rounded-lg bg-white p-2" />
-              <p className="mt-2 text-xs text-subtle">Vence em ~20 s. Atualize a página para um novo. Não é armazenado.</p>
-            </div>
-          ) : null}
-          {session?.pairingCode ? <p>Código de pareamento: <code className="text-lg">{session.pairingCode}</code></p> : null}
-          {state !== "open" ? (
-            <form action={connectCentralAction} className="flex flex-wrap items-end gap-2">
-              <label className="text-xs text-muted">Telefone (opcional, para código de 8 dígitos)<Input name="phone" inputMode="numeric" placeholder="5511999998888" /></label>
-              <Button type="submit">Conectar / gerar QR</Button>
-            </form>
-          ) : null}
+        <CardHeader title={title} action={<StatusPill status="not_configured" />} />
+        <CardBody className="text-sm text-muted">
+          Credenciais ausentes no servidor ({engine === "evolution" ? "EVOLUTION_*" : "WHAILEYS_*"}). Configure na Vercel e republique.
         </CardBody>
       </Card>
-      <Card>
-        <CardHeader title="Desconectar o número central" description="Interrompe o atendimento de TODOS os clientes até reconectar." />
-        <CardBody>
-          <form action={disconnectCentralAction} className="flex flex-wrap items-end gap-2">
-            <label className="text-xs text-muted">Digite DESCONECTAR para confirmar<Input name="confirm" autoComplete="off" /></label>
+    );
+  }
+  let session: { state: string; me: string | null } | null = null;
+  let error: string | null = null;
+  try { const health = await provider.health(); session = { state: health.status === "connected" ? "open" : health.status, me: null }; } catch { error = "Sem resposta do motor."; }
+  const state = session?.state ?? "erro";
+  const open = state === "open";
+  return (
+    <Card>
+      <CardHeader
+        title={title}
+        description={active ? "Motor principal: recebe e responde os clientes." : "Reserva: não responde clientes enquanto outro motor for o principal."}
+        action={<StatusPill status={open ? "connected" : error ? "error" : "pending"} />}
+      />
+      <CardBody className="space-y-3 text-sm">
+        <p className="flex flex-wrap items-center gap-2">
+          Estado: <strong>{open ? "conectado" : state}</strong>
+          {active ? <Badge tone="success">principal</Badge> : null}
+          <Badge tone={enabled ? "success" : "neutral"}>{enabled ? "ligado" : "desligado"}</Badge>
+          {session?.me ? <span className="text-muted">· {session.me.replace(/\D/g, "").replace(/^(\d{4})\d+(\d{4})$/, "+$1 •••• $2")}</span> : null}
+        </p>
+        {error ? <Alert tone="danger">Motor indisponível: {error}</Alert> : null}
+        <div className="flex flex-wrap gap-2">
+          {!open ? <EnginePair engine={engine} /> : null}
+          <form action={restartCentralAction}>
+            <input type="hidden" name="engine" value={engine} />
+            <Button type="submit" variant="secondary">Reiniciar sessão</Button>
+          </form>
+          {!active ? (
+            <form action={selectEngineAction}>
+              <input type="hidden" name="engine" value={engine} />
+              <Button type="submit" variant="secondary">Tornar principal</Button>
+            </form>
+          ) : null}
+          <form action={toggleEngineAction}>
+            <input type="hidden" name="engine" value={engine} />
+            <input type="hidden" name="enabled" value={String(!enabled)} />
+            <Button type="submit" variant="secondary">{enabled ? "Desligar" : "Ligar"}</Button>
+          </form>
+        </div>
+        <details className="text-xs text-muted">
+          <summary className="cursor-pointer">Desconectar este número</summary>
+          <form action={disconnectCentralAction} className="mt-2 flex flex-wrap items-end gap-2">
+            <input type="hidden" name="engine" value={engine} />
+            <label>Digite DESCONECTAR para confirmar<Input name="confirm" autoComplete="off" /></label>
             <Button type="submit" variant="secondary">Desconectar</Button>
+          </form>
+          <p className="mt-1">Interrompe o atendimento de todos os clientes neste motor até reconectar.</p>
+        </details>
+      </CardBody>
+    </Card>
+  );
+}
+
+async function Connection() {
+  await loadPlatformSettings(db);
+  const active = selectedWhatsAppProvider() ?? (primaryWhatsApp()?.name ?? "");
+  const [evoOn, whOn] = await Promise.all([isEnabled(db, "integration.evolution"), isEnabled(db, "integration.baileys_whaileys")]);
+  return (
+    <div className="space-y-4">
+      <Card>
+        <CardHeader title="Motor do número central" description="Só o motor principal responde os clientes (evita resposta dupla). A troca vale em até 30 segundos, sem deploy." />
+        <CardBody>
+          <form action={selectEngineAction} className="flex flex-wrap items-end gap-2">
+            <label className="text-xs text-muted">Motor principal
+              <select name="engine" defaultValue={active || "auto"} className="h-10 rounded-lg border border-border bg-bg px-3 text-sm text-fg">
+                <option value="evolution">Evolution (texto, mídia, áudio)</option>
+                <option value="baileys_whaileys">Whaileys (botões e listas)</option>
+                <option value="meta_cloud">WhatsApp Cloud API (Meta)</option>
+                <option value="auto">Automático (Meta › Whaileys › Evolution)</option>
+              </select>
+            </label>
+            <Button type="submit">Salvar motor</Button>
           </form>
         </CardBody>
       </Card>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <EngineCard engine="evolution" title="Evolution API" active={active === "evolution"} enabled={evoOn} />
+        <EngineCard engine="baileys_whaileys" title="Whaileys" active={active === "baileys_whaileys"} enabled={whOn} />
+      </div>
     </div>
   );
 }

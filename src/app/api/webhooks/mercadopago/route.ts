@@ -1,10 +1,11 @@
 import { db } from '@/lib/db';
 import { mpSandbox, reconcileTestInvoice, signedInvoice } from '@/server/billing/mercadopago';
 import { readRawBody, webhookAllowed, webhookFailed } from '@/server/http';
+import { integrationOn } from '@/server/admin/switches';
 
 export async function POST(req:Request) {
   const mp=mpSandbox();
-  if(!mp) return new Response(null,{status:503});
+  if(!mp || !await integrationOn('mercadopago')) return new Response(null,{status:503});
   if(!await webhookAllowed(req,'mercadopago')) return new Response(null,{status:429});
   const id=signedInvoice(req,mp.secret);
   if (!id) { await webhookFailed(req,'mercadopago'); return new Response(null,{status:401}); }

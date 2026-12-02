@@ -4,7 +4,7 @@ import { refresh } from "next/cache";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { DomainError } from "@/server/context";
-import { primaryWhatsApp } from "@/server/runtime";
+import { primaryWhatsAppFresh } from "@/server/runtime";
 import { sendHumanReply } from "@/server/services/human-reply";
 import { addNote, setMode } from "@/server/services/inbox";
 import { requireSession } from "@/server/session";
@@ -26,7 +26,7 @@ export async function humanReplyAction(_: ActionState, form: FormData): Promise<
   });
   if (!parsed.success) return { error: "Mensagem inválida." };
   try {
-    const r = await sendHumanReply(db, primaryWhatsApp(), { userId: s.userId, conversationId: parsed.data.id, text: parsed.data.text, expectedVersion: parsed.data.version });
+    const r = await sendHumanReply(db, await primaryWhatsAppFresh(), { userId: s.userId, conversationId: parsed.data.id, text: parsed.data.text, expectedVersion: parsed.data.version });
     refresh();
     return r.delivered ? { ok: true, message: "Enviada." } : { error: `Registrada, mas não entregue: ${r.error ?? "falha no canal"}` };
   } catch (e) {

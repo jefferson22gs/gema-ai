@@ -1,59 +1,88 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
-import { AdminTable } from "@/components/admin/table";
-import { Alert, Badge, Card, CardBody, CardHeader, StatusPill } from "@/components/ui/primitives";
-import { integrationConfig } from "@/lib/env";
+import { Section, StateBadge, type ServiceState } from "@/components/admin/ui";
+import { Alert } from "@/components/ui/primitives";
+import { env, integrationConfig } from "@/lib/env";
 import { formatDateTime } from "@/lib/time";
 import { runIntegrationChecks } from "@/server/admin/integration-checks";
 import { auditAdminView } from "@/server/admin/queries";
-import { requirePlatformAdmin } from "@/server/session";
+import { requireAdminPermission } from "@/server/session";
 
-const TONE = { ok: "success", falhou: "danger", nao_configurado: "neutral" } as const;
-const LABEL = { ok: "Funcionando", falhou: "Falhou", nao_configurado: "Não configurado" } as const;
+export const metadata: Metadata = { title: "Central de integrações" };
 
-/** Central de Integrações (V5 §10). Segredos ficam só no ambiente do servidor; aqui nunca aparece valor nenhum. */
+interface Card { key: string; name: string; purpose: string; state: ServiceState; env: string; howTo: string; docs: string; href?: string; missing?: string }
+
+/** Central de Integrações (V7 §14). Segredos ficam só no servidor; esta tela nunca exibe valores. */
 export default async function Integracoes({ searchParams }: PageProps<"/super-admin/integracoes">) {
   await connection();
-  const s = await requirePlatformAdmin();
+  const s = await requireAdminPermission("integrations.read");
   await auditAdminView(s.userId, "integracoes");
   const sp = await searchParams;
-  const testing = sp.testar === "1";
-  const checks = testing ? await runIntegrationChecks() : null;
+  const checks = sp.testar === "1" ? await runIntegrationChecks() : null;
+  const cfg = new Map(integrationConfig().map((c) => [c.key as string, c]));
+  const ok = (k: string) => cfg.get(k)?.configured === true;
+  const miss = (k: string) => cfg.get(k)?.missing.join(", ");
+  const probe = new Map((checks ?? []).map((c) => [c.key, c]));
+  const st = (k: string, fallback: ServiceState): ServiceState => (ok(k) ? fallback : "not_configured");
+  const cards: Card[] = [
+    { key: "gemini", name: "Gemini", purpose: "Assistente, transcrição e leitura de documentos.", state: st("gemini", "ok"), env: "produção", howTo: "GEMINI_API_KEY com teto de gasto (GEMINI_MAX_MONTHLY_USD).", docs: "https://ai.google.dev/gemini-api/docs", href: "/super-admin/ia", missing: miss("gemini") },
+    { key: "whaileys", name: "WhatsApp — Whaileys", purpose: "Número único com botões e listas.", state: st("baileys_whaileys", "validation"), env: "motor próprio", howTo: "WHAILEYS_* no servidor; pareamento em WhatsApp → Conexão.", docs: "/super-admin/whatsapp", href: "/super-admin/whatsapp", missing: miss("baileys_whaileys") },
+    { key: "evolution", name: "WhatsApp — Evolution", purpose: "Alternativa de motor (mídia, grupos).", state: st("evolution", "validation"), env: "motor próprio", howTo: "EVOLUTION_* com token da instância (não a chave global).", docs: "https://doc.evolution-api.com", missing: miss("evolution") },
+    { key: "meta", name: "WhatsApp Business Cloud API", purpose: "Provedor oficial da Meta.", state: st("meta_cloud", "validation"), env: "produção", howTo: "Conta Business verificada, número e token permanente (META_*).", docs: "https://developers.facebook.com/docs/whatsapp/cloud-api", missing: miss("meta_cloud") },
+    { key: "pluggy", name: "Pluggy (Open Finance)", purpose: "Extratos bancários, somente leitura.", state: ok("pluggy") ? "sandbox" : env.pluggyClientId() ? "degraded" : "not_configured", env: "sandbox até contrato", howTo: "PLUGGY_CLIENT_ID/SECRET + segredo do webhook.", docs: "https://docs.pluggy.ai", href: "/super-admin/integracoes/open-finance", missing: miss("pluggy") },
+    { key: "asaas", name: "Asaas", purpose: "Assinatura do SaaS e cobranças PIX/boleto.", state: st("billing", "sandbox"), env: process.env.ASAAS_ENV === "production" ? "produção" : "sandbox", howTo: "ASAAS_API_KEY, ASAAS_WEBHOOK_TOKEN, ASAAS_ENV (sandbox primeiro).", docs: "https://docs.asaas.com", href: "/super-admin/assinaturas", missing: miss("billing") },
+    { key: "google", name: "Google Workspace", purpose: "Login, Agenda, Drive, Gmail e Meet.", state: env.googleClientId() ? "validation" : "not_configured", env: "produção", howTo: "Cliente OAuth com redirecionamentos do Supabase e do app; escopos sensíveis exigem verificação do Google.", docs: "https://console.cloud.google.com/apis/credentials", missing: miss("google") },
+    { key: "resend", name: "Resend", purpose: "E-mails transacionais.", state: st("resend", "validation"), env: "produção", howTo: "Chave de envio + domínio verificado (DKIM/SPF).", docs: "https://resend.com/domains", href: "/super-admin/emails", missing: miss("resend") },
+    { key: "brevo", name: "Brevo", purpose: "E-mail de reserva.", state: st("brevo", "validation"), env: "produção", howTo: "BREVO_API_KEY e remetente validado.", docs: "https://app.brevo.com", missing: miss("brevo") },
+    { key: "supabase", name: "Supabase", purpose: "Banco, autenticação e arquivos.", state: st("supabase", "ok"), env: "produção", howTo: "URL, chave pública e service role no servidor.", docs: "https://supabase.com/dashboard", missing: miss("supabase") },
+    { key: "vercel", name: "Vercel", purpose: "Hospedagem e publicação automática do GitHub.", state: process.env.VERCEL ? "ok" : "unknown", env: process.env.VERCEL_ENV ?? "local", howTo: "Projeto ligado ao repositório; variáveis em Settings → Environment Variables.", docs: "https://vercel.com/dashboard" },
+    { key: "cloudflare", name: "Cloudflare", purpose: "DNS do domínio (sem proxy no apontamento da Vercel).", state: "unknown", env: "DNS", howTo: "Registros A/CNAME da Vercel e DKIM/SPF do e-mail. Verificação pelo painel do provedor.", docs: "https://dash.cloudflare.com" },
+    { key: "sentry", name: "Sentry", purpose: "Monitoramento de erros.", state: env.sentryDsn() ? "ok" : "not_configured", env: "produção", howTo: "SENTRY_DSN (opcional; sem ele, erros ficam nos logs da Vercel).", docs: "https://sentry.io", missing: env.sentryDsn() ? undefined : "SENTRY_DSN" },
+    { key: "push", name: "Notificações push (PWA)", purpose: "Avisos no celular e no computador.", state: st("push", "ok"), env: "produção", howTo: "Chaves VAPID pública e privada.", docs: "/super-admin/monitoramento", missing: miss("push") },
+    { key: "fiscal", name: "Provedor fiscal (NFS-e)", purpose: "Emissão de notas.", state: "not_configured", env: "—", howTo: "Escolher emissor homologado e certificado A1 (decisão do proprietário).", docs: "/super-admin/academy" },
+  ];
+  const probeFor: Record<string, string> = { gemini: "Gemini", whaileys: "WhatsApp (Whaileys)", meta: "WhatsApp Cloud API (Meta)", pluggy: "Pluggy", asaas: "Asaas", google: "Google OAuth", resend: "Resend" };
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold">Central de Integrações</h1>
-          <p className="mt-1 text-sm text-muted">Credenciais só no ambiente do servidor (Vercel). Esta tela nunca exibe valores.</p>
-        </div>
-        <Link href="/super-admin/integracoes?testar=1" className="rounded-lg bg-gold px-4 py-2 text-sm font-medium text-on-gold">Testar conexões agora</Link>
+        <p className="max-w-2xl text-sm text-muted">Credenciais ficam só no ambiente do servidor (Vercel). Esta tela nunca exibe valores. O teste é somente leitura.</p>
+        <Link data-tour="integrations-run" href="/super-admin/integracoes?testar=1" className="rounded-lg bg-gold px-4 py-2 text-sm font-medium text-on-gold">Testar conexões agora</Link>
       </div>
-
-      {checks ? (
-        <AdminTable
-          headers={["Provedor", "Finalidade", "Ambiente", "Resultado", "Diagnóstico", "Verificado em", "Como configurar"]}
-          rows={checks.map((c) => [
-            c.key, c.purpose, c.environment,
-            <Badge key="r" tone={TONE[c.result]}>{LABEL[c.result]}</Badge>,
-            c.detail, formatDateTime(c.checkedAt, "America/Sao_Paulo"), <span key="i" className="text-xs">{c.instructions}</span>,
-          ])}
-        />
-      ) : (
-        <Alert tone="neutral">O teste faz chamadas somente leitura a cada provedor com as credenciais do servidor. Clique em &quot;Testar conexões agora&quot;.</Alert>
-      )}
-
-      <AdminTable
-        headers={["Integração", "Configuração", "Variáveis ausentes", "Observação"]}
-        rows={integrationConfig().map((i) => [i.label, <StatusPill key="s" status={i.configured ? "connected" : "not_configured"} />, i.missing.join(", ") || "—", i.note ?? "—"])}
-      />
-
-      <Card>
-        <CardHeader title="Rotação de credenciais" />
-        <CardBody className="space-y-2 text-sm text-muted">
-          <p>1. Gere a credencial nova no painel do provedor. 2. Atualize a variável na Vercel (Settings → Environment Variables). 3. Republique. 4. Clique em &quot;Testar conexões agora&quot;. 5. Revogue a credencial antiga no provedor.</p>
-          <p>Nunca envie chaves por chat, e-mail ou commit. Credenciais expostas devem ser revogadas pelo responsável da conta.</p>
-        </CardBody>
-      </Card>
+      {!checks ? <Alert tone="neutral">Clique em “Testar conexões agora” para verificar cada provedor com as credenciais do servidor.</Alert> : null}
+      <ul data-tour="integrations-list" className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        {cards.map((c) => {
+          const p = probe.get(probeFor[c.key] ?? "");
+          const state: ServiceState = p ? (p.result === "ok" ? (c.state === "sandbox" ? "sandbox" : "ok") : p.result === "falhou" ? "down" : "not_configured") : c.state;
+          return (
+            <li key={c.key} className="flex flex-col rounded-2xl border border-border bg-surface p-4">
+              <div className="flex items-start justify-between gap-2">
+                <div><p className="font-medium">{c.name}</p><p className="mt-0.5 text-xs text-muted">{c.purpose}</p></div>
+                <StateBadge state={state} />
+              </div>
+              <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
+                <dt className="text-subtle">Ambiente</dt><dd className="text-muted">{c.env}</dd>
+                {c.missing ? <><dt className="text-subtle">Falta</dt><dd className="text-muted">{c.missing}</dd></> : null}
+                {p ? <><dt className="text-subtle">Teste</dt><dd className="text-muted">{p.detail} · {formatDateTime(p.checkedAt, "America/Sao_Paulo")}</dd></> : null}
+                <dt className="text-subtle">Configurar</dt><dd className="text-muted">{c.howTo}</dd>
+              </dl>
+              <div className="mt-auto flex flex-wrap gap-2 pt-3 text-xs">
+                {c.href ? <Link href={c.href} className="rounded-lg border border-border px-2.5 py-1 text-muted hover:text-fg">Abrir central</Link> : null}
+                <a href={c.docs} target={c.docs.startsWith("http") ? "_blank" : undefined} rel="noreferrer" className="rounded-lg border border-border px-2.5 py-1 text-muted hover:text-fg">Documentação</a>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      <Section title="Rotação de credenciais">
+        <ol className="list-decimal space-y-1 pl-5 text-sm text-muted">
+          <li>Gere a credencial nova no painel do provedor.</li>
+          <li>Atualize a variável na Vercel (Settings → Environment Variables).</li>
+          <li>Republique e clique em “Testar conexões agora”.</li>
+          <li>Revogue a credencial antiga no provedor.</li>
+        </ol>
+        <p className="mt-3 text-xs text-subtle">Nunca envie chaves por chat, e-mail ou commit. Credencial exposta deve ser revogada.</p>
+      </Section>
     </div>
   );
 }

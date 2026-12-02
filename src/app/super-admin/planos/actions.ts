@@ -4,7 +4,7 @@ import { refresh } from "next/cache";
 import { db } from "@/lib/db";
 import { LIMIT_KEYS, saveCoupon, savePlan } from "@/server/billing/plans";
 import { DomainError } from "@/server/context";
-import { requirePlatformAdmin } from "@/server/session";
+import { requireAdminPermission } from "@/server/session";
 
 export interface AdminFormState {
   error?: string;
@@ -22,7 +22,7 @@ function cents(v: FormDataEntryValue | null): number | null {
 const int = (v: FormDataEntryValue | null) => (String(v ?? "").trim() === "" ? null : Number(v));
 
 export async function savePlanAction(_: AdminFormState, form: FormData): Promise<AdminFormState> {
-  const s = await requirePlatformAdmin();
+  const s = await requireAdminPermission("billing.manage");
   const limits: Record<string, number | null> = {};
   for (const k of LIMIT_KEYS) limits[k] = int(form.get(`limit_${k}`));
   try {
@@ -49,7 +49,7 @@ export async function savePlanAction(_: AdminFormState, form: FormData): Promise
 }
 
 export async function saveCouponAction(_: AdminFormState, form: FormData): Promise<AdminFormState> {
-  const s = await requirePlatformAdmin();
+  const s = await requireAdminPermission("billing.manage");
   const kind = form.get("kind");
   const value = String(form.get("value") ?? "").trim();
   const until = String(form.get("valid_until") ?? "").trim();

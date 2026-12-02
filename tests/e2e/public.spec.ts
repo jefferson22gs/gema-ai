@@ -134,6 +134,23 @@ test.describe("estados não configurados", () => {
     expect([401, 503]).toContain(res.status());
   });
 
+  test("exportações do Control Center exigem sessão administrativa", async ({ request }) => {
+    for (const p of ["/super-admin/clientes/exportar", "/super-admin/financeiro/exportar?formato=csv"]) {
+      const res = await request.get(p, { maxRedirects: 0 });
+      expect([401, 307, 308], p).toContain(res.status());
+      expect(res.headers()["content-type"] ?? "", p).not.toContain("text/csv");
+    }
+  });
+
+  test("PWA administrativa tem escopo próprio, separado da PWA do assinante", async ({ request }) => {
+    const res = await request.get("/super-admin/manifest.webmanifest", { maxRedirects: 0 });
+    // Sem auth configurada o proxy não intercepta; com auth, redireciona para login (manifest só para administradores).
+    if (res.status() === 200) {
+      const m = await res.json();
+      expect(m).toMatchObject({ id: "/super-admin", scope: "/super-admin", start_url: "/super-admin", name: "App Assessor Admin" });
+    } else expect([307, 308]).toContain(res.status());
+  });
+
   test("chat exige mesma origem e autenticação", async ({ request }) => {
     const res = await request.post("/api/ai/chat", { data: { action: "message" } });
     expect(res.status()).toBe(403);

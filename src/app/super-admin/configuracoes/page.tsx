@@ -5,7 +5,7 @@ import { db } from "@/lib/db";
 import { agentPromptHistory } from "@/server/admin/control";
 import { auditAdminView, featureFlags, supportCases } from "@/server/admin/queries";
 import { AGENTS } from "@/server/ai/agents";
-import { requirePlatformAdmin } from "@/server/session";
+import { requireAdminPermission } from "@/server/session";
 import { activateVersionAction, toggleFlagAction } from "./actions";
 
 /**
@@ -15,13 +15,13 @@ import { activateVersionAction, toggleFlagAction } from "./actions";
 const FLAGS_WITHOUT_EFFECT = new Set(["integration.google", "integration.agendafacil365", "integration.belvo"]);
 
 export default async function Configuracoes() {
-  const s = await requirePlatformAdmin();
+  const s = await requireAdminPermission("settings.manage");
   await auditAdminView(s.userId, "configuracoes");
   const [flags, cases, history] = await Promise.all([featureFlags(), supportCases(), agentPromptHistory(db)]);
   const agentLabel = (k: string) => AGENTS.find((a) => a.key === k)?.title ?? k;
   return (
     <div className="space-y-6">
-      <Card>
+      <Card data-tour="settings-flags">
         <CardHeader title="Feature flags" description="Alteração vale em até 30 segundos em todas as instâncias e fica na auditoria." />
         <CardBody>
           <AdminTable

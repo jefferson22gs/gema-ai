@@ -5,19 +5,19 @@ import { integrationConfig } from "@/lib/env";
 import { listDeadJobs, systemHealth } from "@/server/admin/control";
 import { requeueJobAction } from "./actions";
 import { auditAdminView, webhookHealth } from "@/server/admin/queries";
-import { requirePlatformAdmin } from "@/server/session";
+import { requireAdminPermission } from "@/server/session";
 
 const TONE = { ok: "success", degraded: "warning", down: "danger", not_configured: "neutral" } as const;
 const LABEL = { ok: "ok", degraded: "atenção", down: "fora do ar", not_configured: "não configurado" } as const;
 
 export default async function Monitoramento() {
-  const s = await requirePlatformAdmin();
+  const s = await requireAdminPermission("operations.read");
   await auditAdminView(s.userId, "monitoramento");
   const [health, rows, dead] = await Promise.all([systemHealth(db), webhookHealth(), listDeadJobs(db)]);
   const integrations = integrationConfig();
   return (
     <div className="space-y-6">
-      <Card>
+      <Card data-tour="monitoring-health">
         <CardHeader title="Saúde do sistema" description="Medida a partir do próprio banco (filas, notificações, webhooks, IA). Integrações externas não são chamadas aqui." />
         <CardBody>
           <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -37,7 +37,7 @@ export default async function Monitoramento() {
           </ul>
         </CardBody>
       </Card>
-      <Card>
+      <Card data-tour="monitoring-dead">
         <CardHeader title="Fila: jobs mortos (dead-letter)" description="Esgotaram as tentativas. O conteúdo do job não é exibido (pode ter dados pessoais). Reprocessar zera as tentativas e fica na auditoria." />
         <CardBody>
           {dead.length ? (
@@ -59,7 +59,7 @@ export default async function Monitoramento() {
           ) : <p className="text-sm text-muted">Nenhum job morto.</p>}
         </CardBody>
       </Card>
-      <Card>
+      <Card data-tour="monitoring-webhooks">
         <CardHeader title="Webhooks (7 dias)" />
         <CardBody>
           <AdminTable

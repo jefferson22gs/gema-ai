@@ -3,7 +3,7 @@
 import { refresh } from "next/cache";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { requirePlatformAdmin } from "@/server/session";
+import { requireAdminPermission } from "@/server/session";
 
 export interface CostFormState {
   ok?: string;
@@ -27,7 +27,7 @@ const schema = z.object({
 
 /** Grava nova configuração (histórico preservado: cada versão é uma linha) e audita. Valores em reais na tela. */
 export async function saveCostRatesAction(_: CostFormState, form: FormData): Promise<CostFormState> {
-  const s = await requirePlatformAdmin();
+  const s = await requireAdminPermission("billing.manage");
   const parsed = schema.safeParse(Object.fromEntries(form.entries()));
   if (!parsed.success) return { error: parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ") };
   const v = parsed.data;

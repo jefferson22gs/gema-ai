@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 import { Card, EmptyState } from "@/components/ui/primitives";
 
-export function AdminTable({ headers, rows, empty = "Sem registros." }: { headers: string[]; rows: ReactNode[][]; empty?: string }) {
+export function AdminTable({ headers, rows, empty = "Sem registros.", tour }: { headers: string[]; rows: ReactNode[][]; empty?: string; tour?: string }) {
   return (
-    <Card>
+    <Card data-tour={tour}>
       {rows.length ? (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[640px] text-sm">

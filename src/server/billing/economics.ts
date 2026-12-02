@@ -136,6 +136,47 @@ export function simulateSubscribers(priceCents: number, usage: UsageAssumptions,
   });
 }
 
+/** Premissas de negócio do simulador (V7 §11). Tudo é projeção. */
+export interface BusinessAssumptions {
+  /** Custos fixos mensais da empresa além da infra rateada (centavos). */
+  fixedMonthlyCents: number;
+  /** Impostos sobre a receita (%). */
+  taxPct: number;
+  /** Churn mensal estimado (%). */
+  churnPct: number;
+  /** Custo de aquisição por assinante (centavos). */
+  cacCents: number;
+}
+
+export interface ProjectionRow extends SimulationRow {
+  taxCents: number;
+  fixedCents: number;
+  resultCents: number;
+  annualRevenueCents: number;
+  /** Assinantes a repor por mês por churn e o custo de aquisição disso. */
+  replacementPerMonth: number;
+  acquisitionCents: number;
+}
+
+export function projectBusiness(rows: SimulationRow[], b: BusinessAssumptions): ProjectionRow[] {
+  for (const [k, v] of Object.entries(b)) if (typeof v !== "number" || !Number.isFinite(v) || v < 0) throw new Error(`Premissa inválida: ${k}.`);
+  if (b.taxPct > 100 || b.churnPct > 100) throw new Error("Percentual acima de 100%.");
+  return rows.map((r) => {
+    const taxCents = Math.round((r.revenueCents * b.taxPct) / 100);
+    const replacementPerMonth = Math.round((r.subscribers * b.churnPct) / 100);
+    const acquisitionCents = replacementPerMonth * Math.round(b.cacCents);
+    const resultCents = r.revenueCents - r.costCents - taxCents - Math.round(b.fixedMonthlyCents) - acquisitionCents;
+    return { ...r, taxCents, fixedCents: Math.round(b.fixedMonthlyCents), resultCents, annualRevenueCents: r.revenueCents * 12, replacementPerMonth, acquisitionCents };
+  });
+}
+
+/** Menor número de assinantes com resultado ≥ 0 (null se a margem por assinante não cobre os custos). */
+export function breakEven(priceCents: number, variablePerSubCents: number, b: BusinessAssumptions): number | null {
+  const perSub = priceCents - variablePerSubCents - (priceCents * b.taxPct) / 100 - (b.churnPct / 100) * b.cacCents;
+  if (perSub <= 0) return null;
+  return Math.ceil(b.fixedMonthlyCents / perSub);
+}
+
 /** Média de uso medida no mês (base inicial das premissas); zeros quando não há workspace. */
 export function averageUsage(items: WorkspaceUsage[]): UsageAssumptions {
   if (!items.length) return { aiCostUsd: 0, emails: 0, whatsappMessages: 0, bankConnections: 0, storageMb: 0 };

@@ -3,18 +3,18 @@ import { AdminTable } from "@/components/admin/table";
 import { Badge, Card, CardBody, CardHeader } from "@/components/ui/primitives";
 import { aiCostByAgent, aiModelRoutes, auditAdminView } from "@/server/admin/queries";
 import { AGENTS } from "@/server/ai/agents";
-import { requirePlatformAdmin } from "@/server/session";
+import { requireAdminPermission } from "@/server/session";
 
 const usd = (v: number) => `US$ ${v.toLocaleString("pt-BR", { minimumFractionDigits: 4, maximumFractionDigits: 4 })}`;
 
 export default async function IaAdmin() {
-  const s = await requirePlatformAdmin();
+  const s = await requireAdminPermission("ai.read");
   await auditAdminView(s.userId, "ia");
   const [costs, routes] = await Promise.all([aiCostByAgent(), aiModelRoutes()]);
   const total = costs.reduce((t, c) => t + c.cost_usd, 0);
   return (
     <div className="space-y-6">
-      <Card>
+      <Card data-tour="ai-usage">
         <CardHeader title="Custo de IA por agente (30 dias)" description={`Total estimado: ${usd(total)}. Calculado com o preço da rota de cada chamada (ou o padrão do ambiente).`} />
         <CardBody>
           <AdminTable
@@ -24,7 +24,7 @@ export default async function IaAdmin() {
           />
         </CardBody>
       </Card>
-      <Card>
+      <Card data-tour="ai-routes">
         <CardHeader title="Roteamento de modelo" description="Precedência: agente + tarefa › agente › tarefa › padrão. Sem rota, usa GEMINI_MODEL do ambiente." />
         <CardBody className="space-y-6">
           <AdminTable

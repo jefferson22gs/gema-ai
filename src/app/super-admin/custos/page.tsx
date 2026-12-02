@@ -5,17 +5,17 @@ import { db } from "@/lib/db";
 import { formatCents } from "@/lib/money";
 import { auditAdminView } from "@/server/admin/queries";
 import { costReport } from "@/server/billing/cost-report";
-import { requirePlatformAdmin } from "@/server/session";
+import { requireAdminPermission } from "@/server/session";
 
 export default async function Custos() {
-  const s = await requirePlatformAdmin();
+  const s = await requireAdminPermission("billing.read");
   await auditAdminView(s.userId, "custos");
   const report = await costReport(db);
   if (!report) return <Alert tone="warning" title="Custos não configurados">Nenhuma configuração de custos encontrada.</Alert>;
   const pct = (v: number | null) => (v === null ? "—" : `${v.toLocaleString("pt-BR")}%`);
   return (
     <div className="space-y-6">
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div data-tour="costs-summary" className="grid gap-3 sm:grid-cols-3">
         {([["Receita do mês", report.total.revenue], ["Custo estimado", report.total.cost], ["Margem estimada", report.total.margin]] as const).map(([k, v]) => (
           <div key={k} className="rounded-xl border border-border bg-surface p-4">
             <p className="text-xs text-subtle">{k}</p>
@@ -46,7 +46,7 @@ export default async function Custos() {
           />
         </CardBody>
       </Card>
-      <Card>
+      <Card data-tour="costs-rates">
         <CardHeader title="Custos dos provedores" description="Cada salvamento cria uma versão (histórico auditado). Confirme os valores com as faturas reais." />
         <CardBody><CostRatesForm v={report.rates} /></CardBody>
       </Card>

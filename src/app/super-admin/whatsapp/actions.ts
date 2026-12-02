@@ -5,11 +5,11 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { adminRevokeChannel, assertSuperAdmin } from "@/server/admin/whatsapp-central";
 import { whaileysProvider } from "@/server/runtime";
-import { requirePlatformAdmin } from "@/server/session";
+import { requireAdminPermission } from "@/server/session";
 
 /** Abre a sessão do NÚMERO CENTRAL (QR para o admin). Auditado; o QR em si nunca é salvo. */
 export async function connectCentralAction(form: FormData) {
-  const s = await requirePlatformAdmin();
+  const s = await requireAdminPermission("integrations.manage");
   await assertSuperAdmin(db, s.userId);
   const wh = whaileysProvider();
   if (!wh) return;
@@ -21,7 +21,7 @@ export async function connectCentralAction(form: FormData) {
 
 /** Desconecta o número central. Exige digitar DESCONECTAR (ação destrutiva para todos os clientes). */
 export async function disconnectCentralAction(form: FormData) {
-  const s = await requirePlatformAdmin();
+  const s = await requireAdminPermission("integrations.manage");
   if (form.get("confirm") !== "DESCONECTAR") return;
   await assertSuperAdmin(db, s.userId);
   const wh = whaileysProvider();
@@ -32,7 +32,7 @@ export async function disconnectCentralAction(form: FormData) {
 }
 
 export async function revokeChannelAction(form: FormData) {
-  const s = await requirePlatformAdmin();
+  const s = await requireAdminPermission("integrations.manage");
   const id = z.string().uuid().parse(form.get("id"));
   await adminRevokeChannel(db, s.userId, id, String(form.get("reason") ?? ""));
   refresh();

@@ -1,6 +1,6 @@
 "use server";
 
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { env } from "@/lib/env";
@@ -10,6 +10,10 @@ import { isEnabled } from "@/server/admin/control";
 import { listTotpFactors, verifyTotp, type MfaClient } from "@/server/auth/mfa";
 import { DomainError } from "@/server/context";
 import { rateLimit } from "@/server/http";
+import { recordSignupAttribution } from "@/server/admin/growth";
+import { trackServer } from "@/server/admin/site-tracking";
+
+const ATTR_COOKIE = "aa_attr";
 
 export interface AuthFormState {
   error?: string;
@@ -95,7 +99,15 @@ export async function signUp(_: AuthFormState, form: FormData): Promise<AuthForm
     options: { data: { full_name: parsed.data.name }, emailRedirectTo: `${env.appUrl()}/auth/callback?next=/app/onboarding` },
   });
   if (error) return { error: error.message.includes("registered") ? "Este e-mail já possui conta." : "Não foi possível criar a conta agora." };
+  await trackServer("signup_started", "/cadastro", null);
   if (data.user) {
+    // Origem do cadastro (UTM/indicação) gravada uma vez, a partir do cookie de primeira parte do proxy.
+    const attr = (await cookies()).get(ATTR_COOKIE)?.value;
+    if (attr) {
+      const parsedAttr = (() => { try { return JSON.parse(attr) as Record<string, string>; } catch { return null; } })();
+      if (parsedAttr) await db.asService((q) => recordSignupAttribution(q, data.user!.id, parsedAttr)).catch(() => undefined);
+    }
+    await trackServer("signup_completed", "/cadastro", null);
     // Registro de consentimento (termos + privacidade) com versão.
     await db.asService((q) =>
       q.query(

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SIMULATION_SCALES, averageUsage, costAlerts, simulateSubscribers, unitEconomics, type CostRates, type WorkspaceUsage } from "@/server/billing/economics";
+import { SIMULATION_SCALES, averageUsage, breakEven, costAlerts, projectBusiness, simulateSubscribers, unitEconomics, type CostRates, type WorkspaceUsage } from "@/server/billing/economics";
 
 const rates: CostRates = {
   usdBrlCents: 550, // US$ 1 = R$ 5,50
@@ -88,5 +88,22 @@ describe("simulador do plano único (R$ 21,90)", () => {
     const m = averageUsage([usage({ emails: 10, aiCostUsd: 0.1 }), usage({ emails: 20, aiCostUsd: 0.3 })]);
     expect(m.emails).toBe(15);
     expect(m.aiCostUsd).toBe(0.2);
+  });
+});
+
+describe("simulador V7: premissas de negócio", () => {
+  const avg = { aiCostUsd: 0.1, emails: 5, whatsappMessages: 30, bankConnections: 0, storageMb: 100 };
+  it("aplica impostos, custo fixo e reposição por churn sobre a receita", () => {
+    const [row] = projectBusiness(simulateSubscribers(2190, avg, rates, [1000]), { fixedMonthlyCents: 500_000, taxPct: 6, churnPct: 5, cacCents: 3000 });
+    expect(row.taxCents).toBe(Math.round(2_190_000 * 0.06));
+    expect(row.replacementPerMonth).toBe(50);
+    expect(row.acquisitionCents).toBe(150_000);
+    expect(row.resultCents).toBe(2_190_000 - row.costCents - row.taxCents - 500_000 - 150_000);
+    expect(row.annualRevenueCents).toBe(2_190_000 * 12);
+  });
+  it("ponto de equilíbrio; sem margem positiva, não existe", () => {
+    expect(breakEven(2190, 500, { fixedMonthlyCents: 100_000, taxPct: 0, churnPct: 0, cacCents: 0 })).toBe(Math.ceil(100_000 / 1690));
+    expect(breakEven(2190, 2500, { fixedMonthlyCents: 100_000, taxPct: 0, churnPct: 0, cacCents: 0 })).toBeNull();
+    expect(() => projectBusiness([], { fixedMonthlyCents: -1, taxPct: 0, churnPct: 0, cacCents: 0 })).toThrow(/inválida/);
   });
 });

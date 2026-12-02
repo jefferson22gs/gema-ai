@@ -15,7 +15,8 @@ let pg: PGlite;
 let db: Database;
 let ana: { id: string; personalWorkspaceId: string };
 let bob: { id: string; personalWorkspaceId: string };
-const T0 = new Date("2026-12-01T12:00:00Z");
+// Relativo ao relógio real: created_at usa now() do banco e a constraint exige expires_at > created_at.
+const T0 = new Date(Date.now() + 60_000);
 const wa = (u: typeof ana): ActorContext => ({ userId: u.id, workspaceId: u.personalWorkspaceId, timezone: "America/Sao_Paulo", now: T0, channel: "whatsapp" });
 const app = (u: typeof ana): ActorContext => ({ ...wa(u), channel: "dashboard" });
 

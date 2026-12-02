@@ -14,6 +14,8 @@ import { enqueue, runJobs } from "@/server/jobs/queue";
 import { DOCUMENT_EXPIRY_JOB } from "@/server/jobs/document-handlers";
 import { purgeExpiredIdempotencyKeys } from "@/server/idempotency";
 import { isEnabled } from "@/server/admin/control";
+import { runAdminAutomations } from "@/server/admin/automations";
+import { applyDuePriceVersions } from "@/server/admin/operations";
 import { purgeByRetention } from "@/server/services/consent";
 import { generateCollectionReminders } from "@/server/services/payments";
 
@@ -30,6 +32,9 @@ async function handle(req: Request) {
   const now = new Date();
   const reminders = await db.asService((q) => dispatchDueReminders(q, now));
   const automations = await runDueAutomations(db, now);
+  // Preço agendado no Control Center entra em vigor na data (só para novas assinaturas).
+  await applyDuePriceVersions(db, now);
+  await runAdminAutomations(db, now).catch(() => {});
   // Varredura diária do Open Finance (job idempotente por dia).
   await db.asService((q) => enqueue(q, "open_finance.schedule", {}, { dedupeKey: `of:schedule:${now.toISOString().slice(0, 10)}` }));
   // Fotografia mensal do patrimônio (idempotente por mês).

@@ -2,6 +2,23 @@
 
 ## [Não lançado]
 
+### Owner Control Center (novo Super Admin)
+- Menu lateral em 8 categorias (visão executiva, clientes e comercial, comunicação, IA, integrações, marketing,
+  infraestrutura, administração), recolhível, com favoritos, busca Ctrl+K e versão para celular. Fim do menu horizontal.
+- Visão geral com período, indicadores explicados (usuário × workspace × assinante), gráficos com dados reais, saúde
+  dos serviços, central de atenção (só o que pede ação) e ações rápidas.
+- Clientes 360°: filtros, busca, exportação mascarada e ações com justificativa e confirmação (estender teste,
+  cortesia, suspender, reativar, revogar sessões), tudo na auditoria. Nenhuma ação cobra o cliente.
+- Assinaturas, preço versionado (vale só para novas assinaturas), financeiro do negócio com custos faturados e
+  estimados, simulador com impostos, churn e custo de aquisição, e relatórios em CSV, XLSX e PDF.
+- Editor da landing page sem código (rascunho, prévia, publicação e restauração), funil anônimo sem cookies de
+  rastreamento, campanhas com UTM e afiliados com comissão só após aprovação manual.
+- Suporte com prioridades, notas internas e respostas rápidas; prompts versionados com playground fictício;
+  automações do SaaS; equipe com 7 papéis e 2 fatores opcional para administradores; auditoria que não pode ser
+  alterada nem apagada.
+- Tour guiado completo e um tour por tela, Academy com checklist “Preparando para vender” calculado com evidência
+  real, assistente de ajuda e PWA administrativa separada.
+
 ### Plano único: App Assessor Completo
 - Um único plano, **App Assessor Completo**, R$ 21,90 por mês, mensal e sem fidelidade, com todos os módulos:
   finanças, agenda, tarefas, documentos, família, empresa, automações e assistente. Teste de 14 dias sem cartão.

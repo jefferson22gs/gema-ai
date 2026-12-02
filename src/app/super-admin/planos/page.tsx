@@ -5,10 +5,10 @@ import { db } from "@/lib/db";
 import { formatCents } from "@/lib/money";
 import { auditAdminView } from "@/server/admin/queries";
 import { LIMIT_KEYS, listAllPlans, listCoupons, listFeatures } from "@/server/billing/plans";
-import { requirePlatformAdmin } from "@/server/session";
+import { requireAdminPermission } from "@/server/session";
 
 export default async function Planos() {
-  const s = await requirePlatformAdmin();
+  const s = await requireAdminPermission("billing.read");
   await auditAdminView(s.userId, "planos");
   const { plans, features, coupons, subs } = await db.asService(async (q) => ({
     plans: await listAllPlans(q),
@@ -19,7 +19,7 @@ export default async function Planos() {
   const count = Object.fromEntries(subs.map((r) => [r.plan_id, r.n]));
   return (
     <div className="space-y-6">
-      <AdminTable
+      <AdminTable tour="plan-form"
         headers={["Plano", "Mensal", "Anual", "Teste", "Assinaturas", "Estado"]}
         rows={plans.map((p) => [
           p.name,
@@ -47,7 +47,7 @@ export default async function Planos() {
         <summary className="cursor-pointer px-5 py-4 text-sm font-medium">Novo plano</summary>
         <div className="border-t border-border p-5"><PlanForm features={features} limitKeys={LIMIT_KEYS} /></div>
       </details>
-      <Card>
+      <Card data-tour="coupons">
         <CardHeader title="Cupons" description="Validados no servidor (validade, usos, plano e ciclo). O desconto só é cobrado quando houver provedor de pagamento." />
         <CardBody className="space-y-6">
           <AdminTable

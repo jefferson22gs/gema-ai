@@ -1,38 +1,49 @@
-import Link from "next/link";
+import type { Metadata } from "next";
 import { Suspense } from "react";
-import { Logo } from "@/components/brand";
-import { Tabs } from "@/components/app/tabs";
-import { Badge, Skeleton } from "@/components/ui/primitives";
+import { AdminShell } from "@/components/admin/admin-shell";
+import { WelcomeDialog } from "@/components/admin/welcome";
+import { Skeleton } from "@/components/ui/primitives";
+import { db } from "@/lib/db";
+import { signOut } from "@/app/(auth)/actions";
+import { attentionItems } from "@/server/admin/executive";
+import { ADMIN_PERMISSIONS, hasAdminPermission } from "@/server/admin/permissions";
+import { getAdminPrefs } from "@/server/admin/preferences";
 import { requirePlatformAdmin } from "@/server/session";
 
-const tabs = [
-  ["", "Visão geral"], ["/clientes", "Clientes"], ["/planos", "Planos"], ["/integracoes", "Integrações"], ["/whatsapp", "WhatsApp"], ["/canais", "Canais"], ["/emails", "E-mails"],
-  ["/automacoes", "Automações"], ["/ia", "IA"], ["/custos", "Custos e margem"], ["/simulador", "Simulador"],["/monitoramento", "Monitoramento"], ["/auditoria", "Auditoria"], ["/financeiro", "Financeiro"], ["/configuracoes", "Configurações"],
-].map(([p, label]) => ({ href: `/super-admin${p}`, label }));
+export const metadata: Metadata = {
+  title: { default: "Control Center", template: "%s · Control Center" },
+  manifest: "/super-admin/manifest.webmanifest",
+  robots: { index: false, follow: false },
+};
 
-async function Guard({ children }: { children: React.ReactNode }) {
-  await requirePlatformAdmin();
-  return <>{children}</>;
+const ROLE_LABEL: Record<string, string> = {
+  super_admin: "Owner", admin: "Administrador", finance: "Financeiro", support: "Suporte", marketing: "Marketing", technical: "Técnico", auditor: "Auditor",
+};
+
+/** Sessão é dado de request: o shell inteiro fica atrás do Suspense (Cache Components). */
+async function GuardedShell({ children }: { children: React.ReactNode }) {
+  const s = await requirePlatformAdmin();
+  const role = s.adminRole ?? "auditor";
+  const [prefs, attention] = await Promise.all([getAdminPrefs(db, s.userId), attentionItems(db).catch(() => [])]);
+  return (
+    <AdminShell
+      permissions={ADMIN_PERMISSIONS.filter((p) => hasAdminPermission(role, "active", p))}
+      roleLabel={ROLE_LABEL[role] ?? role}
+      adminName={s.profile.full_name ?? s.email ?? "Administrador"}
+      environment={process.env.VERCEL_ENV === "production" ? "produção" : process.env.VERCEL_ENV ?? "local"}
+      attentionCount={attention.filter((a) => a.severity !== "info").length}
+      signOutAction={signOut}
+    >
+      {prefs.welcomeSeenAt ? null : <WelcomeDialog />}
+      {children}
+    </AdminShell>
+  );
 }
 
 export default function SuperAdminLayout({ children }: LayoutProps<"/super-admin">) {
   return (
-    <div className="min-h-dvh">
-      <header className="border-b border-border bg-bg-elevated">
-        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between px-4 sm:px-6">
-          <div className="flex items-center gap-3"><Logo href="/super-admin" /><Badge tone="danger">Super Admin</Badge></div>
-          <Link href="/app" className="text-sm text-muted hover:text-fg">Voltar ao painel</Link>
-        </div>
-      </header>
-      <main id="conteudo" className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
-        <Suspense fallback={<div className="mb-6 h-10 border-b border-border" />}>
-          <Tabs label="Administração" tabs={tabs} />
-        </Suspense>
-        <p className="mb-6 text-xs text-subtle">Somente metadados agregados. Conteúdo de clientes (mensagens, finanças, contatos, documentos) não é exibido. Todo acesso é auditado.</p>
-        <Suspense fallback={<Skeleton className="h-96" />}>
-          <Guard>{children}</Guard>
-        </Suspense>
-      </main>
-    </div>
+    <Suspense fallback={<div className="flex min-h-dvh"><Skeleton className="hidden h-dvh w-[248px] lg:block" /><div className="flex-1 p-6"><Skeleton className="h-96" /></div></div>}>
+      <GuardedShell>{children}</GuardedShell>
+    </Suspense>
   );
 }

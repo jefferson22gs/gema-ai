@@ -7,6 +7,11 @@ import { NextResponse, type NextRequest } from "next/server";
  */
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
+  const attribution = attributionFrom(request);
+  if (!request.nextUrl.pathname.startsWith("/app") && !request.nextUrl.pathname.startsWith("/super-admin")) {
+    if (attribution) response.cookies.set("aa_attr", attribution, { httpOnly: true, sameSite: "lax", secure: true, maxAge: 60 * 60 * 24 * 30, path: "/" });
+    if (!request.nextUrl.pathname.startsWith("/entrar") && !request.nextUrl.pathname.startsWith("/cadastro") && !request.nextUrl.pathname.startsWith("/auth") && !request.nextUrl.pathname.startsWith("/convite")) return response;
+  }
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !key) return response;
@@ -47,6 +52,20 @@ export async function proxy(request: NextRequest) {
   return response;
 }
 
+/** UTM e código de indicação da URL de entrada (só formato seguro; primeiro toque não é sobrescrito sem UTM nova). */
+function attributionFrom(request: NextRequest): string | null {
+  const p = request.nextUrl.searchParams;
+  const keys = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "ref"] as const;
+  const out: Record<string, string> = {};
+  for (const k of keys) {
+    const v = p.get(k)?.trim();
+    if (v && /^[a-z0-9_.-]{1,80}$/i.test(v)) out[k] = v;
+  }
+  if (!Object.keys(out).length) return null;
+  out.landing = request.nextUrl.pathname.slice(0, 200);
+  return JSON.stringify(out);
+}
+
 export const config = {
-  matcher: ["/app/:path*", "/super-admin/:path*", "/entrar", "/cadastro", "/auth/:path*", "/convite/:path*"],
+  matcher: ["/", "/planos", "/recursos", "/demo", "/como-funciona", "/app/:path*", "/super-admin/:path*", "/entrar", "/cadastro", "/auth/:path*", "/convite/:path*"],
 };

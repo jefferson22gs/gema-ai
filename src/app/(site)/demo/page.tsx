@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { headers } from "next/headers";
 import { connection } from "next/server";
+import { trackServer } from "@/server/admin/site-tracking";
 import { Suspense } from "react";
 import { ArrowRight, FlaskConical } from "lucide-react";
 import { DemoApp } from "@/components/demo/demo-app";
@@ -16,6 +18,8 @@ export const metadata: Metadata = {
 
 async function Scenario() {
   await connection(); // datas relativas a hoje; nada é lido do banco nem enviado à rede
+  // Contagem anônima no servidor (sem script nem identificador); a demonstração continua sem chamadas do navegador.
+  await trackServer("demo_view", "/demo", (await headers()).get("user-agent"));
   const today = localDateString(new Date(), "America/Sao_Paulo");
   return <DemoApp scenario={buildDemoScenario(today)} />;
 }

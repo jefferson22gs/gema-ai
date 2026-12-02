@@ -10,7 +10,7 @@ import { linkedClients, whatsappOverview, whatsappSecurityEvents } from "@/serve
 import { listDeadJobs } from "@/server/admin/control";
 import { metaProvider, whaileysProvider } from "@/server/runtime";
 import { unknownSenderReply } from "@/server/messaging/ingest";
-import { requirePlatformAdmin } from "@/server/session";
+import { requireAdminPermission } from "@/server/session";
 import { connectCentralAction, disconnectCentralAction, revokeChannelAction } from "./actions";
 import { requeueJobAction } from "../monitoramento/actions";
 
@@ -26,7 +26,7 @@ const dt = (d: Date | null) => (d ? formatDateTime(d, TZ) : "—");
 
 export default async function WhatsAppCentral({ searchParams }: PageProps<"/super-admin/whatsapp">) {
   await connection();
-  const s = await requirePlatformAdmin();
+  const s = await requireAdminPermission("integrations.read");
   const sp = await searchParams;
   const tab: Tab = (TABS.find(([k]) => k === sp.aba)?.[0] ?? "visao") as Tab;
   await auditAdminView(s.userId, `whatsapp:${tab}`);
@@ -37,11 +37,8 @@ export default async function WhatsAppCentral({ searchParams }: PageProps<"/supe
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-xl font-semibold">WhatsApp central</h1>
-        <p className="mt-1 text-sm text-muted">Um único número do App Assessor atende todos os assinantes. O cliente só manda mensagem; o QR Code é exclusivo da administração deste número.</p>
-      </div>
-      <nav aria-label="Seções do WhatsApp" className="flex gap-1 overflow-x-auto border-b border-border">
+      <p className="text-sm text-muted">Um único número do App Assessor atende todos os assinantes. O cliente só manda mensagem; o QR Code é exclusivo da administração deste número.</p>
+      <nav aria-label="Seções do WhatsApp" data-tour="wa-tabs" className="flex gap-1 overflow-x-auto border-b border-border">
         {TABS.map(([k, label]) => (
           <Link key={k} href={`/super-admin/whatsapp?aba=${k}`} aria-current={tab === k ? "page" : undefined}
             className={`whitespace-nowrap border-b-2 px-3 py-2 text-sm ${tab === k ? "border-gold text-fg" : "border-transparent text-muted hover:text-fg"}`}>{label}</Link>
@@ -62,7 +59,7 @@ async function Overview({ providers }: { providers: string[] }) {
   const [o, health] = await Promise.all([whatsappOverview(db, providers), whaileysProvider()?.health() ?? metaProvider()?.health()]);
   return (
     <>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div data-tour="wa-overview" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Metric label="Conexão do número central" value={health ? (health.status === "connected" ? "Conectado" : health.detail) : "Não configurado"} tone={!health || health.status !== "connected" ? "warning" : undefined} />
         <Metric label="Clientes vinculados" value={o.linked} />
         <Metric label="Ativos nos últimos 7 dias" value={o.active7d} />

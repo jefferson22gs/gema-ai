@@ -3,14 +3,14 @@ import { Alert, StatusPill } from "@/components/ui/primitives";
 import { auditAdminView, channelStats } from "@/server/admin/queries";
 import type { ProviderHealth } from "@/server/messaging/types";
 import { evolutionProvider, metaProvider, whaileysProvider } from "@/server/runtime";
-import { requirePlatformAdmin } from "@/server/session";
+import { requireAdminPermission } from "@/server/session";
 
 function pill(h?: ProviderHealth) {
   return <StatusPill status={!h ? "not_configured" : h.status === "connected" ? "connected" : h.status === "disconnected" ? "pending" : "error"} />;
 }
 
 export default async function Canais() {
-  const s = await requirePlatformAdmin();
+  const s = await requireAdminPermission("integrations.read");
   await auditAdminView(s.userId, "canais");
   const [evoHealth, metaHealth, whHealth, stats] = await Promise.all([
     evolutionProvider()?.health(), metaProvider()?.health(), whaileysProvider()?.health(), channelStats(),

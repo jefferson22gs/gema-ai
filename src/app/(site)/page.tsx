@@ -14,12 +14,26 @@ import { AVAILABILITY, COMMERCIAL_FAQ, COMMERCIAL_FEATURES, FEATURE_GROUPS } fro
 import { formatCents } from "@/lib/money";
 import { AGENTS } from "@/server/ai/agents";
 import { listPublicPlans } from "@/server/billing/plans";
+import { headers } from "next/headers";
+import { trackServer } from "@/server/admin/site-tracking";
+import { DEFAULT_SITE_CONTENT, publishedSiteContent, type SiteContent } from "@/server/admin/site-content";
 
-export const metadata: Metadata = {
-  title: { absolute: "App Assessor | Seu assessor pessoal e financeiro com inteligência artificial" },
-  description: "Organize finanças, agenda, tarefas, documentos, família e empresa com o App Assessor, uma equipe de assessores com inteligência artificial.",
-  alternates: { canonical: "/" },
-};
+/** SEO vem do conteúdo publicado no Control Center (padrão do código enquanto não houver publicação). */
+export async function generateMetadata(): Promise<Metadata> {
+  const { content } = await siteContent();
+  return {
+    title: { absolute: content.seo.title },
+    description: content.seo.description,
+    alternates: { canonical: "/" },
+    openGraph: content.seo.ogImage ? { images: [content.seo.ogImage] } : undefined,
+  };
+}
+
+async function siteContent() {
+  if (!isDatabaseConfigured()) return { content: DEFAULT_SITE_CONTENT, version: null };
+  await connection();
+  return publishedSiteContent(db);
+}
 
 const BEFORE = ["Anotações espalhadas", "Planilhas desatualizadas", "Compromissos esquecidos", "Gastos sem categoria", "Documentos perdidos", "Vários aplicativos"];
 const AFTER = ["Informações centralizadas", "Finanças organizadas", "Lembretes no horário", "Agenda com conflitos avisados", "Documentos com busca", "Um assistente para pedir"];
@@ -59,6 +73,70 @@ async function PlanPeek() {
   );
 }
 
+/** Abertura editável no Control Center. Texto puro (React escapa); a quebra visual usa o primeiro ponto final. */
+function HeroText({ c }: { c: SiteContent }) {
+  const [first, ...rest] = c.hero.headline.split(/(?<=.)s+/);
+  return (
+    <>
+      <Eyebrow dark>{c.hero.eyebrow}</Eyebrow>
+      <h1 className="landing-h1 mt-5">{first}{rest.length ? <><br /><span className="text-[#86efac]">{rest.join(" ")}</span></> : null}</h1>
+      <p className="mt-6 max-w-xl text-lg leading-relaxed text-[#c9d6f2]">{c.hero.subheadline}</p>
+      <div className="mt-8 flex flex-wrap gap-3">
+        <Link href="/cadastro" className="landing-cta">{c.hero.primaryCta} <ArrowRight className="size-4" /></Link>
+        <Link href="/demo" className="landing-cta-ghost">{c.hero.secondaryCta}</Link>
+      </div>
+    </>
+  );
+}
+
+async function HeroFromCms() {
+  const { content } = await siteContent();
+  return <HeroText c={content} />;
+}
+
+/** Faixa de aviso opcional (CMS) e perguntas adicionais publicadas no Control Center. */
+async function Track() {
+  await connection();
+  const h = await headers();
+  await trackServer("page_view", "/", h.get("user-agent"));
+  return null;
+}
+
+async function CmsBanner() {
+  const { content } = await siteContent();
+  if (!content.banner.enabled || !content.banner.text) return null;
+  return (
+    <div className="border-b border-border bg-gold-soft px-4 py-2 text-center text-sm text-fg">
+      {content.banner.href ? <Link href={content.banner.href} className="underline-offset-4 hover:underline">{content.banner.text}</Link> : content.banner.text}
+    </div>
+  );
+}
+
+async function CmsFaq() {
+  const { content } = await siteContent();
+  return (
+    <>
+      {content.faq.map(({ q, a }) => (
+        <details key={q} className="group py-4">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-medium text-fg marker:hidden">
+            {q}<span aria-hidden className="text-gold transition-transform group-open:rotate-45">+</span>
+          </summary>
+          <p className="mt-3 text-muted">{a}</p>
+        </details>
+      ))}
+    </>
+  );
+}
+
+/** Seção que o Control Center pode ocultar. O padrão (sem publicação) é visível; falha de leitura não oculta nada. */
+async function CmsSectionGate({ id, children }: { id: string; children: React.ReactNode }) {
+  const { content } = await siteContent();
+  return content.sections.find((x) => x.id === id)?.visible === false ? null : <>{children}</>;
+}
+function CmsSection({ id, children }: { id: string; children: React.ReactNode }) {
+  return <Suspense fallback={children}><CmsSectionGate id={id}>{children}</CmsSectionGate></Suspense>;
+}
+
 function Eyebrow({ children, dark }: { children: React.ReactNode; dark?: boolean }) {
   return <p className={`text-xs font-semibold uppercase tracking-[0.22em] ${dark ? "text-[#86efac]" : "text-gold"}`}>{children}</p>;
 }
@@ -68,21 +146,13 @@ export default function Home() {
   const agents = AGENTS.filter((a) => a.key !== "orchestrator");
   return (
     <div className="landing">
+      <Suspense fallback={null}><Track /><CmsBanner /></Suspense>
       {/* 1. Abertura — tese: uma conversa que vira registro organizado */}
       <section className="landing-dark relative overflow-hidden">
         <div aria-hidden className="landing-glow" />
         <div className="relative mx-auto grid max-w-6xl gap-12 px-4 pb-20 pt-14 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:pb-28 lg:pt-20">
           <div className="rise">
-            <Eyebrow dark>Sua nova equipe de assessores inteligentes</Eyebrow>
-            <h1 className="landing-h1 mt-5">Sua vida mais leve.<br /><span className="text-[#86efac]">Sua rotina sob controle.</span></h1>
-            <p className="mt-6 max-w-xl text-lg leading-relaxed text-[#c9d6f2]">
-              Uma equipe de inteligência artificial para organizar finanças, compromissos, tarefas, documentos, família e empresa.
-              Você pede do seu jeito; o App Assessor registra, confere e pede sua confirmação quando importa.
-            </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Link href="/cadastro" className="landing-cta">Quero meu assessor inteligente <ArrowRight className="size-4" /></Link>
-              <Link href="/demo" className="landing-cta-ghost">Ver demonstração</Link>
-            </div>
+            <Suspense fallback={<HeroText c={DEFAULT_SITE_CONTENT} />}><HeroFromCms /></Suspense>
             <p className="mt-4 text-sm text-[#9fb2d6]">A demonstração é gratuita e não precisa de cadastro.</p>
           </div>
           <div className="rise [animation-delay:120ms]" id="produto">
@@ -124,6 +194,7 @@ export default function Home() {
         <p className="mt-8 text-lg font-medium text-fg">Menos preocupação com a organização. Mais tempo para o que importa.</p>
       </section>
 
+      <CmsSection id="whatsapp">
       {/* 4. WhatsApp — arquitetura do número único */}
       <section id="whatsapp" className="border-y border-border bg-bg-elevated" aria-labelledby="wa-h">
         <div className="mx-auto grid max-w-6xl gap-12 px-4 py-20 sm:px-6 lg:grid-cols-2 lg:py-28">
@@ -151,7 +222,9 @@ export default function Home() {
           </ol>
         </div>
       </section>
+      </CmsSection>
 
+      <CmsSection id="assessores">
       {/* 5. Assessores — catálogo real */}
       <section id="assessores" className="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:py-28" aria-labelledby="ag-h">
         <div className="max-w-3xl">
@@ -171,6 +244,7 @@ export default function Home() {
           ))}
         </ul>
       </section>
+      </CmsSection>
 
       {/* 6. Ecossistema — catálogo comercial com disponibilidade */}
       <section className="landing-dark" aria-labelledby="eco-h">
@@ -200,6 +274,7 @@ export default function Home() {
         </div>
       </section>
 
+      <CmsSection id="funcionalidades">
       {/* 7. Finanças, agenda e proatividade — demonstração real */}
       <section className="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:py-28" aria-labelledby="dem-h">
         <div className="grid gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
@@ -236,7 +311,9 @@ export default function Home() {
           </figure>
         </div>
       </section>
+      </CmsSection>
 
+      <CmsSection id="familia_empresa">
       {/* 8. Família e empresa */}
       <section className="border-y border-border bg-bg-elevated" aria-label="Família e empresa">
         <div className="mx-auto grid max-w-6xl px-4 sm:px-6 lg:grid-cols-2">
@@ -254,6 +331,7 @@ export default function Home() {
           </div>
         </div>
       </section>
+      </CmsSection>
 
       {/* 9. Para quem */}
       <section id="para-quem" className="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:py-28" aria-labelledby="pq-h">
@@ -285,6 +363,7 @@ export default function Home() {
         </div>
       </section>
 
+      <CmsSection id="seguranca">
       {/* 11. Segurança */}
       <section className="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:py-28" aria-labelledby="sg-h">
         <div className="grid gap-12 lg:grid-cols-[0.8fr_1.2fr]">
@@ -299,7 +378,9 @@ export default function Home() {
           </ul>
         </div>
       </section>
+      </CmsSection>
 
+      <CmsSection id="plano">
       {/* 12. Planos — fonte: banco */}
       <section className="landing-dark" aria-labelledby="pl-h">
         <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:py-24">
@@ -310,7 +391,9 @@ export default function Home() {
           <Link href="/planos" className="landing-cta mt-8">Ver tudo o que está incluído <ArrowRight className="size-4" /></Link>
         </div>
       </section>
+      </CmsSection>
 
+      <CmsSection id="faq">
       {/* 13. Perguntas */}
       <section id="perguntas" className="mx-auto max-w-3xl px-4 py-20 sm:px-6 lg:py-28" aria-labelledby="faq-h">
         <h2 id="faq-h" className="landing-h2">Perguntas frequentes</h2>
@@ -323,8 +406,10 @@ export default function Home() {
               <p className="mt-3 text-muted">{a}</p>
             </details>
           ))}
+          <Suspense fallback={null}><CmsFaq /></Suspense>
         </div>
       </section>
+      </CmsSection>
 
       {/* 14. Fechamento */}
       <section className="landing-dark relative overflow-hidden" aria-labelledby="fim-h">

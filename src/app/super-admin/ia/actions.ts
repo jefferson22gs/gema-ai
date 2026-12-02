@@ -4,7 +4,7 @@ import { refresh } from "next/cache";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { AGENTS } from "@/server/ai/agents";
-import { requirePlatformAdmin } from "@/server/session";
+import { requireAdminPermission } from "@/server/session";
 
 export interface RouteFormState {
   ok?: string;
@@ -26,7 +26,7 @@ const price = (v: FormDataEntryValue | null) => {
 };
 
 export async function saveRouteAction(_: RouteFormState, form: FormData): Promise<RouteFormState> {
-  const s = await requirePlatformAdmin();
+  const s = await requireAdminPermission("ai.manage");
   const parsed = schema.safeParse({
     agent: String(form.get("agent") ?? ""), task_kind: String(form.get("task_kind") ?? ""), model: String(form.get("model") ?? "").trim(),
     input_price_per_mtok: price(form.get("in")), output_price_per_mtok: price(form.get("out")), active: form.get("active") === "on",

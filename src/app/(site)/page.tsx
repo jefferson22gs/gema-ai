@@ -16,6 +16,7 @@ import { AGENTS } from "@/server/ai/agents";
 import { listPublicPlans } from "@/server/billing/plans";
 import { headers } from "next/headers";
 import { trackServer } from "@/server/admin/site-tracking";
+import { splitHeadline } from "@/lib/marketing/headline";
 import { DEFAULT_SITE_CONTENT, publishedSiteContent, type SiteContent } from "@/server/admin/site-content";
 
 /** SEO vem do conteúdo publicado no Control Center (padrão do código enquanto não houver publicação). */
@@ -75,11 +76,11 @@ async function PlanPeek() {
 
 /** Abertura editável no Control Center. Texto puro (React escapa); a quebra visual usa o primeiro ponto final. */
 function HeroText({ c }: { c: SiteContent }) {
-  const [first, ...rest] = c.hero.headline.split(/(?<=.)s+/);
+  const [first, rest] = splitHeadline(c.hero.headline);
   return (
     <>
       <Eyebrow dark>{c.hero.eyebrow}</Eyebrow>
-      <h1 className="landing-h1 mt-5">{first}{rest.length ? <><br /><span className="text-[#86efac]">{rest.join(" ")}</span></> : null}</h1>
+      <h1 className="landing-h1 mt-5">{first}{rest ? <><br /><span className="text-[#86efac]">{rest}</span></> : null}</h1>
       <p className="mt-6 max-w-xl text-lg leading-relaxed text-[#c9d6f2]">{c.hero.subheadline}</p>
       <div className="mt-8 flex flex-wrap gap-3">
         <Link href="/cadastro" className="landing-cta">{c.hero.primaryCta} <ArrowRight className="size-4" /></Link>

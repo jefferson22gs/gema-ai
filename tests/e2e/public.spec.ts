@@ -22,6 +22,11 @@ test.describe("site público (critério 13)", () => {
     expect(overflow).toBeLessThanOrEqual(1);
   });
 
+  test("headline da home completa (conteúdo do CMS sem perder letras)", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Sua vida mais leve\.\s*Sua rotina sob controle\./);
+  });
+
   test("demonstração é sinalizada como ilustrativa", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByText("Demonstração ilustrativa")).toBeVisible();

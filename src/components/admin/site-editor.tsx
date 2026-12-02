@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { ArrowDown, ArrowUp, Monitor, Plus, Smartphone, Tablet, Trash2 } from "lucide-react";
+import { splitHeadline } from "@/lib/marketing/headline";
 import { ActionForm, F, inputCls } from "./action-form";
 import { siteDraftAction } from "@/app/super-admin/occ-actions";
 import type { SiteContent } from "@/server/admin/site-content";
@@ -24,7 +25,7 @@ export function SiteEditor({ initial, priceLabel }: { initial: SiteContent; pric
     [s[i], s[j]] = [s[j], s[i]];
     set("sections", s);
   };
-  const [first, ...rest] = c.hero.headline.split(/(?<=\.)\s+/);
+  const [first, rest] = splitHeadline(c.hero.headline);
   return (
     <div className="grid gap-6 xl:grid-cols-[1fr_1fr]">
       <ActionForm action={siteDraftAction} submit="Salvar rascunho" tour="site-editor">
@@ -107,7 +108,7 @@ export function SiteEditor({ initial, priceLabel }: { initial: SiteContent; pric
             {c.banner.enabled && c.banner.text ? <div className="bg-gold-soft px-3 py-1.5 text-center text-xs">{c.banner.text}</div> : null}
             <div className="bg-[#0b1f4b] px-6 py-10 text-white">
               <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#86efac]">{c.hero.eyebrow}</p>
-              <p className={`mt-3 font-semibold leading-tight ${device === "mobile" ? "text-2xl" : "text-3xl"}`}>{first}{rest.length ? <><br /><span className="text-[#86efac]">{rest.join(" ")}</span></> : null}</p>
+              <p className={`mt-3 font-semibold leading-tight ${device === "mobile" ? "text-2xl" : "text-3xl"}`}>{first}{rest ? <><br /><span className="text-[#86efac]">{rest}</span></> : null}</p>
               <p className="mt-3 text-sm text-[#c9d6f2]">{c.hero.subheadline}</p>
               <div className="mt-5 flex flex-wrap gap-2 text-xs"><span className="rounded-lg bg-[#22c55e] px-3 py-2 font-medium text-[#0b1f4b]">{c.hero.primaryCta}</span><span className="rounded-lg border border-white/30 px-3 py-2">{c.hero.secondaryCta}</span></div>
             </div>
